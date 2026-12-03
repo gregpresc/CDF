@@ -74,7 +74,6 @@ body:not(.locked) #gate{display:none}
 }
 .prof-meta{flex:1;min-width:0}
 .prof-meta b{display:block;font-size:1rem}
-.prof-meta small{display:block;color:var(--mut);font-size:.76rem}
 
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 h1{font-size:1.45rem;margin:0;letter-spacing:-.01em}
@@ -84,12 +83,12 @@ h1{font-size:1.45rem;margin:0;letter-spacing:-.01em}
 .admin-bar{
   display:none;align-items:center;justify-content:space-between;gap:8px;
   padding:8px 12px;margin-bottom:12px;border-radius:14px;
-  background:color-mix(in srgb,var(--vio) 14%,var(--surf));
-  border:1px solid color-mix(in srgb,var(--vio) 35%,var(--line));
+  background:color-mix(in srgb,var(--vio) 12%,var(--surf));
+  border:1px solid color-mix(in srgb,var(--vio) 30%,var(--line));
   font-size:.82rem
 }
 .admin-bar.active{display:flex}
-.admin-bar select{padding:5px 8px;border-radius:9px;font-size:.82rem;font-weight:600}
+.admin-bar select{padding:5px 8px;border-radius:9px;font-size:.82rem;font-weight:600;flex:1}
 
 .card{
   background:color-mix(in srgb,var(--surf) 94%,transparent);
@@ -260,7 +259,6 @@ body.is-admin #nav button[data-go="admin"]{display:flex}
 .adm-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .adm-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .adm-acts .sec-btn{padding:6px 9px;font-size:.76rem}
-.badge-role{font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--vio) 16%,transparent);color:var(--vio)}
 
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .row label{flex:1 1 130px;font-size:.8rem;color:var(--mut);display:flex;flex-direction:column;gap:4px}
@@ -311,7 +309,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
 .hl{padding:9px 0;border-top:1px solid var(--line);font-size:.86rem}
 .bh{padding:5px 9px;font-size:.78rem;margin:5px 6px 0 0}
 
-#dayPop{position:fixed;left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom,0px));max-width:460px;margin:0 auto;max-height:42vh;overflow:auto;background:var(--surf);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(20,16,70,.28);padding:12px 14px;z-index:25;font-size:.84rem}
+#dayPop{position:fixed;left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom,0px));max-width:460px;margin:0 auto;max-height:54vh;overflow:auto;background:var(--surf);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(20,16,70,.28);padding:12px 14px;z-index:25;font-size:.84rem}
 .dpH{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;text-transform:capitalize}
 #dpX{border:0;background:none;color:var(--mut);font-size:1.1rem;padding:2px 6px}
 .dpc{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--vio) 14%,transparent);margin:0 4px 6px 0}
@@ -321,6 +319,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
 .dpa2{border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
 .dpto{display:block;margin-top:8px;font-size:.78rem;color:var(--mut)}
 .dpto input{display:block;margin-top:3px}
+.pz-chip{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--bg) 75%,var(--surf));border:1px solid var(--line);margin-top:5px;font-size:.78rem}
 
 .sw-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;border-top:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
 .sw-row:first-child{border-top:0}
@@ -370,8 +369,8 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
   </div>
 
   <div class="admin-bar" id="adminBar">
-    <span>👑 Mode Admin</span>
-    <select id="adminTargetSel" aria-label="Choisir le profil à consulter"></select>
+    <span>Espace :</span>
+    <select id="adminTargetSel" aria-label="Choisir le profil"></select>
   </div>
 
   <div class="card" id="rulesCard" style="display:none;font-size:.84rem;color:var(--mut)"></div>
@@ -384,7 +383,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
       <button data-go="graph"><span class="ic">📆</span>Calendrier</button>
       <button data-go="historique"><span class="ic">🗓️</span>Historique</button>
       <button data-go="reglages"><span class="ic">⚙️</span>Réglages</button>
-      <button data-go="admin"><span class="ic">👑</span>Admin</button>
+      <button data-go="admin"><span class="ic">📁</span>Gestion</button>
     </nav>
   </div>
 
@@ -440,6 +439,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
         <button class="sec-btn" id="brk" style="display:none"></button>
         <button class="sec-btn" id="brm" style="display:none"></button>
       </div>
+      <button class="sec-btn" id="editTodayBtn" style="width:100%;margin-top:8px">✏️ Modifier le jour même</button>
       <button class="sec-btn" id="undoBtn" style="width:100%;margin-top:8px;display:none">↩︎ Annuler la dernière action</button>
     </div>
   </section>
@@ -617,7 +617,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
       <h3>Mon profil & sécurité</h3>
       <div class="row">
         <label>Nom du profil<input type="text" id="profNameIn" maxlength="24"></label>
-        <label id="profPinWrap">Code PIN (vide = aucun)<input type="password" inputmode="numeric" maxlength="8" id="profPinIn" placeholder="Nouveau PIN"></label>
+        <label id="profPinWrap">Mon code PIN (vide = aucun)<input type="password" inputmode="numeric" maxlength="8" id="profPinIn" placeholder="Nouveau PIN"></label>
       </div>
       <div class="row">
         <button type="button" class="sec-btn" id="lockNowBtn">🔒 Verrouiller / Changer de profil</button>
@@ -758,14 +758,13 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
     </div>
   </section>
 
-  <!-- ONGLET ADMIN COMPLET -->
+  <!-- GESTION (ONGLET ADMIN) -->
   <section class="card" data-pg="admin">
-    <div class="card-hd"><h2>👑 Administration des profils</h2><button class="fold-btn" data-fold>Réduire</button></div>
+    <div class="card-hd"><h2>📁 Gestion des profils</h2><button class="fold-btn" data-fold>Réduire</button></div>
     <div class="card-body">
-      <p class="hint" style="margin:0 0 10px;min-height:0">Grégory est super-admin permanent : son rôle et son profil ne peuvent jamais être retirés ou supprimés, et son code PIN reste confidentiel.</p>
       <div id="adminProfList"></div>
       <div class="row" style="margin-top:10px">
-        <button class="sec-btn" id="admExportAll">Export JSON tous profils</button>
+        <button class="sec-btn" id="admExportAll">Export JSON global</button>
       </div>
       <p class="hint" id="admMsg" style="margin:6px 0 0;min-height:1.1em;font-weight:600"></p>
     </div>
@@ -903,10 +902,10 @@ mv.setDate(1); mv.setHours(0, 0, 0, 0);
 
 function isGreg(p){ return !!(p && (p.owner === true || p.id === "gregory")); }
 function hasAdminRight(p){ return !!(p && (isGreg(p) || p.admin === true)); }
-function canInspectPin(p){
-  if(!p) return false;
-  if(isGreg(p)) return !!(authProf && isGreg(authProf));
-  return !!(authProf && hasAdminRight(authProf));
+function canSeePin(p){
+  if(!p || !authProf) return false;
+  if(isGreg(authProf)) return true;
+  return p.id === authProf.id;
 }
 
 function normalizeProfilesList(arr){
@@ -932,11 +931,11 @@ function normalizeProfilesList(arr){
   return list;
 }
 
-function sanitizeProfilesForPublic(arr){
+function sanitizeProfilesForShared(arr){
   return normalizeProfilesList(arr).map(function(p){
     var copy = Object.assign({}, p);
-    if(isGreg(copy) && !(authProf && isGreg(authProf))){
-      copy.pin = copy.pin ? "__PROTECTED__" : "";
+    if(!isGreg(copy) && copy.pin){
+      copy.pin = "__LOCKED__";
     }
     return copy;
   });
@@ -994,7 +993,7 @@ function saveProfilesLocal(){
 }
 function syncProfilesDb(){
   if(profsDoc){
-    profsDoc.set({list: sanitizeProfilesForPublic(profiles), ts: Date.now()}, {merge: true}).catch(function(){});
+    profsDoc.set({list: sanitizeProfilesForShared(profiles), ts: Date.now()}, {merge: true}).catch(function(){});
   }
 }
 function setSavedSession(id){
@@ -1013,16 +1012,15 @@ function renderGate(){
   profiles.forEach(function(p){
     var div = document.createElement("div");
     div.className = "prof-item";
-    var roleTxt = isGreg(p) ? "👑 Super-Admin" : (p.admin ? "🛡️ Admin" : "Utilisateur");
     div.innerHTML =
       '<div class="prof-av">' + String(p.name || "?").charAt(0).toUpperCase() + '</div>' +
-      '<div class="prof-meta"><b>' + p.name + '</b><small>' + roleTxt + (p.pin ? " · 🔒 PIN" : "") + '</small></div>' +
+      '<div class="prof-meta"><b>' + p.name + '</b></div>' +
       '<span style="color:var(--mut);font-weight:700">→</span>';
     div.onclick = function(){
       $("#pinErr").textContent = "";
       if(p.pin){
         pendingProf = p;
-        $("#pinTitle").textContent = "Code PIN de " + p.name;
+        $("#pinTitle").textContent = "Code PIN · " + p.name;
         $("#pinIn").value = "";
         $("#pinBox").style.display = "block";
         $("#pinIn").focus();
@@ -1090,7 +1088,7 @@ function refreshAdminBar(){
   profiles.forEach(function(p){
     var opt = document.createElement("option");
     opt.value = p.id;
-    opt.textContent = (authProf && p.id === authProf.id) ? ("Mon espace (" + p.name + ")") : ("Profil : " + p.name);
+    opt.textContent = p.name;
     if(viewProf && viewProf.id === p.id) opt.selected = true;
     sel.appendChild(opt);
   });
@@ -1105,8 +1103,7 @@ $("#adminTargetSel").onchange = function(){
 function loadViewedState(targetProf, persistSession, forcePage){
   viewProf = targetProf;
   if(persistSession && authProf) setSavedSession(authProf.id);
-  var isOtherView = !!(authProf && hasAdminRight(authProf) && targetProf.id !== authProf.id);
-  $("#appTitle").textContent = isOtherView ? ("Pointage · " + targetProf.name + " (vue admin)") : ("Pointage · " + targetProf.name);
+  $("#appTitle").textContent = "Pointage · " + targetProf.name;
   refreshAdminBar();
 
   var key = K_PREFIX + targetProf.id;
@@ -1137,23 +1134,25 @@ function renderAdminPanel(){
   if(!authProf || !hasAdminRight(authProf)) return;
   var box = $("#adminProfList");
   box.innerHTML = "";
-  var now = Date.now();
   profiles.forEach(function(p){
     var gregItem = isGreg(p);
     var div = document.createElement("div");
     div.className = "adm-card";
-    var roleBadge = gregItem ? "👑 Grégory (Super-Admin)" : (p.admin ? "🛡️ Admin" : "Utilisateur");
-    var pinStatus = p.pin ? (canInspectPin(p) ? ("PIN : " + p.pin) : "PIN : 🔒 masqué") : "PIN : aucun";
-    var acts = '<button type="button" class="sec-btn" data-adm="view" data-id="' + p.id + '">Ouvrir / Gérer</button>';
+    var pinLine = "";
+    if(canSeePin(p)){
+      pinLine = '<div class="dr"><span>Code PIN</span><span>' + (p.pin || "Aucun") + '</span></div>';
+    }
+    var acts = '<button type="button" class="sec-btn" data-adm="view" data-id="' + p.id + '">Ouvrir</button>';
     if(!gregItem){
-      acts += '<button type="button" class="sec-btn" data-adm="toggleAdm" data-id="' + p.id + '">' + (p.admin ? "Retirer admin" : "Mettre admin") + '</button>';
-      acts += '<button type="button" class="sec-btn" data-adm="resetPin" data-id="' + p.id + '">Changer PIN</button>';
+      acts += '<button type="button" class="sec-btn" data-adm="toggleAdm" data-id="' + p.id + '">' + (p.admin ? "Retirer accès" : "Donner accès") + '</button>';
+      if(isGreg(authProf)){
+        acts += '<button type="button" class="sec-btn" data-adm="resetPin" data-id="' + p.id + '">Définir PIN</button>';
+      }
       acts += '<button type="button" class="sec-btn danger-btn" data-adm="delProf" data-id="' + p.id + '">Supprimer</button>';
     }
     div.innerHTML =
-      '<div class="adm-top"><b>' + p.name + '</b><span class="badge-role">' + roleBadge + '</span></div>' +
-      '<div class="dr"><span>Identifiant</span><span>' + p.id + '</span></div>' +
-      '<div class="dr"><span>Sécurité</span><span>' + pinStatus + '</span></div>' +
+      '<div class="adm-top"><b>' + p.name + '</b></div>' +
+      pinLine +
       '<div class="adm-acts">' + acts + '</div>';
     box.appendChild(div);
   });
@@ -1171,21 +1170,22 @@ $("#adminProfList").onclick = function(e){
     return;
   }
   if(isGreg(target)){
-    $("#admMsg").textContent = "Le profil Grégory est protégé : impossible de modifier son rôle ou de le supprimer.";
+    $("#admMsg").textContent = "Action impossible sur ce profil.";
     $("#admMsg").style.color = "var(--bad)";
     return;
   }
   if(act === "toggleAdm"){
     target.admin = !target.admin;
     saveProfilesLocal(); syncProfilesDb(); refreshAdminBar(); renderAdminPanel();
-    $("#admMsg").textContent = target.name + (target.admin ? " est maintenant Admin." : " n'est plus Admin.");
+    $("#admMsg").textContent = "Accès mis à jour pour " + target.name + ".";
     $("#admMsg").style.color = "var(--ok)";
   } else if(act === "resetPin"){
-    var np = prompt("Nouveau code PIN pour " + target.name + " (vide pour retirer) :", target.pin || "");
+    if(!isGreg(authProf)) return;
+    var np = prompt("Code PIN pour " + target.name + " (vide pour retirer) :", target.pin || "");
     if(np === null) return;
     target.pin = String(np).trim();
     saveProfilesLocal(); syncProfilesDb(); renderAdminPanel();
-    $("#admMsg").textContent = "Code PIN mis à jour pour " + target.name + ".";
+    $("#admMsg").textContent = "Code PIN enregistré.";
     $("#admMsg").style.color = "var(--ok)";
   } else if(act === "delProf"){
     if(!confirm("Supprimer le profil « " + target.name + " » ?")) return;
@@ -1200,7 +1200,7 @@ $("#adminProfList").onclick = function(e){
 
 $("#admExportAll").onclick = function(){
   if(!authProf || !hasAdminRight(authProf)) return;
-  var dump = {profiles: sanitizeProfilesForPublic(profiles), data: {}};
+  var dump = {profiles: sanitizeProfilesForShared(profiles), data: {}};
   profiles.forEach(function(p){
     try {
       var raw = localStorage.getItem(K_PREFIX + p.id);
@@ -1563,6 +1563,15 @@ function drawCal(){
   $("#calList").onclick=$("#calNext").onclick=function(ev){ var b=ev.target.closest("button[data-d]"); if(!b)return; var d=b.dataset.d; S.days=S.days.filter(function(x){return x.date!==d}); S.days.push({id:Date.now(),date:d,type:b.dataset.t}); save(); drawCal(); drawSp(); drawMonth(); render(); };
 }
 
+function renderSessionPausesHtml(x){
+  var ps = x.pauses || [];
+  if(!ps.length) return '<div class="hint" style="margin:4px 0 0;min-height:0">Aucune pause sur ce service.</div>';
+  return ps.map(function(p, idx){
+    var lbl = (p.t === "m" ? "🍽️ Repas" : "⏸ Pause") + " · " + hm(p.s) + " → " + (p.e ? hm(p.e) : "en cours");
+    return '<div class="pz-chip"><span>' + lbl + '</span><button type="button" class="x" data-act="delpz" data-id="' + x.id + '" data-pidx="' + idx + '" title="Supprimer">×</button></div>';
+  }).join("");
+}
+
 function openDay(k){
   curDay=k; var dt=new Date(k+"T12:00:00"), now=Date.now(), B=bel(dt.getFullYear());
   var ss=S.sessions.filter(function(x){return dkey(x.start)===k}).sort(function(a,b){return a.start-b.start});
@@ -1573,19 +1582,69 @@ function openDay(k){
   if(S.nb&&S.nb.birth===k) h+='<span class="dpc">👶 Naissance</span>';
   if(sp) h+='<div class="dpr"><b>'+lab(sp.type)+'</b><div class="dpa"><button class="sec-btn" data-act="deld" data-id="'+sp.id+'">Retirer</button></div></div>';
   ss.forEach(function(x){
-    h+='<div class="dpr"><div class="dr"><span>Service</span><span>'+hm(x.start)+' → '+(x.end?hm(x.end):'en cours')+'</span></div><div class="dr"><span>Payées</span><span>'+dur(work(x,now))+'</span></div><div class="dpa"><button class="sec-btn" data-act="dels" data-id="'+x.id+'">Supprimer</button></div></div>';
+    h+='<div class="dpr">' +
+      '<div class="dr"><span>Service</span><span>'+hm(x.start)+' → '+(x.end?hm(x.end):'en cours')+'</span></div>' +
+      '<div class="dr"><span>Payées</span><span>'+dur(work(x,now))+'</span></div>' +
+      '<div class="row" style="margin:6px 0">' +
+        '<label>Arrivée<input type="datetime-local" id="es_'+x.id+'" value="'+toL(x.start)+'"></label>' +
+        '<label>Départ (vide = en cours)<input type="datetime-local" id="ee_'+x.id+'" value="'+(x.end?toL(x.end):"")+'"></label>' +
+      '</div>' +
+      renderSessionPausesHtml(x) +
+      '<div class="dpa">' +
+        '<button class="sec-btn" data-act="savesvc" data-id="'+x.id+'">Enregistrer service</button>' +
+        '<button class="sec-btn" data-act="addpz" data-id="'+x.id+'" data-pt="c">+ Pause</button>' +
+        '<button class="sec-btn" data-act="addpz" data-id="'+x.id+'" data-pt="m">+ Repas</button>' +
+        '<button class="sec-btn danger-btn" data-act="dels" data-id="'+x.id+'">Supprimer</button>' +
+      '</div>' +
+    '</div>';
   });
   h+='<div class="dpa2"><div class="dpb">'+[["s","+ Service"],["f","Férié trav."],["n","Férié non trav."],["r","Récup"],["c","VA"],["m","Maladie"],["p","Naissance"]].map(function(a){return '<button class="sec-btn" data-act="add" data-t="'+a[0]+'">'+a[1]+'</button>'}).join("")+'</div><label class="dpto">Jusqu’au<input type="date" id="dpTo" min="'+k+'"></label><div id="dpSv"></div><p id="dpMsg" class="hint" style="margin:6px 0 0;min-height:0"></p></div>';
   $("#dpB").innerHTML=h; $("#dayPop").style.display="block"; drawCal();
 }
 function closeDay(){ curDay=null; var P=$("#dayPop"); if(P) P.style.display="none"; if(viewProf) drawCal(); }
 $("#dpX").onclick=closeDay;
+$("#editTodayBtn").onclick=function(){ openDay(dkey(Date.now())); };
 $("#cal").onclick=function(e){ var c=e.target.closest(".cd[data-k]"); if(c) openDay(c.dataset.k); };
 $("#wkDays").onclick=function(e){ var r=e.target.closest("[data-k]"); if(r) openDay(r.dataset.k); };
 $("#dpB").onclick=function(ev){
   var b=ev.target.closest("button[data-act]"); if(!b)return;
   var a=b.dataset.act, k=curDay, id=+b.dataset.id;
-  if(a==="dels"){ S.sessions=S.sessions.filter(function(y){return y.id!==id}); save(); render(); drawCal(); openDay(k); return; }
+  if(a==="savesvc"){
+    var sObj=S.sessions.filter(function(y){return y.id===id})[0];
+    if(!sObj)return;
+    var stVal=fromL($("#es_"+id).value), enVal=fromL($("#ee_"+id).value);
+    if(!stVal || (enVal && enVal<=stVal))return;
+    snap();
+    sObj.start=stVal;
+    sObj.end=enVal||null;
+    save(); render(); drawCal(); openDay(k); return;
+  }
+  if(a==="addpz"){
+    var sObj2=S.sessions.filter(function(y){return y.id===id})[0];
+    if(!sObj2)return;
+    var pType=b.dataset.pt||"c";
+    var minStr=prompt("Durée en minutes (ex. 15 ou 30) :", pType==="m"?"30":"15");
+    if(minStr===null)return;
+    var mins=parseFloat(String(minStr).replace(",","."));
+    if(isNaN(mins)||mins<=0)return;
+    snap();
+    sObj2.pauses=sObj2.pauses||[];
+    var pStart=sObj2.start+3600000;
+    var maxEnd=(sObj2.end||Date.now());
+    if(pStart>=maxEnd) pStart=sObj2.start+Math.max(60000,Math.floor((maxEnd-sObj2.start)/3));
+    var pEnd=Math.min(maxEnd,pStart+Math.round(mins*60000));
+    sObj2.pauses.push({s:pStart,e:pEnd,t:pType});
+    save(); render(); drawCal(); openDay(k); return;
+  }
+  if(a==="delpz"){
+    var sObj3=S.sessions.filter(function(y){return y.id===id})[0];
+    var pIdx=+b.dataset.pidx;
+    if(!sObj3||!Array.isArray(sObj3.pauses))return;
+    snap();
+    sObj3.pauses.splice(pIdx,1);
+    save(); render(); drawCal(); openDay(k); return;
+  }
+  if(a==="dels"){ snap(); S.sessions=S.sessions.filter(function(y){return y.id!==id}); save(); render(); drawCal(); openDay(k); return; }
   if(a==="deld"){ S.days=S.days.filter(function(y){return y.id!==id}); save(); render(); drawSp(); drawMonth(); drawCal(); openDay(k); return; }
   if(a==="add"){
     var t=b.dataset.t;
@@ -1598,7 +1657,7 @@ $("#dpB").onclick=function(ev){
     }
     save(); render(); drawSp(); drawMonth(); drawCal(); $("#dpMsg").textContent=n+" ajouté(s)"; return;
   }
-  if(a==="svcok"){ var A=$("#dsA").value,Bb=$("#dsB").value; if(!A||!Bb)return; var st=new Date(k+"T"+A).getTime(),en=new Date(k+"T"+Bb).getTime(); if(en<=st)en+=86400000; S.sessions.push({id:Date.now(),start:st,end:en,pauses:[]}); save(); render(); drawCal(); openDay(k); }
+  if(a==="svcok"){ var A=$("#dsA").value,Bb=$("#dsB").value; if(!A||!Bb)return; var st=new Date(k+"T"+A).getTime(),en=new Date(k+"T"+Bb).getTime(); if(en<=st)en+=86400000; snap(); S.sessions.push({id:Date.now(),start:st,end:en,pauses:[]}); save(); render(); drawCal(); openDay(k); }
 };
 
 function render(){
@@ -1637,7 +1696,7 @@ $("#fgNo").onclick=function(){fgIgn=true;$("#fgt").style.display="none"};
 $("#fgOk").onclick=function(){var o=openSess();if(!o)return;var e=fromL($("#fgIn").value);if(!e||e<=o.start||e>Date.now())return;var ps=o.pauses||[];if(ps.length&&!ps[ps.length-1].e){var lp=ps[ps.length-1];if(lp.s>=e)ps.pop();else lp.e=e}o.end=e;save();render()};
 
 $("#md").value=dkey(Date.now());
-$("#add").onclick=function(){var d=$("#md").value,s=$("#ms").value,e=$("#me").value;if(!d||!s||!e)return;var a=new Date(d+"T"+s).getTime(),z=new Date(d+"T"+e).getTime();if(z<=a)z+=24*H;S.sessions.push({id:Date.now(),start:a,end:z,pauses:[]});save();render()};
+$("#add").onclick=function(){var d=$("#md").value,s=$("#ms").value,e=$("#me").value;if(!d||!s||!e)return;var a=new Date(d+"T"+s).getTime(),z=new Date(d+"T"+e).getTime();if(z<=a)z+=24*H;snap();S.sessions.push({id:Date.now(),start:a,end:z,pauses:[]});save();render()};
 $("#wPrev").onclick=function(){wo--;tick();drawPlan()};
 $("#wNext").onclick=function(){if(wo<1){wo++;tick();drawPlan()}};
 $("#plRows").oninput=plTot;
@@ -1681,7 +1740,7 @@ document.querySelectorAll("[data-em]").forEach(function(b){
 function syncInputsFromState(){
   if(viewProf){
     $("#profNameIn").value = viewProf.name || "";
-    var showPinBox = canInspectPin(viewProf);
+    var showPinBox = canSeePin(viewProf);
     $("#profPinWrap").style.display = showPinBox ? "flex" : "none";
     $("#profPinIn").value = showPinBox ? (viewProf.pin || "") : "";
   }
@@ -1709,7 +1768,7 @@ $("#cfgSaveAll").onclick=function(){
   if(viewProf){
     var nn = $("#profNameIn").value.trim();
     if(nn) viewProf.name = nn;
-    if(canInspectPin(viewProf)){
+    if(canSeePin(viewProf)){
       var npin = $("#profPinIn").value.trim();
       if(isGreg(viewProf) && !npin) npin = viewProf.pin || "2026";
       viewProf.pin = npin;
@@ -1717,8 +1776,7 @@ $("#cfgSaveAll").onclick=function(){
     profiles = profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; });
     if(authProf && authProf.id === viewProf.id) authProf = viewProf;
     saveProfilesLocal(); syncProfilesDb(); refreshAdminBar();
-    var isOtherView = !!(authProf && hasAdminRight(authProf) && viewProf.id !== authProf.id);
-    $("#appTitle").textContent = isOtherView ? ("Pointage · " + viewProf.name + " (vue admin)") : ("Pointage · " + viewProf.name);
+    $("#appTitle").textContent = "Pointage · " + viewProf.name;
   }
   S.cfg.rate=parseFloat($("#rate").value); if(isNaN(S.cfg.rate))S.cfg.rate=15.96;
   S.cfg.maj=parseFloat($("#maj").value)||0;
@@ -1743,7 +1801,7 @@ $("#cfgSaveAll").onclick=function(){
   var vaB=parseFloat($("#cfgVaBal").value);
   if(!isNaN(vaB)) S.va={bal:vaB,from:$("#cfgVaFrom").value||"2026-11-16"};
   applyVisuals(); save(); render(); drawSp(); drawMonth(); drawCal(); syncInputsFromState();
-  $("#cfgMsg").textContent="Réglages et profil enregistrés."; $("#cfgMsg").style.color="var(--ok)";
+  $("#cfgMsg").textContent="Réglages enregistrés."; $("#cfgMsg").style.color="var(--ok)";
 };
 
 function dlFile(name,data,mime,done){
@@ -1863,10 +1921,12 @@ function initFirebase(){
         var existingGreg = profiles.filter(function(p){ return isGreg(p); })[0];
         profiles = normalizeProfilesList(incoming.map(function(item){
           if(isGreg(item)){
-            var keepPin = (authProf && isGreg(authProf)) ? authProf.pin : ((existingGreg && existingGreg.pin && existingGreg.pin !== "__PROTECTED__") ? existingGreg.pin : "2026");
+            var keepPin = (authProf && isGreg(authProf)) ? authProf.pin : ((existingGreg && existingGreg.pin && existingGreg.pin !== "__LOCKED__") ? existingGreg.pin : "2026");
             return {id: "gregory", name: item.name || "Grégory", pin: keepPin, owner: true, admin: true};
           }
-          return item;
+          var localMatch = profiles.filter(function(lp){ return lp.id === item.id; })[0];
+          var resolvedPin = (item.pin && item.pin !== "__LOCKED__") ? item.pin : (localMatch ? localMatch.pin : "");
+          return Object.assign({}, item, {pin: resolvedPin});
         }));
         saveProfilesLocal();
         if(!authProf) renderGate();
