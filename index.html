@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="CDF Pointage">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#6d4cf0">
+<link id="appleIcon" rel="apple-touch-icon" href="">
 <title>CDF Pointage</title>
 <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -135,6 +136,11 @@ body[data-page="reglages"] [data-pg="reglages"]{display:block}
 .row label{flex:1 1 130px;font-size:.8rem;color:var(--mut);display:flex;flex-direction:column;gap:4px}
 input,select,textarea{padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0}
 
+.icon-box{display:flex;align-items:center;gap:12px;margin:8px 0}
+#iconPreview{width:64px;height:64px;border-radius:16px;box-shadow:0 6px 16px rgba(0,0,0,.22);border:1px solid var(--line);flex-shrink:0;object-fit:cover}
+.emoji-bar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.emoji-chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:5px 8px;font-size:.92rem;line-height:1}
+
 ul{list-style:none;margin:0;padding:0}
 li.gm{display:flex;justify-content:space-between;align-items:center;background:color-mix(in srgb,var(--vio) 14%,transparent);border-radius:10px;padding:9px 12px;margin-top:12px;font-weight:700;cursor:pointer}
 li.gm:first-child{margin-top:0}
@@ -204,7 +210,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
     <h1>Pointage de nuit</h1>
     <button class="mini-rules" id="rulesToggle">ℹ️ Règles</button>
   </div>
-  <div class="card" id="rulesCard" style="display:none;font-size:.84rem;color:var(--mut)" id="rulesTxt"></div>
+  <div class="card" id="rulesCard" style="display:none;font-size:.84rem;color:var(--mut)"></div>
 
   <div id="navWrap">
     <nav id="nav" aria-label="Pages">
@@ -415,6 +421,37 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
   <section class="card" data-pg="reglages">
     <div class="card-hd"><h2>Réglages</h2><button class="fold-btn" data-fold>Réduire</button></div>
     <div class="card-body">
+      <h3>Icône écran d’accueil (1 à 3 lettres ou emojis)</h3>
+      <div class="icon-box">
+        <img id="iconPreview" alt="Aperçu icône">
+        <div style="flex:1;min-width:0">
+          <div class="row" style="margin:0">
+            <label>Texte ou emojis<input type="text" id="iconText" maxlength="8" placeholder="ex. CDF ou 🌙⏱️"></label>
+            <label>Couleur fond<input type="color" id="iconColor" value="#6d4cf0" style="height:38px;padding:2px"></label>
+          </div>
+          <div class="row" style="margin:6px 0 0">
+            <button type="button" class="sec-btn" data-iccol="#6d4cf0">Violet</button>
+            <button type="button" class="sec-btn" data-iccol="#17895a">Émeraude</button>
+            <button type="button" class="sec-btn" data-iccol="#d98206">Ambre</button>
+            <button type="button" class="sec-btn" data-iccol="#3a74f0">Bleu</button>
+            <button type="button" class="sec-btn" data-iccol="#dc2626">Rouge</button>
+          </div>
+        </div>
+      </div>
+      <div class="emoji-bar" id="workEmojis">
+        <button type="button" class="emoji-chip" data-em="⏱️">⏱️</button>
+        <button type="button" class="emoji-chip" data-em="🌙">🌙</button>
+        <button type="button" class="emoji-chip" data-em="⚡">⚡</button>
+        <button type="button" class="emoji-chip" data-em="🛠️">🛠️</button>
+        <button type="button" class="emoji-chip" data-em="📦">📦</button>
+        <button type="button" class="emoji-chip" data-em="🚚">🚚</button>
+        <button type="button" class="emoji-chip" data-em="📋">📋</button>
+        <button type="button" class="emoji-chip" data-em="🏢">🏢</button>
+        <button type="button" class="emoji-chip" data-em="⏰">⏰</button>
+        <button type="button" class="emoji-chip" data-em="🔥">🔥</button>
+      </div>
+      <p class="hint" style="margin:0 0 8px;min-height:0">Sur iPhone : si l’icône est déjà épinglée, supprimez le raccourci puis refaites Partager → Sur l’écran d’accueil.</p>
+
       <h3>Paie</h3>
       <div class="row">
         <label>Taux horaire brut (€)<input type="number" step="0.01" id="rate"></label>
@@ -465,7 +502,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
             <option value="dark">Sombre</option>
           </select>
         </label>
-        <label>Couleur
+        <label>Couleur app
           <select id="accentSel">
             <option value="vio">Violet</option>
             <option value="work">Émeraude</option>
@@ -523,7 +560,40 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
-(function(){
+var manifestLink = null;
+function applyAppIcon(txt, col){
+  var raw = String(txt == null ? "⏱️" : txt).trim();
+  if(!raw) raw = "⏱️";
+  var bgCol = col || "#6d4cf0";
+  var c = document.createElement("canvas");
+  c.width = 512; c.height = 512;
+  var ctx = c.getContext("2d");
+  ctx.fillStyle = bgCol;
+  ctx.fillRect(0, 0, 512, 512);
+
+  var chars = Array.from(raw);
+  var isAsciiLetters = /^[A-Za-z0-9]{1,3}$/.test(raw);
+  var fontSize = 180;
+  if(isAsciiLetters){
+    raw = raw.toUpperCase();
+    fontSize = raw.length === 1 ? 250 : raw.length === 2 ? 205 : 152;
+    ctx.font = "700 " + fontSize + 'px "Familjen Grotesk",system-ui,-apple-system,sans-serif';
+  } else {
+    var count = chars.length;
+    fontSize = count <= 1 ? 235 : count <= 2 ? 175 : count <= 4 ? 132 : 105;
+    ctx.font = fontSize + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  }
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(isAsciiLetters ? raw : chars.slice(0, 6).join(""), 256, 266);
+
+  var dataUrl = c.toDataURL("image/png");
+  var prev = document.getElementById("iconPreview");
+  if(prev) prev.src = dataUrl;
+  var apl = document.getElementById("appleIcon");
+  if(apl) apl.href = dataUrl;
+
   try {
     var manifest = {
       name: "CDF Pointage",
@@ -532,14 +602,19 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
       scope: "./",
       display: "standalone",
       background_color: "#10132a",
-      theme_color: "#6d4cf0"
+      theme_color: bgCol,
+      icons: [{src: dataUrl, sizes: "512x512", type: "image/png"}]
     };
     var b = new Blob([JSON.stringify(manifest)], {type: "application/manifest+json"});
-    var l = document.createElement("link");
-    l.rel = "manifest"; l.href = URL.createObjectURL(b);
-    document.head.appendChild(l);
+    var u = URL.createObjectURL(b);
+    if(!manifestLink){
+      manifestLink = document.createElement("link");
+      manifestLink.rel = "manifest";
+      document.head.appendChild(manifestLink);
+    }
+    manifestLink.href = u;
   } catch(e){}
-})();
+}
 
 var SEED = {
   app: "pointage", v: 1, date: 1796294729340,
@@ -562,6 +637,7 @@ var SEED = {
     defStart: "17:00", hStd: 8, hShort: 7, fgtH: 9.5,
     startPage: "pointer", nbTotal: 20, nbEmp: 3,
     theme: "auto", accent: "vio", density: "normal",
+    iconText: "⏱️", iconColor: "#6d4cf0",
     showPay: true, showFullEnd: true, enableFgt: true, enableUndo: true, showBelHol: true
   },
   days: [
@@ -596,7 +672,7 @@ var FIREBASE_CONFIG = {
   measurementId: "G-0DQMJF21WP"
 };
 
-var K = "pointage-cdf-v3", H = 3600000;
+var K = "pointage-cdf-v4", H = 3600000;
 var mv = new Date(), wo = 0, colM = {}, fgIgn = false, fgShown = false, lastSnap = null, curDay = null;
 var dbDoc = null, dbT = null, dbQ = Promise.resolve(), applyingRemote = false;
 mv.setDate(1); mv.setHours(0, 0, 0, 0);
@@ -622,7 +698,7 @@ function normalizeState(raw){
 
 var S = normalizeState(null);
 try {
-  var saved = localStorage.getItem(K) || localStorage.getItem("pointage-cdf-v2") || localStorage.getItem("pointage-cdf-v1") || localStorage.getItem("pointage-v1");
+  var saved = localStorage.getItem(K) || localStorage.getItem("pointage-cdf-v3") || localStorage.getItem("pointage-cdf-v2") || localStorage.getItem("pointage-cdf-v1") || localStorage.getItem("pointage-v1");
   S = saved ? normalizeState(JSON.parse(saved)) : normalizeState(SEED);
 } catch(e){ S = normalizeState(SEED); }
 
@@ -631,7 +707,6 @@ function pad(n){ return String(n).padStart(2, "0"); }
 function hm(t){ var d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
 function dur(ms){ var m = Math.round(Math.abs(ms) / 60000); return Math.floor(m / 60) + " h " + pad(m % 60); }
 
-/* Réduire / déplier chaque bloc */
 document.querySelectorAll("[data-fold]").forEach(function(btn){
   btn.onclick = function(){
     var card = btn.closest(".card");
@@ -656,6 +731,7 @@ function applyVisuals(){
   var st = S.cfg.defStart || "17:00";
   $("#rulesCard").textContent = "Arrivée : " + st + " · " + hs + " h payées (mar./mer. : " + hsh + " h) · Repas " + mm + " min payé · Dépassement et autres pauses déduits.";
   $("#nbDesc").textContent = (S.cfg.nbTotal || 20) + " jours : les " + (S.cfg.nbEmp || 3) + " premiers payés employeur, la suite mutuelle.";
+  applyAppIcon(S.cfg.iconText || "⏱️", S.cfg.iconColor || "#6d4cf0");
 }
 
 function save(){
@@ -1051,6 +1127,21 @@ $("#nbAdd").onclick=function(){
 };
 $("#fpSave").onclick=function(){var k=mkey();S.fp=S.fp||{};S.fp[k]={h:$("#fpH").value.trim(),s:$("#fpS").value.trim(),b:$("#fpB").value.trim(),n:$("#fpN").value.trim()};save();fpOut()};
 
+function liveIconPreview(){ applyAppIcon($("#iconText").value, $("#iconColor").value); }
+$("#iconText").oninput = liveIconPreview;
+$("#iconColor").oninput = liveIconPreview;
+document.querySelectorAll("[data-iccol]").forEach(function(b){
+  b.onclick = function(){ $("#iconColor").value = b.dataset.iccol; liveIconPreview(); };
+});
+document.querySelectorAll("[data-em]").forEach(function(b){
+  b.onclick = function(){
+    var cur = $("#iconText").value || "";
+    var next = (cur + b.dataset.em).slice(0, 8);
+    $("#iconText").value = next;
+    liveIconPreview();
+  };
+});
+
 function syncInputsFromState(){
   $("#rate").value=S.cfg.rate; $("#maj").value=S.cfg.maj;
   $("#nightMaj").value=S.cfg.nightMaj??0; $("#mealMin").value=S.cfg.mealMin??30;
@@ -1059,6 +1150,8 @@ function syncInputsFromState(){
   $("#fgtH").value=S.cfg.fgtH??9.5; $("#startPage").value=S.cfg.startPage||"pointer";
   $("#themeSel").value=S.cfg.theme||"auto"; $("#accentSel").value=S.cfg.accent||"vio";
   $("#densitySel").value=S.cfg.density||"normal";
+  $("#iconText").value=S.cfg.iconText||"⏱️";
+  $("#iconColor").value=S.cfg.iconColor||"#6d4cf0";
   $("#nbTotal").value=S.cfg.nbTotal??20; $("#nbEmp").value=S.cfg.nbEmp??3;
   $("#showPay").checked=S.cfg.showPay!==false; $("#showFullEnd").checked=S.cfg.showFullEnd!==false;
   $("#enableFgt").checked=S.cfg.enableFgt!==false; $("#enableUndo").checked=S.cfg.enableUndo!==false;
@@ -1083,6 +1176,8 @@ $("#cfgSaveAll").onclick=function(){
   S.cfg.theme=$("#themeSel").value||"auto";
   S.cfg.accent=$("#accentSel").value||"vio";
   S.cfg.density=$("#densitySel").value||"normal";
+  S.cfg.iconText=($("#iconText").value||"⏱️").trim().slice(0,8)||"⏱️";
+  S.cfg.iconColor=$("#iconColor").value||"#6d4cf0";
   S.cfg.nbTotal=parseInt($("#nbTotal").value,10)||20;
   S.cfg.nbEmp=parseInt($("#nbEmp").value,10)||3;
   S.cfg.showPay=$("#showPay").checked; S.cfg.showFullEnd=$("#showFullEnd").checked;
@@ -1092,7 +1187,7 @@ $("#cfgSaveAll").onclick=function(){
   var vaB=parseFloat($("#cfgVaBal").value);
   if(!isNaN(vaB)) S.va={bal:vaB,from:$("#cfgVaFrom").value||"2026-11-16"};
   applyVisuals(); save(); render(); drawSp(); drawMonth(); drawCal(); syncInputsFromState();
-  $("#cfgMsg").textContent="Réglages enregistrés."; $("#cfgMsg").style.color="var(--ok)";
+  $("#cfgMsg").textContent="Réglages et icône enregistrés."; $("#cfgMsg").style.color="var(--ok)";
 };
 
 function dlFile(name,data,mime,done){
