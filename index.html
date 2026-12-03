@@ -195,6 +195,7 @@ body[data-page="pointer"] [data-pg="pointer"],
 body[data-page="semaine"] [data-pg="semaine"],
 body[data-page="mois"] [data-pg="mois"],
 body[data-page="graph"] [data-pg="graph"],
+body[data-page="commun"] [data-pg="commun"],
 body[data-page="historique"] [data-pg="historique"],
 body[data-page="reglages"] [data-pg="reglages"],
 body[data-page="admin"] [data-pg="admin"]{display:block}
@@ -204,8 +205,8 @@ body.is-admin #nav button[data-go="admin"]{display:flex}
 
 #navWrap{
   position:fixed;
-  left:10px;
-  right:10px;
+  left:8px;
+  right:8px;
   bottom:calc(6px + env(safe-area-inset-bottom,0px));
   z-index:30;
   display:flex;
@@ -215,11 +216,11 @@ body.is-admin #nav button[data-go="admin"]{display:flex}
 #nav{
   pointer-events:auto;
   width:100%;
-  max-width:460px;
+  max-width:468px;
   display:flex;
-  gap:2px;
+  gap:1px;
   justify-content:space-between;
-  padding:5px 6px;
+  padding:5px 4px;
   border-radius:24px;
   background:color-mix(in srgb,var(--surf) 86%,transparent);
   border:1px solid color-mix(in srgb,var(--line) 80%,transparent);
@@ -229,10 +230,11 @@ body.is-admin #nav button[data-go="admin"]{display:flex}
 }
 #nav button{
   flex:1;border:0;background:none;color:var(--mut);
-  padding:6px 2px;border-radius:18px;font-weight:600;font-size:.62rem;
-  display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0
+  padding:6px 1px;border-radius:18px;font-weight:600;font-size:.58rem;
+  display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
-#nav .ic{font-size:1.05rem;line-height:1}
+#nav .ic{font-size:1rem;line-height:1}
 #nav button[aria-current="page"]{background:color-mix(in srgb,var(--vio) 18%,transparent);color:var(--vio);font-weight:700}
 
 .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
@@ -273,6 +275,11 @@ body.is-admin #nav button[data-go="admin"]{display:flex}
 }
 .sh-day-hd{font-weight:700;margin-bottom:4px;text-transform:capitalize}
 .sh-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;margin:2px 4px 2px 0;font-size:.74rem;font-weight:600;background:color-mix(in srgb,var(--vio) 13%,transparent)}
+.sh-dots{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-top:3px;max-width:92%}
+.sh-dot{width:7px;height:7px;border-radius:50%;background:var(--vio);display:inline-block}
+.sh-dot.alt1{background:var(--work)}
+.sh-dot.alt2{background:var(--meal)}
+.sh-dot.alt3{background:#d98206}
 
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .row label{flex:1 1 130px;font-size:.8rem;color:var(--mut);display:flex;flex-direction:column;gap:4px}
@@ -298,7 +305,7 @@ li.hr .hv{text-align:right}
 li.hr .hv b{display:block;font-variant-numeric:tabular-nums;font-size:.9rem}
 li.hr .hv small{color:var(--mut);font-size:.7rem}
 
-#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+#cal, #comCalGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .cl{text-align:center;font-size:.74rem;color:var(--mut);font-weight:600}
 .cd{position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;font-weight:600;font-size:.88rem;background:color-mix(in srgb,var(--mut) 12%,transparent);cursor:pointer}
 .cd.kw{background:var(--vio);color:#fff}
@@ -395,9 +402,10 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
       <button data-go="semaine"><span class="ic">📊</span>Semaine</button>
       <button data-go="mois"><span class="ic">📅</span>Mois</button>
       <button data-go="graph"><span class="ic">📆</span>Calendrier</button>
+      <button data-go="commun"><span class="ic">👥</span>Commun</button>
       <button data-go="historique"><span class="ic">🗓️</span>Historique</button>
       <button data-go="reglages"><span class="ic">⚙️</span>Réglages</button>
-      <button data-go="admin"><span class="ic">📁</span>Gestion</button>
+      <button data-go="admin"><span class="ic">👑</span>Admin</button>
     </nav>
   </div>
 
@@ -594,14 +602,6 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
   </section>
 
   <section class="card" data-pg="graph">
-    <div class="card-hd"><h2>👥 Calendrier commun (tous les profils)</h2><button class="fold-btn" data-fold>Réduire</button></div>
-    <div class="card-body">
-      <p class="hint" id="sharedCalHint" style="margin:0 0 8px;min-height:0"></p>
-      <div id="sharedCalList"></div>
-    </div>
-  </section>
-
-  <section class="card" data-pg="graph">
     <div class="card-hd"><h2>Fériés belges</h2><button class="fold-btn" data-fold>Réduire</button></div>
     <div class="card-body">
       <h3>Prochains</h3>
@@ -609,6 +609,27 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
       <h3>Mois affiché</h3>
       <div id="calList"></div>
     </div>
+  </section>
+
+  <!-- COMMUN (CALENDRIER COMMUN MENSUEL) -->
+  <section class="card" data-pg="commun">
+    <div class="card-hd"><h2>👥 Calendrier commun</h2><button class="fold-btn" data-fold>Réduire</button></div>
+    <div class="card-body">
+      <div class="week">
+        <button class="sec-btn" id="comPrev" aria-label="Mois précédent">‹</button>
+        <b id="comTitle" style="text-transform:capitalize;font-size:1.05rem"></b>
+        <button class="sec-btn" id="comNext" aria-label="Mois suivant">›</button>
+      </div>
+      <p class="hint" id="sharedCalHint" style="margin:4px 0 10px;min-height:0;font-weight:600;color:var(--ink)"></p>
+      <div id="comCalGrid"></div>
+      <div id="comLegend" class="kl"></div>
+      <div id="comDayDetail" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <section class="card" data-pg="commun">
+    <div class="card-hd"><h2>Partage des profils</h2><button class="fold-btn" data-fold>Réduire</button></div>
+    <div class="card-body" id="sharedProfilesList"></div>
   </section>
 
   <!-- HISTORIQUE -->
@@ -642,7 +663,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
         <label id="profPinWrap">Mon code PIN (vide = aucun)<input type="password" inputmode="numeric" maxlength="8" id="profPinIn" placeholder="Nouveau PIN"></label>
       </div>
       <div class="sw-row">
-        <div><b>Partager mon calendrier avec les autres</b><small>Visible dans le calendrier commun des profils</small></div>
+        <div><b>Partager mon calendrier avec les autres</b><small>Visible dans l’onglet Commun (Oui / Non)</small></div>
         <input type="checkbox" id="shareCalIn">
       </div>
       <div class="row">
@@ -704,6 +725,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
             <option value="semaine">Semaine</option>
             <option value="mois">Mois</option>
             <option value="graph">Calendrier</option>
+            <option value="commun">Commun</option>
             <option value="historique">Historique</option>
             <option value="reglages">Réglages</option>
           </select>
@@ -784,9 +806,9 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
     </div>
   </section>
 
-  <!-- GESTION (ONGLET ADMIN) -->
+  <!-- ONGLET ADMIN -->
   <section class="card" data-pg="admin">
-    <div class="card-hd"><h2>📁 Gestion des profils</h2><button class="fold-btn" data-fold>Réduire</button></div>
+    <div class="card-hd"><h2>👑 Admin · Profils & droits</h2><button class="fold-btn" data-fold>Réduire</button></div>
     <div class="card-body">
       <div class="adm-kpi-grid" id="admKpis"></div>
 
@@ -934,7 +956,7 @@ var PROFS_KEY = "pointage-cdf-profiles-v1";
 var LAST_SESSION_KEY = "pointage-cdf-last-session-v1";
 var K_PREFIX = "pointage-cdf-user-";
 var H = 3600000;
-var mv = new Date(), wo = 0, colM = {}, fgIgn = false, fgShown = false, lastSnap = null, curDay = null;
+var mv = new Date(), wo = 0, colM = {}, fgIgn = false, fgShown = false, lastSnap = null, curDay = null, comSelDay = null;
 var db = null, dbDoc = null, profsDoc = null, unsubDoc = null, dbT = null, dbQ = Promise.resolve(), applyingRemote = false;
 var profiles = [];
 var authProf = null;
@@ -943,8 +965,13 @@ var pendingProf = null;
 mv.setDate(1); mv.setHours(0, 0, 0, 0);
 
 function isGreg(p){ return !!(p && (p.owner === true || p.id === "gregory")); }
-function hasAdminRight(p){ return !!isGreg(p); }
-function canSeePin(p){ return !!(p && authProf && isGreg(authProf)); }
+function hasAdminRight(p){ return !!(p && (isGreg(p) || p.admin === true)); }
+function canSeePinFor(p){
+  if(!p || !authProf) return false;
+  if(isGreg(p)) return !!isGreg(authProf);
+  if(authProf.id === p.id) return true;
+  return false;
+}
 function sharesCalendar(p){ return !p || p.shareCal !== false; }
 
 function normalizeProfilesList(arr){
@@ -957,16 +984,16 @@ function normalizeProfilesList(arr){
       gregFound = true;
       item.id = "gregory";
       item.owner = true;
-      item.admin = false;
+      item.admin = true;
       if(!item.pin) item.pin = "2026";
     } else {
       item.owner = false;
-      item.admin = false;
+      item.admin = !!item.admin;
     }
     return item;
   });
   if(!gregFound){
-    list.unshift({id: "gregory", name: "Grégory", pin: "2026", owner: true, admin: false, shareCal: true});
+    list.unshift({id: "gregory", name: "Grégory", pin: "2026", owner: true, admin: true, shareCal: true});
   }
   return list;
 }
@@ -974,8 +1001,7 @@ function normalizeProfilesList(arr){
 function sanitizeProfilesForShared(arr){
   return normalizeProfilesList(arr).map(function(p){
     var copy = Object.assign({}, p);
-    copy.admin = false;
-    if(!isGreg(copy) && copy.pin){
+    if(copy.pin){
       copy.pin = "__LOCKED__";
     }
     return copy;
@@ -1195,7 +1221,7 @@ $("#admCreateProf").onclick = function(){
   syncProfilesDb();
   refreshAdminBar();
   renderAdminPanel();
-  if(document.body.dataset.page === "graph") drawSharedCal();
+  if(document.body.dataset.page === "commun") drawCommunPage();
   $("#admNewName").value = "";
   $("#admNewPin").value = "";
   $("#admMsg").textContent = "Profil « " + p.name + " » créé.";
@@ -1234,6 +1260,7 @@ function getProfileLiveSnapshot(p, now){
 
 function renderAdminPanel(){
   if(!authProf || !hasAdminRight(authProf)) return;
+  var actorIsGreg = !!isGreg(authProf);
   var now = Date.now();
   var liveCount = 0, totalW = 0, snaps = {};
   profiles.forEach(function(p){
@@ -1257,9 +1284,13 @@ function renderAdminPanel(){
     var div = document.createElement("div");
     div.className = "adm-card" + (isCurrentView ? " active-view" : "");
 
+    var pinDisplay = canSeePinFor(p) ? (p.pin || "Aucun") : "Masqué";
+    var roleLbl = gregItem ? "👑 Propriétaire" : (p.admin ? "👑 Admin" : "Membre");
+
     var rows =
-      '<div class="dr"><span>PIN</span><span>' + (p.pin || "Aucun") + '</span></div>' +
-      '<div class="dr"><span>Calendrier partagé</span><span>' + (sharesCalendar(p) ? "Oui" : "Non") + '</span></div>' +
+      '<div class="dr"><span>Rôle</span><span>' + roleLbl + '</span></div>' +
+      '<div class="dr"><span>PIN</span><span>' + pinDisplay + '</span></div>' +
+      '<div class="dr"><span>Calendrier commun</span><span>' + (sharesCalendar(p) ? "Oui" : "Non") + '</span></div>' +
       '<div class="dr"><span>Semaine</span><span>' + dur(sn.wMs) + '</span></div>' +
       '<div class="dr"><span>Mois en cours</span><span>' + dur(sn.mMs) + '</span></div>';
 
@@ -1267,12 +1298,15 @@ function renderAdminPanel(){
     if(sn.openS){
       acts += '<button type="button" class="sec-btn" data-adm="closeOpen" data-id="' + p.id + '">Clôturer pointage</button>';
     }
-    if(!gregItem){
+    if(actorIsGreg && !gregItem){
+      acts += '<button type="button" class="sec-btn" data-adm="toggleAdmin" data-id="' + p.id + '">' + (p.admin ? "Retirer admin" : "👑 Mettre admin") + '</button>';
       acts += '<button type="button" class="sec-btn" data-adm="setPin" data-id="' + p.id + '">' + (p.pin ? "Modifier PIN" : "Définir PIN") + '</button>';
       if(p.pin){
         acts += '<button type="button" class="sec-btn" data-adm="resetPin" data-id="' + p.id + '">Réinitialiser PIN</button>';
       }
       acts += '<button type="button" class="sec-btn danger-btn" data-adm="delProf" data-id="' + p.id + '">Supprimer</button>';
+    } else if(!gregItem && authProf && authProf.id === p.id){
+      acts += '<button type="button" class="sec-btn" data-adm="setPin" data-id="' + p.id + '">' + (p.pin ? "Modifier mon PIN" : "Définir mon PIN") + '</button>';
     }
 
     div.innerHTML =
@@ -1289,6 +1323,7 @@ $("#adminProfList").onclick = function(e){
   var act = b.dataset.adm, id = b.dataset.id;
   var target = profiles.filter(function(p){ return p.id === id; })[0];
   if(!target) return;
+  var actorIsGreg = !!isGreg(authProf);
 
   if(act === "view"){
     loadViewedState(target, false, "pointer");
@@ -1330,7 +1365,7 @@ $("#adminProfList").onclick = function(e){
       docRef.set(clone(targetState), {merge: false}).catch(function(){});
     }
     renderAdminPanel();
-    if(document.body.dataset.page === "graph") drawSharedCal();
+    if(document.body.dataset.page === "commun") drawCommunPage();
     $("#admMsg").textContent = "Pointage clôturé à " + hm(endCandidate) + " pour " + target.name + ".";
     $("#admMsg").style.color = "var(--ok)";
     return;
@@ -1340,25 +1375,37 @@ $("#adminProfList").onclick = function(e){
     $("#admMsg").style.color = "var(--bad)";
     return;
   }
+  if(act === "toggleAdmin"){
+    if(!actorIsGreg) return;
+    target.admin = !target.admin;
+    saveProfilesLocal(); syncProfilesDb(); refreshAdminBar(); renderAdminPanel();
+    $("#admMsg").textContent = target.admin ? (target.name + " est maintenant admin.") : ("Droits admin retirés à " + target.name + ".");
+    $("#admMsg").style.color = "var(--ok)";
+    return;
+  }
   if(act === "setPin"){
+    if(!actorIsGreg && authProf.id !== target.id) return;
     var np = prompt("Nouveau code PIN pour " + target.name + " (vide pour retirer) :", target.pin || "");
     if(np === null) return;
     target.pin = String(np).trim();
-    saveProfilesLocal(); syncProfilesDb(); renderAdminPanel();
+    if(authProf.id === target.id) authProf.pin = target.pin;
+    saveProfilesLocal(); syncProfilesDb(); renderAdminPanel(); syncInputsFromState();
     $("#admMsg").textContent = target.pin ? ("Code PIN défini pour " + target.name + ".") : ("Code PIN retiré pour " + target.name + ".");
     $("#admMsg").style.color = "var(--ok)";
   } else if(act === "resetPin"){
+    if(!actorIsGreg) return;
     target.pin = "";
-    saveProfilesLocal(); syncProfilesDb(); renderAdminPanel();
+    saveProfilesLocal(); syncProfilesDb(); renderAdminPanel(); syncInputsFromState();
     $("#admMsg").textContent = "Code PIN réinitialisé pour " + target.name + ".";
     $("#admMsg").style.color = "var(--ok)";
   } else if(act === "delProf"){
+    if(!actorIsGreg) return;
     if(!confirm("Supprimer définitivement le profil « " + target.name + " » ?")) return;
     profiles = profiles.filter(function(p){ return p.id !== id; });
     try { localStorage.removeItem(K_PREFIX + id); } catch(err){}
     if(viewProf && viewProf.id === id) loadViewedState(authProf, false, "admin");
     saveProfilesLocal(); syncProfilesDb(); refreshAdminBar(); renderAdminPanel();
-    if(document.body.dataset.page === "graph") drawSharedCal();
+    if(document.body.dataset.page === "commun") drawCommunPage();
     $("#admMsg").textContent = "Profil « " + target.name + " » supprimé.";
     $("#admMsg").style.color = "var(--ok)";
   }
@@ -1399,14 +1446,19 @@ $("#admImportFile").onchange = function(){
             name: ip.name || ip.id,
             pin: (ip.pin && ip.pin !== "__LOCKED__") ? ip.pin : "",
             owner: isGreg(ip),
-            admin: false,
+            admin: !!(isGreg(ip) || ip.admin),
             shareCal: ip.shareCal !== false
           });
         } else {
           mergedProfs = mergedProfs.map(function(mp){
             if(mp.id !== ip.id) return mp;
             var keepPin = (ip.pin && ip.pin !== "__LOCKED__") ? ip.pin : mp.pin;
-            return Object.assign({}, mp, {name: ip.name || mp.name, pin: keepPin, shareCal: ip.shareCal !== false});
+            return Object.assign({}, mp, {
+              name: ip.name || mp.name,
+              pin: keepPin,
+              admin: isGreg(mp) ? true : (ip.admin != null ? !!ip.admin : !!mp.admin),
+              shareCal: ip.shareCal !== false
+            });
           });
         }
       });
@@ -1431,6 +1483,7 @@ $("#admImportFile").onchange = function(){
       render();
       renderAdminPanel();
       if(document.body.dataset.page === "graph") drawCal();
+      if(document.body.dataset.page === "commun") drawCommunPage();
       $("#admMsg").textContent = "Import global réussi (" + count + " espace(s)).";
       $("#admMsg").style.color = "var(--ok)";
     } catch(err){
@@ -1759,52 +1812,112 @@ function easter(y){ var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b
 function beHol(y){ var e=easter(y),ad=function(n){return new Date(y,e.getMonth(),e.getDate()+n)}; return [[new Date(y,0,1),"Jour de l’An"],[ad(1),"Lundi de Pâques"],[new Date(y,4,1),"Fête du Travail"],[ad(39),"Ascension"],[ad(50),"Lundi de Pentecôte"],[new Date(y,6,21),"Fête nationale"],[new Date(y,7,15),"Assomption"],[new Date(y,10,1),"Toussaint"],[new Date(y,10,11),"Armistice"],[new Date(y,11,25),"Noël"]]; }
 function bel(y){ var o={d:{},e:{}}; if(S.cfg.showBelHol===false) return o; [y-1,y,y+1].forEach(function(Y){ beHol(Y).forEach(function(h){ var dt=h[0],ev=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()-1); o.d[dkey(dt.getTime())]=h[1]; o.e[dkey(ev.getTime())]={n:h[1],w:plan(new Date(ev.getFullYear(),ev.getMonth(),ev.getDate(),12).getTime())>0}; }); }); return o; }
 
-function drawSharedCal(){
+var DOT_COLS = ["var(--vio)", "var(--work)", "var(--meal)", "#d98206", "#c2409a", "#1596a8"];
+
+function drawCommunPage(){
+  var grid = $("#comCalGrid");
+  var titleEl = $("#comTitle");
+  var hintEl = $("#sharedCalHint");
+  var legEl = $("#comLegend");
+  var detailEl = $("#comDayDetail");
+  var profsBox = $("#sharedProfilesList");
+  if(!grid || !titleEl || !hintEl || !legEl || !detailEl || !profsBox) return;
+
+  var y = mv.getFullYear(), m = mv.getMonth(), n = new Date(y, m + 1, 0).getDate();
+  var off = (new Date(y, m, 1).getDay() + 6) % 7;
+  var prefix = y + "-" + pad(m + 1);
+  var td = dkey(Date.now());
+  var now = Date.now();
+
+  titleEl.textContent = mv.toLocaleDateString("fr-FR", {month: "long", year: "numeric"});
+
   var sharedProfs = profiles.filter(function(p){ return sharesCalendar(p); });
-  var hint = $("#sharedCalHint");
-  var listBox = $("#sharedCalList");
-  if(!hint || !listBox) return;
+  var colorMap = {};
+  sharedProfs.forEach(function(p, idx){ colorMap[p.id] = DOT_COLS[idx % DOT_COLS.length]; });
+
+  legEl.innerHTML = sharedProfs.map(function(p){
+    return '<span><i style="background:' + colorMap[p.id] + '"></i>' + p.name + '</span>';
+  }).join("");
 
   if(!sharedProfs.length){
-    hint.textContent = "Aucun profil ne partage son calendrier pour le moment.";
-    listBox.innerHTML = "";
-    return;
+    hintEl.textContent = "Aucun profil ne partage son calendrier (Oui / Non).";
+  } else {
+    hintEl.textContent = "Calendrier commun · " + sharedProfs.map(function(p){ return p.name; }).join(", ");
   }
-  hint.textContent = "Partagé par : " + sharedProfs.map(function(p){ return p.name; }).join(", ");
 
-  var prefix = mkey();
-  var now = Date.now();
   var byDay = {};
-
   sharedProfs.forEach(function(p){
     var st = (viewProf && viewProf.id === p.id) ? S : readProfileStateById(p.id, isGreg(p));
     (st.sessions || []).forEach(function(x){
       var dk = dkey(x.start);
       if(dk.indexOf(prefix) !== 0) return;
       byDay[dk] = byDay[dk] || [];
-      byDay[dk].push(p.name + " · " + hm(x.start) + "→" + (x.end ? hm(x.end) : "en cours") + " (" + dur(workForState(st, x, now)) + ")");
+      byDay[dk].push({
+        pid: p.id,
+        name: p.name,
+        color: colorMap[p.id],
+        text: p.name + " · " + hm(x.start) + "→" + (x.end ? hm(x.end) : "en cours") + " (" + dur(workForState(st, x, now)) + ")"
+      });
     });
     (st.days || []).forEach(function(d){
       if(!d || !d.date || d.date.indexOf(prefix) !== 0) return;
       var hasSess = (st.sessions || []).some(function(x){ return dkey(x.start) === d.date; });
       if(hasSess) return;
       byDay[d.date] = byDay[d.date] || [];
-      byDay[d.date].push(p.name + " · " + lab(d.type));
+      byDay[d.date].push({
+        pid: p.id,
+        name: p.name,
+        color: colorMap[p.id],
+        text: p.name + " · " + lab(d.type)
+      });
     });
   });
 
-  var keys = Object.keys(byDay).sort();
-  if(!keys.length){
-    listBox.innerHTML = '<p class="hint" style="margin:6px 0 0;min-height:0">Aucune activité partagée ce mois-ci.</p>';
-    return;
+  var gh = "";
+  ["L","M","M","J","V","S","D"].forEach(function(l){ gh += '<div class="cl">' + l + '</div>'; });
+  for(var i = 0; i < off; i++) gh += '<div></div>';
+  for(var d = 1; d <= n; d++){
+    var k = y + "-" + pad(m + 1) + "-" + pad(d);
+    var entries = byDay[k] || [];
+    var uniquePids = [];
+    entries.forEach(function(it){ if(uniquePids.indexOf(it.pid) < 0) uniquePids.push(it.pid); });
+    var dots = uniquePids.length ? '<div class="sh-dots">' + uniquePids.map(function(pid){
+      return '<span class="sh-dot" style="background:' + colorMap[pid] + '"></span>';
+    }).join("") + '</div>' : '';
+    var cls = "cd" + (k === td ? " kt" : "") + (k === comSelDay ? " ksel" : "");
+    gh += '<div class="' + cls + '" data-comk="' + k + '"><span class="dn">' + d + '</span>' + dots + '</div>';
+  }
+  grid.innerHTML = gh;
+
+  if(comSelDay && comSelDay.indexOf(prefix) === 0){
+    var selList = byDay[comSelDay] || [];
+    var dtSel = new Date(comSelDay + "T12:00:00");
+    var hdTxt = dtSel.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
+    if(!selList.length){
+      detailEl.innerHTML = '<div class="sh-day"><div class="sh-day-hd">' + hdTxt + '</div><span class="hint" style="margin:0;min-height:0">Aucune activité partagée ce jour.</span></div>';
+    } else {
+      detailEl.innerHTML = '<div class="sh-day"><div class="sh-day-hd">' + hdTxt + '</div><div>' +
+        selList.map(function(it){
+          return '<span class="sh-chip"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:' + it.color + '"></i>' + it.text + '</span>';
+        }).join("") +
+      '</div></div>';
+    }
+  } else {
+    detailEl.innerHTML = '<p class="hint" style="margin:8px 0 0;min-height:0">Touchez un jour du mois pour voir le détail par profil.</p>';
   }
 
-  listBox.innerHTML = keys.map(function(k){
-    var dt = new Date(k + "T12:00:00");
-    var chips = byDay[k].map(function(item){ return '<span class="sh-chip">' + item + '</span>'; }).join("");
-    return '<div class="sh-day"><div class="sh-day-hd">' + dt.toLocaleDateString("fr-FR", {weekday: "short", day: "numeric", month: "short"}) + '</div><div>' + chips + '</div></div>';
+  profsBox.innerHTML = profiles.map(function(p){
+    var sh = sharesCalendar(p);
+    return '<div class="dr"><span>' + p.name + '</span><span>' + (sh ? "Oui (partagé)" : "Non (privé)") + '</span></div>';
   }).join("");
 }
+
+$("#comCalGrid").onclick = function(e){
+  var c = e.target.closest(".cd[data-comk]");
+  if(!c) return;
+  comSelDay = c.dataset.comk;
+  drawCommunPage();
+};
 
 function drawCal(){
   var y=mv.getFullYear(),m=mv.getMonth(),n=new Date(y,m+1,0).getDate(),off=(new Date(y,m,1).getDay()+6)%7,w={},sp={},td=dkey(Date.now()),h="",B=bel(y);
@@ -1845,7 +1958,6 @@ function drawCal(){
   });
   $("#calNext").innerHTML=un||'<p class="hint" style="min-height:0">Aucun.</p>';
   $("#calList").onclick=$("#calNext").onclick=function(ev){ var b=ev.target.closest("button[data-d]"); if(!b)return; var d=b.dataset.d; S.days=S.days.filter(function(x){return x.date!==d}); S.days.push({id:Date.now(),date:d,type:b.dataset.t}); save(); drawCal(); drawSp(); drawMonth(); render(); };
-  drawSharedCal();
 }
 
 function renderSessionPausesHtml(x){
@@ -1988,8 +2100,8 @@ $("#plRows").oninput=plTot;
 $("#plSave").onclick=function(){var r=plVals();if(!r)return;plApply(r,0);save();drawPlan();tick();$("#plMsg").textContent="Enregistré."};
 $("#plNext").onclick=function(){var r=plVals();if(!r)return;plApply(r,0);plApply(r,7);save();drawPlan();tick();$("#plMsg").textContent="Copié sur semaine +1."};
 $("#plRes").onclick=function(){var r=plVals()||[];S.plan=S.plan||{};r.forEach(function(x){delete S.plan[x.k]});save();drawPlan();tick();$("#plMsg").textContent="Défaut."};
-$("#mPrev").onclick=$("#cPrev").onclick=function(){mv.setMonth(mv.getMonth()-1);drawMonth();drawSp();drawCal()};
-$("#mNext").onclick=$("#cNext").onclick=function(){mv.setMonth(mv.getMonth()+1);drawMonth();drawSp();drawCal()};
+$("#mPrev").onclick=$("#cPrev").onclick=$("#comPrev").onclick=function(){mv.setMonth(mv.getMonth()-1);drawMonth();drawSp();drawCal();drawCommunPage()};
+$("#mNext").onclick=$("#cNext").onclick=$("#comNext").onclick=function(){mv.setMonth(mv.getMonth()+1);drawMonth();drawSp();drawCal();drawCommunPage()};
 $("#spD").value=dkey(Date.now());
 $("#spAdd").onclick=function(){var d=$("#spD").value;if(!d)return;S.days=S.days.filter(function(x){return x.date!==d});S.days.push({id:Date.now(),date:d,type:$("#spT").value});save();drawSp();drawMonth();drawCal()};
 $("#vaSave").onclick=function(){var v=parseFloat($("#vaIn").value);if(isNaN(v))return;S.va={bal:v,from:dkey(Date.now())};save();$("#vaIn").value="";$("#cfgVaBal").value=v;$("#cfgVaFrom").value=S.va.from;drawSp()};
@@ -2025,7 +2137,7 @@ document.querySelectorAll("[data-em]").forEach(function(b){
 function syncInputsFromState(){
   if(viewProf){
     $("#profNameIn").value = viewProf.name || "";
-    var showPinBox = canSeePin(viewProf);
+    var showPinBox = canSeePinFor(viewProf);
     $("#profPinWrap").style.display = showPinBox ? "flex" : "none";
     $("#profPinIn").value = showPinBox ? (viewProf.pin || "") : "";
     $("#shareCalIn").checked = sharesCalendar(viewProf);
@@ -2054,10 +2166,11 @@ $("#cfgSaveAll").onclick=function(){
   if(viewProf){
     var nn = $("#profNameIn").value.trim();
     if(nn) viewProf.name = nn;
-    if(canSeePin(viewProf)){
+    if(canSeePinFor(viewProf)){
       var npin = $("#profPinIn").value.trim();
       if(isGreg(viewProf) && !npin) npin = viewProf.pin || "2026";
       viewProf.pin = npin;
+      if(authProf && authProf.id === viewProf.id) authProf.pin = npin;
     }
     viewProf.shareCal = !!$("#shareCalIn").checked;
     profiles = profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; });
@@ -2072,7 +2185,7 @@ $("#cfgSaveAll").onclick=function(){
   S.cfg.defStart=$("#defStart").value||"17:00";
   S.cfg.hStd=parseFloat($("#hStd").value); if(isNaN(S.cfg.hStd))S.cfg.hStd=8;
   S.cfg.hShort=parseFloat($("#hShort").value); if(isNaN(S.cfg.hShort))S.cfg.hShort=7;
-  S.cfg.fgtH=parseFloat($("#fgtH").value); if(isNaN(S.cfg.fgtH))S.cfg.fgtH=9.5;
+  S.cfg.fgtH=parseFloat($("#fgtH").value); if(isNaN(S.cfg.fgtH))S.cfg.hShort=9.5;
   S.cfg.startPage=$("#startPage").value||"pointer";
   S.cfg.theme=$("#themeSel").value||"auto";
   S.cfg.accent=$("#accentSel").value||"vio";
@@ -2087,7 +2200,7 @@ $("#cfgSaveAll").onclick=function(){
   if($("#cfgBirth").value) S.nb={birth:$("#cfgBirth").value};
   var vaB=parseFloat($("#cfgVaBal").value);
   if(!isNaN(vaB)) S.va={bal:vaB,from:$("#cfgVaFrom").value||"2026-11-16"};
-  applyVisuals(); save(); render(); drawSp(); drawMonth(); drawCal(); syncInputsFromState();
+  applyVisuals(); save(); render(); drawSp(); drawMonth(); drawCal(); drawCommunPage(); syncInputsFromState();
   $("#cfgMsg").textContent="Réglages enregistrés."; $("#cfgMsg").style.color="var(--ok)";
 };
 
@@ -2125,16 +2238,16 @@ function restore(txt){
     if(o.nb&&o.nb.birth)S.nb=o.nb;
     if(o.fp)S.fp=Object.assign({},S.fp||{},o.fp);
     if(o.plan)S.plan=Object.assign({},S.plan||{},o.plan);
-    save(); syncInputsFromState(); render(); drawSp(); drawMonth(); drawCal();
+    save(); syncInputsFromState(); render(); drawSp(); drawMonth(); drawCal(); drawCommunPage();
     $("#bkmsg").textContent="Restauré ("+n+" ajouté(s))."; $("#bkmsg").style.color="var(--ok)";
   }catch(e){ $("#bkmsg").textContent="JSON invalide."; $("#bkmsg").style.color="var(--bad)"; }
 }
 $("#bkRestore").onclick=function(){restore($("#bkTxt").value.trim())};
 $("#bkFile").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){restore(r.result)};r.readAsText(f)};
-$("#cfgResetSeed").onclick=function(){S=normalizeState(SEED,true);save();syncInputsFromState();render();drawSp();drawMonth();drawCal();$("#bkmsg").textContent="Sauvegarde 3 déc. rechargée.";$("#bkmsg").style.color="var(--ok)"};
+$("#cfgResetSeed").onclick=function(){S=normalizeState(SEED,true);save();syncInputsFromState();render();drawSp();drawMonth();drawCal();drawCommunPage();$("#bkmsg").textContent="Sauvegarde 3 déc. rechargée.";$("#bkmsg").style.color="var(--ok)"};
 
 function go(p){
-  var valid=["pointer","semaine","mois","graph","historique","reglages"];
+  var valid=["pointer","semaine","mois","graph","commun","historique","reglages"];
   if(authProf && hasAdminRight(authProf)) valid.push("admin");
   if(valid.indexOf(p)<0) p="pointer";
   document.body.dataset.page=p; closeDay();
@@ -2146,6 +2259,7 @@ function go(p){
   if(p==="pointer"||p==="semaine")tick();
   if(p==="semaine")drawPlan();
   if(p==="graph")drawCal();
+  if(p==="commun")drawCommunPage();
   if(p==="reglages")syncInputsFromState();
   if(p==="admin")renderAdminPanel();
 }
@@ -2171,7 +2285,7 @@ $("#cfgForcePull").onclick=function(){
     if(snap.exists){
       applyingRemote=true; S=normalizeState(snap.data(),isGreg(viewProf));
       try{localStorage.setItem(K_PREFIX+viewProf.id,JSON.stringify(S))}catch(e){}
-      syncInputsFromState(); render(); drawSp(); drawMonth(); drawCal();
+      syncInputsFromState(); render(); drawSp(); drawMonth(); drawCal(); drawCommunPage();
       applyingRemote=false; syncMsg("☁️ Relu depuis Firebase",false);
     }
   });
@@ -2190,6 +2304,7 @@ function connectProfileDb(p){
       syncInputsFromState(); render();
       if(document.body.dataset.page === "mois"){ drawMonth(); drawSp(); }
       if(document.body.dataset.page === "graph") drawCal();
+      if(document.body.dataset.page === "commun") drawCommunPage();
       if(document.body.dataset.page === "admin") renderAdminPanel();
       applyingRemote = false; syncMsg("☁️ Mis à jour (" + p.name + ")", false);
     } else if(lTs > rTs){ pushDb(); }
@@ -2210,18 +2325,23 @@ function initFirebase(){
         profiles = normalizeProfilesList(incoming.map(function(item){
           if(isGreg(item)){
             var keepPin = (authProf && isGreg(authProf)) ? authProf.pin : ((existingGreg && existingGreg.pin && existingGreg.pin !== "__LOCKED__") ? existingGreg.pin : "2026");
-            return {id: "gregory", name: item.name || "Grégory", pin: keepPin, owner: true, admin: false, shareCal: item.shareCal !== false};
+            return {id: "gregory", name: item.name || "Grégory", pin: keepPin, owner: true, admin: true, shareCal: item.shareCal !== false};
           }
           var localMatch = profiles.filter(function(lp){ return lp.id === item.id; })[0];
           var resolvedPin = (item.pin && item.pin !== "__LOCKED__") ? item.pin : (localMatch ? localMatch.pin : "");
-          return Object.assign({}, item, {pin: resolvedPin, admin: false, shareCal: item.shareCal !== false});
+          var resolvedAdmin = (item.admin != null) ? !!item.admin : !!(localMatch && localMatch.admin);
+          return Object.assign({}, item, {pin: resolvedPin, admin: resolvedAdmin, shareCal: item.shareCal !== false});
         }));
+        if(authProf){
+          var freshAuth = profiles.filter(function(p){ return p.id === authProf.id; })[0];
+          if(freshAuth) authProf = Object.assign({}, freshAuth, {pin: authProf.pin});
+        }
         saveProfilesLocal();
         if(!authProf) renderGate();
         else {
           refreshAdminBar();
           renderAdminPanel();
-          if(document.body.dataset.page === "graph") drawSharedCal();
+          if(document.body.dataset.page === "commun") drawCommunPage();
         }
       } else {
         syncProfilesDb();
