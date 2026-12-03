@@ -17,7 +17,9 @@
   --line:#dcd9e8;--ok:#1f8a5b;--bad:#b5443a;
   --work:#17895a;--rest:#e0483f;--meal:#3a74f0;--vio:#6d4cf0;
   box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px)
+  padding-top:env(safe-area-inset-top,0px);
+  min-height:100%;
+  background-color:color-mix(in srgb,var(--vio) 16%,var(--bg))
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
@@ -38,9 +40,12 @@
 html{scroll-padding-top:calc(12px + env(safe-area-inset-top,0px))}
 body{
   margin:0;
-  background-color:var(--bg);
-  background-image:linear-gradient(180deg,color-mix(in srgb,var(--vio) 18%,var(--bg)),var(--bg) 320px);
-  background-repeat:no-repeat;
+  min-height:100dvh;
+  background-color:color-mix(in srgb,var(--vio) 16%,var(--bg));
+  background-image:
+    radial-gradient(120% 65% at 50% 0%,color-mix(in srgb,var(--vio) 32%,transparent),transparent 70%),
+    linear-gradient(180deg,color-mix(in srgb,var(--vio) 22%,var(--bg)) 0%,color-mix(in srgb,var(--vio) 11%,var(--bg)) 55%,color-mix(in srgb,var(--vio) 18%,var(--bg)) 100%);
+  background-attachment:fixed;
   color:var(--ink);
   font-family:"Familjen Grotesk",system-ui,-apple-system,sans-serif;
   line-height:1.4;
@@ -50,9 +55,18 @@ main{max-width:480px;margin:0 auto;padding:16px 14px calc(92px + env(safe-area-i
 
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
 h1{font-size:1.55rem;margin:0;letter-spacing:-.01em}
-.mini-rules{font-size:.78rem;color:var(--mut);background:var(--surf);border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer}
+.mini-rules{font-size:.78rem;color:var(--ink);background:color-mix(in srgb,var(--surf) 82%,transparent);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:999px;padding:5px 11px;cursor:pointer;font-weight:600;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 
-.card{background:var(--surf);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 6px 20px rgba(30,22,85,.1)}
+.card{
+  background:color-mix(in srgb,var(--surf) 94%,transparent);
+  border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
+  border-radius:18px;
+  padding:16px;
+  margin-bottom:12px;
+  box-shadow:0 8px 24px rgba(18,16,58,.11);
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px)
+}
 .card-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 .card-hd h2{margin:0;font-size:1rem}
 .fold-btn{border:1px solid var(--line);background:none;color:var(--mut);border-radius:8px;padding:3px 9px;font-size:.78rem;font-weight:700;cursor:pointer}
@@ -60,24 +74,74 @@ h1{font-size:1.55rem;margin:0;letter-spacing:-.01em}
 .card.folded .card-hd{margin-bottom:0}
 
 h3{font-size:.82rem;margin:14px 0 6px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-.state{color:var(--mut);margin:0 0 4px;font-size:.92rem}
-.timer{font-size:3.2rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0 10px;line-height:1.05}
-.bar{height:8px;background:var(--line);border-radius:999px;overflow:hidden;margin-bottom:6px}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--vio),var(--work));transition:width .5s}
+
+/* Hero Pointer */
+.ptr-hero{
+  position:relative;
+  overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--vio) 32%,var(--line));
+  background:linear-gradient(165deg,color-mix(in srgb,var(--vio) 12%,var(--surf)) 0%,var(--surf) 65%)
+}
+.status-pill{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:5px 12px;border-radius:999px;
+  font-size:.84rem;font-weight:700;
+  background:color-mix(in srgb,var(--mut) 14%,transparent);
+  color:var(--ink)
+}
+.status-dot{width:9px;height:9px;border-radius:50%;background:var(--mut);flex-shrink:0}
+body[data-st="work"] .status-pill{background:color-mix(in srgb,var(--work) 16%,transparent);color:var(--work)}
+body[data-st="work"] .status-dot{background:var(--work);box-shadow:0 0 0 4px color-mix(in srgb,var(--work) 24%,transparent)}
+body[data-st="break"] .status-pill{background:color-mix(in srgb,var(--rest) 16%,transparent);color:var(--rest)}
+body[data-st="break"] .status-dot{background:var(--rest);box-shadow:0 0 0 4px color-mix(in srgb,var(--rest) 24%,transparent)}
+body[data-st="meal"] .status-pill{background:color-mix(in srgb,var(--meal) 16%,transparent);color:var(--meal)}
+body[data-st="meal"] .status-dot{background:var(--meal);box-shadow:0 0 0 4px color-mix(in srgb,var(--meal) 24%,transparent)}
+
+.timer-box{text-align:center;padding:10px 4px 6px}
+.timer{
+  font-size:3.55rem;font-weight:700;letter-spacing:-.03em;
+  font-variant-numeric:tabular-nums;margin:2px 0 4px;line-height:1
+}
+.pz-pill{
+  display:inline-block;font-size:.82rem;font-weight:700;color:var(--bad);
+  min-height:1.2em;margin:0 0 6px
+}
+.bar{height:10px;background:color-mix(in srgb,var(--line) 85%,transparent);border-radius:999px;overflow:hidden;margin:4px 0 12px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--vio),var(--work));border-radius:999px;transition:width .5s}
+
+.ptr-kpis{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px
+}
+.kpi-tile{
+  background:color-mix(in srgb,var(--bg) 75%,var(--surf));
+  border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
+  border-radius:12px;padding:9px 11px
+}
+.kpi-tile small{display:block;font-size:.72rem;color:var(--mut);margin-bottom:2px}
+.kpi-tile b{display:block;font-size:.94rem;font-variant-numeric:tabular-nums;color:var(--ink)}
+
 .hint{color:var(--mut);font-size:.83rem;margin:0 0 12px;min-height:1.1em}
 
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
-.main-btn{width:100%;border:0;border-radius:12px;padding:15px;font-size:1.1rem;font-weight:700;color:#fff;background:var(--vio);box-shadow:0 6px 14px color-mix(in srgb,var(--vio) 32%,transparent)}
-body[data-st="off"] .main-btn{background:var(--work);box-shadow:0 6px 14px rgba(23,137,90,.3)}
+.main-btn{
+  width:100%;border:0;border-radius:14px;padding:15px 16px;
+  font-size:1.12rem;font-weight:700;color:#fff;
+  background:linear-gradient(135deg,var(--vio),color-mix(in srgb,var(--vio) 78%,#000));
+  box-shadow:0 8px 18px color-mix(in srgb,var(--vio) 36%,transparent);
+  transition:transform .08s,opacity .15s
+}
+.main-btn:active{transform:scale(.99)}
+body[data-st="off"] .main-btn{
+  background:linear-gradient(135deg,var(--work),color-mix(in srgb,var(--work) 78%,#000));
+  box-shadow:0 8px 18px rgba(23,137,90,.34)
+}
 .main-btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
-.sec-btn{border:1px solid var(--line);background:none;color:var(--ink);border-radius:10px;padding:9px 12px;font-size:.88rem;font-weight:600}
-.sec-btn:hover{background:color-mix(in srgb,var(--vio) 8%,transparent)}
+.sec-btn{border:1px solid var(--line);background:color-mix(in srgb,var(--surf) 70%,var(--bg));color:var(--ink);border-radius:11px;padding:10px 12px;font-size:.88rem;font-weight:600}
+.sec-btn:hover{background:color-mix(in srgb,var(--vio) 10%,transparent)}
 .danger-btn{border-color:color-mix(in srgb,var(--bad) 55%,transparent);color:var(--bad)}
-
-body[data-st="work"] section[data-pg="pointer"]{border-left:5px solid var(--work)}
-body[data-st="break"] section[data-pg="pointer"]{border-left:5px solid var(--rest)}
-body[data-st="meal"] section[data-pg="pointer"]{border-left:5px solid var(--meal)}
+.pause-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.pause-row.single{grid-template-columns:1fr}
 
 [data-pg]{display:none}
 body[data-page="pointer"] [data-pg="pointer"],
@@ -107,7 +171,7 @@ body[data-page="reglages"] [data-pg="reglages"]{display:block}
   justify-content:space-between;
   padding:5px 6px;
   border-radius:24px;
-  background:color-mix(in srgb,var(--surf) 84%,transparent);
+  background:color-mix(in srgb,var(--surf) 86%,transparent);
   border:1px solid color-mix(in srgb,var(--line) 80%,transparent);
   box-shadow:0 10px 28px rgba(16,19,42,.22);
   -webkit-backdrop-filter:blur(18px) saturate(160%);
@@ -122,8 +186,13 @@ body[data-page="reglages"] [data-pg="reglages"]{display:block}
 #nav button[aria-current="page"]{background:color-mix(in srgb,var(--vio) 18%,transparent);color:var(--vio);font-weight:700}
 
 .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
-.sum small{display:block;color:var(--mut);font-size:.73rem}
-.sum b{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.sum-tile{
+  background:color-mix(in srgb,var(--bg) 75%,var(--surf));
+  border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
+  border-radius:13px;padding:10px 6px
+}
+.sum small{display:block;color:var(--mut);font-size:.72rem}
+.sum b{display:block;font-size:1.08rem;font-variant-numeric:tabular-nums;margin:2px 0}
 
 .week{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px}
 .week b{font-size:1.25rem;font-variant-numeric:tabular-nums}
@@ -144,7 +213,6 @@ input,select,textarea{padding:8px;border-radius:10px;border:1px solid var(--line
 ul{list-style:none;margin:0;padding:0}
 li.gm{display:flex;justify-content:space-between;align-items:center;background:color-mix(in srgb,var(--vio) 14%,transparent);border-radius:10px;padding:9px 12px;margin-top:12px;font-weight:700;cursor:pointer}
 li.gm:first-child{margin-top:0}
-li.gw{display:flex;justify-content:space-between;color:var(--mut);font-size:.82rem;font-weight:600;padding:8px 4px 2px}
 li.hr{display:grid;grid-template-columns:46px 1fr auto;gap:10px;align-items:center;padding:9px 4px;border-top:1px solid var(--line);cursor:pointer}
 li.hr .hb{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;padding:5px 0;background:color-mix(in srgb,var(--c) 16%,transparent);border-left:3px solid var(--c)}
 li.hr .hb b{font-size:1.05rem;line-height:1}
@@ -229,24 +297,42 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
   </div>
 
   <!-- ACCUEIL : POINTER -->
-  <section class="card" data-pg="pointer">
-    <div class="card-hd"><h2>Pointage</h2><button class="fold-btn" data-fold>Réduire</button></div>
+  <section class="card ptr-hero" data-pg="pointer">
+    <div class="card-hd">
+      <div class="status-pill"><span class="status-dot"></span><span id="state">Hors service</span></div>
+      <button class="fold-btn" data-fold>Réduire</button>
+    </div>
     <div class="card-body">
-      <p class="state" id="state"></p>
-      <div class="timer" id="timer">0:00:00</div>
-      <p id="pz" style="color:var(--bad);font-weight:700;margin:0 0 8px;min-height:1.2em"></p>
+      <div class="timer-box">
+        <div class="timer" id="timer">0:00:00</div>
+        <div class="pz-pill" id="pz"></div>
+      </div>
+
       <div class="bar"><i id="bar"></i></div>
-      <p class="hint" id="hint"></p>
-      <p class="hint" id="fullEnd" style="margin:-4px 0 12px;font-weight:700;color:var(--ink);min-height:0"></p>
+
+      <div class="ptr-kpis">
+        <div class="kpi-tile">
+          <small id="kpi1L">Progression</small>
+          <b id="hint">—</b>
+        </div>
+        <div class="kpi-tile">
+          <small id="kpi2L">Fin prévue</small>
+          <b id="fullEnd">—</b>
+        </div>
+      </div>
+
       <div id="fgt" class="fgt" style="display:none">
         <p style="margin:0 0 6px;font-weight:600" id="fgTxt"></p>
         <div class="row"><label>Heure de départ<input type="datetime-local" id="fgIn"></label></div>
         <button class="sec-btn" id="fgOk">Pointer ce départ</button>
         <button class="sec-btn" id="fgNo">Ignorer</button>
       </div>
+
       <button class="main-btn" id="toggle"></button>
-      <button class="sec-btn" id="brk" style="width:100%;margin-top:8px;display:none"></button>
-      <button class="sec-btn" id="brm" style="width:100%;margin-top:8px;display:none"></button>
+      <div class="pause-row" id="pauseRow">
+        <button class="sec-btn" id="brk" style="display:none"></button>
+        <button class="sec-btn" id="brm" style="display:none"></button>
+      </div>
       <button class="sec-btn" id="undoBtn" style="width:100%;margin-top:8px;display:none">↩︎ Annuler la dernière action</button>
     </div>
   </section>
@@ -255,9 +341,9 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
     <div class="card-hd"><h2>Résumé</h2><button class="fold-btn" data-fold>Réduire</button></div>
     <div class="card-body">
       <div class="sum">
-        <div><small>Aujourd’hui</small><b id="sD">–</b><small>payées</small></div>
-        <div><small>Semaine</small><b id="sW">–</b><small id="sWs">normales</small></div>
-        <div><small>Mois</small><b id="sM">–</b><small>payées</small></div>
+        <div class="sum-tile"><small>Aujourd’hui</small><b id="sD">–</b><small>payées</small></div>
+        <div class="sum-tile"><small>Semaine</small><b id="sW">–</b><small id="sWs">normales</small></div>
+        <div class="sum-tile"><small>Mois</small><b id="sM">–</b><small>payées</small></div>
       </div>
     </div>
   </section>
@@ -304,7 +390,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
         <b id="mTitle" style="text-transform:capitalize;font-size:1.05rem"></b>
         <button class="sec-btn" id="mNext" aria-label="Mois suivant">›</button>
       </div>
-      <p class="state" style="margin:8px 0 0">Heures payées du 1er au dernier jour</p>
+      <p class="state" style="margin:8px 0 0;color:var(--mut);font-size:.9rem">Heures payées du 1er au dernier jour</p>
       <div class="timer" id="mTot" style="font-size:2.6rem"></div>
       <div class="bar"><i id="mBar"></i></div>
       <p class="hint" id="mHint"></p>
@@ -806,11 +892,12 @@ function drawSum(now){
 
 function tick(){
   var o = openSess(), now = Date.now(), cap = mealCapMs(), capMin = Math.round(cap / 60000);
+  var pRow = $("#pauseRow");
   if(o){
     var el = work(o, now), s = Math.floor(el / 1000);
     $("#timer").textContent = Math.floor(s / 3600) + ":" + pad(Math.floor(s / 60) % 60) + ":" + pad(s % 60);
     var bk = onBreak(o);
-    $("#state").textContent = bk ? (bk.t === "m" ? "Pause repas depuis " + hm(bk.s) : "Pause depuis " + hm(bk.s)) : "En poste depuis " + hm(o.start);
+    $("#state").textContent = bk ? (bk.t === "m" ? "Pause repas · " + hm(bk.s) : "Pause · " + hm(bk.s)) : "En poste · " + hm(o.start);
     var mt = pk(o, now, "m"), ov = Math.max(0, mt - cap), mm = !!bk && bk.t === "m";
     document.body.dataset.st = bk ? (mm ? "meal" : "break") : "work";
     var pc = pk(o, now, "c"), pr = [];
@@ -820,14 +907,26 @@ function tick(){
     var pe = planEnd(o.start), p = plan(o.start);
     if(p && pe > o.start){
       $("#bar").style.width = Math.min(100, Math.max(0, work(o, now) / (p * H) * 100)) + "%";
-      $("#hint").textContent = work(o, now) < p * H ? "Reste " + dur(p * H - work(o, now)) + " · fin " + hm(pe) : "Supp. : " + dur(work(o, now) - p * H);
-    } else { $("#bar").style.width = "0"; $("#hint").textContent = ""; }
-    $("#toggle").textContent = bk ? "Reprendre avant de partir" : "Pointer le départ";
+      if(work(o, now) < p * H){
+        $("#kpi1L").textContent = "Reste à faire";
+        $("#hint").textContent = dur(p * H - work(o, now));
+      } else {
+        $("#kpi1L").textContent = "Heures supp.";
+        $("#hint").textContent = "+" + dur(work(o, now) - p * H);
+      }
+    } else {
+      $("#bar").style.width = "0";
+      $("#kpi1L").textContent = "Objectif";
+      $("#hint").textContent = "Libre";
+    }
+    $("#toggle").textContent = bk ? "Reprendre avant de partir" : "⏹ Pointer le départ";
     $("#toggle").disabled = !!bk;
-    $("#brk").style.display = "block"; $("#brk").textContent = bk ? "Reprendre" : "Pause";
-    $("#brm").style.display = bk ? "none" : "block"; $("#brm").textContent = "Pause repas (" + capMin + " min)";
+    $("#brk").style.display = "block"; $("#brk").textContent = bk ? "▶ Reprendre" : "⏸ Pause";
+    $("#brm").style.display = bk ? "none" : "block"; $("#brm").textContent = "🍽️ Repas (" + capMin + "m)";
+    if(pRow) pRow.classList.toggle("single", !!bk);
     var need = p * H - work(o, now), fe = $("#fullEnd");
-    fe.textContent = (S.cfg.showFullEnd !== false && p && need > 0) ? "Journée complète à " + hm(now + need) : "";
+    $("#kpi2L").textContent = "Fin complète";
+    fe.textContent = (S.cfg.showFullEnd !== false && p) ? (need > 0 ? hm(now + need) : "Atteinte ✓") : "—";
     var fgtLimit = (S.cfg.fgtH ?? 9.5) * H;
     if(S.cfg.enableFgt !== false && (p ? need < -90 * 60000 : (now - o.start) > fgtLimit) && !fgIgn){
       if(!fgShown){ $("#fgIn").value = toL(p ? now + need : o.start + 8 * H); fgShown = true; }
@@ -836,12 +935,15 @@ function tick(){
     } else $("#fgt").style.display = "none";
   } else {
     $("#timer").textContent = "0:00:00"; $("#state").textContent = "Hors service";
-    $("#bar").style.width = "0"; $("#hint").textContent = ""; $("#pz").textContent = "";
-    $("#toggle").textContent = "Pointer l’arrivée"; $("#toggle").disabled = false;
+    $("#bar").style.width = "0"; $("#pz").textContent = "";
+    $("#toggle").textContent = "▶ Pointer l’arrivée"; $("#toggle").disabled = false;
     $("#brk").style.display = "none"; $("#brm").style.display = "none";
     document.body.dataset.st = "off"; $("#fgt").style.display = "none"; fgShown = false; fgIgn = false;
     var pn = plan(now);
-    $("#fullEnd").textContent = (S.cfg.showFullEnd !== false && new Date(now).getHours() >= 12 && pn > 0) ? "Fin prévue si arrivée maintenant : " + hm(now + pn * H) : "";
+    $("#kpi1L").textContent = "Service prévu";
+    $("#hint").textContent = pn > 0 ? nf(pn) + " h" : "Repos";
+    $("#kpi2L").textContent = "Fin si départ now";
+    $("#fullEnd").textContent = (S.cfg.showFullEnd !== false && new Date(now).getHours() >= 12 && pn > 0) ? hm(now + pn * H) : "—";
   }
 
   var ws = wsel(), wd = new Date(ws), we = new Date(wd.getFullYear(), wd.getMonth(), wd.getDate() + 7).getTime(), tot = 0, ots = 0;
