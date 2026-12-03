@@ -53,7 +53,6 @@ body{
 }
 main{max-width:480px;margin:0 auto;padding:16px 14px calc(92px + env(safe-area-inset-bottom,0px))}
 
-/* Écran verrouillé sans profil actif */
 body.locked main, body.locked #navWrap, body.locked #dayPop{display:none!important}
 #gate{
   min-height:100dvh;max-width:480px;margin:0 auto;
@@ -77,10 +76,20 @@ body:not(.locked) #gate{display:none}
 .prof-meta b{display:block;font-size:1rem}
 .prof-meta small{display:block;color:var(--mut);font-size:.76rem}
 
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 h1{font-size:1.45rem;margin:0;letter-spacing:-.01em}
 .top-acts{display:flex;gap:6px;align-items:center}
 .mini-rules{font-size:.76rem;color:var(--ink);background:color-mix(in srgb,var(--surf) 82%,transparent);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:999px;padding:5px 10px;cursor:pointer;font-weight:600;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+
+.admin-bar{
+  display:none;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 12px;margin-bottom:12px;border-radius:14px;
+  background:color-mix(in srgb,var(--vio) 14%,var(--surf));
+  border:1px solid color-mix(in srgb,var(--vio) 35%,var(--line));
+  font-size:.82rem
+}
+.admin-bar.active{display:flex}
+.admin-bar select{padding:5px 8px;border-radius:9px;font-size:.82rem;font-weight:600}
 
 .card{
   background:color-mix(in srgb,var(--surf) 94%,transparent);
@@ -100,7 +109,6 @@ h1{font-size:1.45rem;margin:0;letter-spacing:-.01em}
 
 h3{font-size:.82rem;margin:14px 0 6px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 
-/* Hero Pointer */
 .ptr-hero{
   position:relative;
   overflow:hidden;
@@ -128,7 +136,6 @@ body[data-st="meal"] .status-dot{background:var(--meal);box-shadow:0 0 0 4px col
   font-variant-numeric:tabular-nums;margin:2px 0 6px;line-height:1
 }
 
-/* Compteur Pause & Reprise */
 .pause-box{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:10px 12px;margin:4px 0 10px;border-radius:13px;
@@ -192,7 +199,6 @@ body[data-page="graph"] [data-pg="graph"],
 body[data-page="historique"] [data-pg="historique"],
 body[data-page="reglages"] [data-pg="reglages"]{display:block}
 
-/* Barre flottante tout en bas style App Store */
 #navWrap{
   position:fixed;
   left:10px;
@@ -315,7 +321,6 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
 </head>
 <body class="locked">
 
-<!-- ÉCRAN DE SÉLECTION DE PROFIL OBLIGATOIRE -->
 <div id="gate">
   <div class="card">
     <h1 style="margin-bottom:4px">⏱️ Pointage</h1>
@@ -349,6 +354,12 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
       <button class="mini-rules" id="rulesToggle">ℹ️ Règles</button>
     </div>
   </div>
+
+  <div class="admin-bar" id="adminBar">
+    <span>👑 Vue Grégory</span>
+    <select id="adminTargetSel" aria-label="Choisir le profil à consulter"></select>
+  </div>
+
   <div class="card" id="rulesCard" style="display:none;font-size:.84rem;color:var(--mut)"></div>
 
   <div id="navWrap">
@@ -378,7 +389,6 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
         <div class="timer" id="timer">0:00:00</div>
       </div>
 
-      <!-- COMPTEUR PAUSE & REPRISE -->
       <div class="pause-box" id="pauseBox">
         <div>
           <small id="pzLbl">Pause en cours</small>
@@ -852,12 +862,14 @@ var FIREBASE_CONFIG = {
 };
 
 var PROFS_KEY = "pointage-cdf-profiles-v1";
+var LAST_SESSION_KEY = "pointage-cdf-last-session-v1";
 var K_PREFIX = "pointage-cdf-user-";
 var H = 3600000;
 var mv = new Date(), wo = 0, colM = {}, fgIgn = false, fgShown = false, lastSnap = null, curDay = null;
 var db = null, dbDoc = null, profsDoc = null, unsubDoc = null, dbT = null, dbQ = Promise.resolve(), applyingRemote = false;
 var profiles = [];
-var activeProf = null;
+var authProf = null;
+var viewProf = null;
 var pendingProf = null;
 mv.setDate(1); mv.setHours(0, 0, 0, 0);
 
@@ -915,6 +927,15 @@ function syncProfilesDb(){
     profsDoc.set({list: profiles, ts: Date.now()}, {merge: true}).catch(function(){});
   }
 }
+function setSavedSession(id){
+  try {
+    if(id) localStorage.setItem(LAST_SESSION_KEY, id);
+    else localStorage.removeItem(LAST_SESSION_KEY);
+  } catch(e){}
+}
+function getSavedSession(){
+  try { return localStorage.getItem(LAST_SESSION_KEY) || ""; } catch(e){ return ""; }
+}
 
 function renderGate(){
   var box = $("#profList");
@@ -967,11 +988,14 @@ $("#newProfBtn").onclick = function(){
 };
 
 function lockToGate(){
-  activeProf = null;
+  authProf = null;
+  viewProf = null;
   pendingProf = null;
+  setSavedSession("");
   if(unsubDoc){ unsubDoc(); unsubDoc = null; }
   dbDoc = null;
   closeDay();
+  $("#adminBar").classList.remove("active");
   document.body.classList.add("locked");
   $("#pinBox").style.display = "none";
   renderGate();
@@ -979,23 +1003,56 @@ function lockToGate(){
 $("#switchProfBtn").onclick = lockToGate;
 $("#lockNowBtn").onclick = lockToGate;
 
-function enterProfile(p){
-  activeProf = p;
-  document.body.classList.remove("locked");
-  $("#appTitle").textContent = "Pointage · " + p.name;
-  var key = K_PREFIX + p.id;
+function refreshAdminBar(){
+  var bar = $("#adminBar");
+  var sel = $("#adminTargetSel");
+  if(!authProf || !authProf.owner){
+    bar.classList.remove("active");
+    return;
+  }
+  bar.classList.add("active");
+  sel.innerHTML = "";
+  profiles.forEach(function(p){
+    var opt = document.createElement("option");
+    opt.value = p.id;
+    opt.textContent = p.owner ? ("Mon espace (" + p.name + ")") : ("Profil : " + p.name);
+    if(viewProf && viewProf.id === p.id) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+$("#adminTargetSel").onchange = function(){
+  if(!authProf || !authProf.owner) return;
+  var target = profiles.filter(function(p){ return p.id === this.value; }, this)[0];
+  if(target) loadViewedState(target, false);
+};
+
+function loadViewedState(targetProf, persistSession){
+  viewProf = targetProf;
+  if(persistSession && authProf) setSavedSession(authProf.id);
+  var isViewingOther = !!(authProf && authProf.owner && targetProf.id !== authProf.id);
+  $("#appTitle").textContent = isViewingOther ? ("Pointage · " + targetProf.name + " (vue Grégory)") : ("Pointage · " + targetProf.name);
+  refreshAdminBar();
+
+  var key = K_PREFIX + targetProf.id;
   var saved = null;
   try {
     saved = localStorage.getItem(key);
-    if(!saved && p.owner){
+    if(!saved && targetProf.owner){
       saved = localStorage.getItem("pointage-cdf-v4") || localStorage.getItem("pointage-cdf-v3") || localStorage.getItem("pointage-cdf-v2") || localStorage.getItem("pointage-cdf-v1");
     }
   } catch(e){}
-  S = saved ? normalizeState(JSON.parse(saved), p.owner) : normalizeState(null, p.owner);
+  S = saved ? normalizeState(JSON.parse(saved), !!targetProf.owner) : normalizeState(null, !!targetProf.owner);
   syncInputsFromState();
-  connectProfileDb(p);
+  connectProfileDb(targetProf);
   go(location.hash.slice(1) || S.cfg.startPage || "pointer");
   render();
+}
+
+function enterProfile(p){
+  authProf = p;
+  document.body.classList.remove("locked");
+  loadViewedState(p, true);
 }
 
 document.querySelectorAll("[data-fold]").forEach(function(btn){
@@ -1026,9 +1083,9 @@ function applyVisuals(){
 }
 
 function save(){
-  if(!activeProf) return;
+  if(!viewProf) return;
   S.ts = Date.now();
-  try { localStorage.setItem(K_PREFIX + activeProf.id, JSON.stringify(S)); } catch(e){}
+  try { localStorage.setItem(K_PREFIX + viewProf.id, JSON.stringify(S)); } catch(e){}
   pushDb();
 }
 
@@ -1096,7 +1153,7 @@ function drawSum(now){
 }
 
 function tick(){
-  if(!activeProf) return;
+  if(!viewProf) return;
   var o = openSess(), now = Date.now(), cap = mealCapMs(), capMin = Math.round(cap / 60000);
   var pRow = $("#pauseRow");
   if(o){
@@ -1107,7 +1164,6 @@ function tick(){
     var mt = pk(o, now, "m"), ov = Math.max(0, mt - cap), mm = !!bk && bk.t === "m";
     document.body.dataset.st = bk ? (mm ? "meal" : "break") : "work";
 
-    // Compteur Pause & Reprise
     var totalPauses = pk(o, now, "c") + mt;
     var lastClosed = null;
     (o.pauses || []).forEach(function(p){ if(p.e) lastClosed = p; });
@@ -1366,7 +1422,7 @@ function openDay(k){
   h+='<div class="dpa2"><div class="dpb">'+[["s","+ Service"],["f","Férié trav."],["n","Férié non trav."],["r","Récup"],["c","VA"],["m","Maladie"],["p","Naissance"]].map(function(a){return '<button class="sec-btn" data-act="add" data-t="'+a[0]+'">'+a[1]+'</button>'}).join("")+'</div><label class="dpto">Jusqu’au<input type="date" id="dpTo" min="'+k+'"></label><div id="dpSv"></div><p id="dpMsg" class="hint" style="margin:6px 0 0;min-height:0"></p></div>';
   $("#dpB").innerHTML=h; $("#dayPop").style.display="block"; drawCal();
 }
-function closeDay(){ curDay=null; var P=$("#dayPop"); if(P) P.style.display="none"; if(activeProf) drawCal(); }
+function closeDay(){ curDay=null; var P=$("#dayPop"); if(P) P.style.display="none"; if(viewProf) drawCal(); }
 $("#dpX").onclick=closeDay;
 $("#cal").onclick=function(e){ var c=e.target.closest(".cd[data-k]"); if(c) openDay(c.dataset.k); };
 $("#wkDays").onclick=function(e){ var r=e.target.closest("[data-k]"); if(r) openDay(r.dataset.k); };
@@ -1390,7 +1446,7 @@ $("#dpB").onclick=function(ev){
 };
 
 function render(){
-  if(!activeProf) return;
+  if(!viewProf) return;
   var ul=$("#list"); ul.innerHTML="";
   var wsd={}; S.sessions.forEach(function(x){ wsd[dkey(x.start)]=1; });
   var arr=S.sessions.concat(S.days.filter(function(d){return !wsd[d.date]}).map(function(d){return {day:1,id:d.id,type:d.type,date:d.date,start:new Date(d.date+"T12:00:00").getTime()}})).sort(function(a,b){return b.start-a.start}).slice(0,500);
@@ -1467,9 +1523,9 @@ document.querySelectorAll("[data-em]").forEach(function(b){
 });
 
 function syncInputsFromState(){
-  if(activeProf){
-    $("#profNameIn").value = activeProf.name || "";
-    $("#profPinIn").value = activeProf.pin || "";
+  if(viewProf){
+    $("#profNameIn").value = viewProf.name || "";
+    $("#profPinIn").value = viewProf.pin || "";
   }
   $("#rate").value=S.cfg.rate; $("#maj").value=S.cfg.maj;
   $("#nightMaj").value=S.cfg.nightMaj??0; $("#mealMin").value=S.cfg.mealMin??30;
@@ -1492,13 +1548,15 @@ function syncInputsFromState(){
 }
 
 $("#cfgSaveAll").onclick=function(){
-  if(activeProf){
+  if(viewProf){
     var nn = $("#profNameIn").value.trim();
-    if(nn) activeProf.name = nn;
-    activeProf.pin = $("#profPinIn").value.trim();
-    profiles = profiles.map(function(p){ return p.id === activeProf.id ? activeProf : p; });
-    saveProfilesLocal(); syncProfilesDb();
-    $("#appTitle").textContent = "Pointage · " + activeProf.name;
+    if(nn) viewProf.name = nn;
+    viewProf.pin = $("#profPinIn").value.trim();
+    profiles = profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; });
+    if(authProf && authProf.id === viewProf.id) authProf = viewProf;
+    saveProfilesLocal(); syncProfilesDb(); refreshAdminBar();
+    var isViewingOther = !!(authProf && authProf.owner && viewProf.id !== authProf.id);
+    $("#appTitle").textContent = isViewingOther ? ("Pointage · " + viewProf.name + " (vue Grégory)") : ("Pointage · " + viewProf.name);
   }
   S.cfg.rate=parseFloat($("#rate").value); if(isNaN(S.cfg.rate))S.cfg.rate=15.96;
   S.cfg.maj=parseFloat($("#maj").value)||0;
@@ -1538,7 +1596,7 @@ function dlFile(name,data,mime,done){
 $("#bkSave").onclick=function(){
   var t=JSON.stringify({app:"pointage",v:1,ts:S.ts||Date.now(),date:Date.now(),sessions:S.sessions,cfg:S.cfg,days:S.days,va:S.va,nb:S.nb,fp:S.fp,plan:S.plan},null,2);
   var d=new Date();
-  dlFile("pointage-"+(activeProf?activeProf.id:"export")+"-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".json",t,"application/json;charset=utf-8",function(){S.bk=Date.now();save();syncInputsFromState()});
+  dlFile("pointage-"+(viewProf?viewProf.id:"export")+"-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".json",t,"application/json;charset=utf-8",function(){S.bk=Date.now();save();syncInputsFromState()});
 };
 $("#bkCsv").onclick=function(){
   var rt=S.cfg.rate||0,mj=1+(S.cfg.maj||0)/100,nw=Date.now(),n2=function(v){return String(Math.round(v*100)/100).replace(".",",")};
@@ -1583,16 +1641,16 @@ function go(p){
   if(p==="reglages")syncInputsFromState();
 }
 document.querySelectorAll("#nav button").forEach(function(b){b.onclick=function(){go(b.dataset.go);try{location.hash=b.dataset.go}catch(e){}}});
-window.addEventListener("hashchange",function(){ if(activeProf) go(location.hash.slice(1)); });
+window.addEventListener("hashchange",function(){ if(viewProf) go(location.hash.slice(1)); });
 
 function syncMsg(t,bad){var e=$("#syncInfo");if(!e)return;e.textContent=t;e.style.color=bad?"var(--bad)":"var(--ok)"}
 function pushDb(){
-  if(!dbDoc||applyingRemote||!activeProf)return;
+  if(!dbDoc||applyingRemote||!viewProf)return;
   clearTimeout(dbT);
   dbT=setTimeout(function(){
     var payload=clone(S);
     dbQ=dbQ.then(function(){return dbDoc.set(payload,{merge:false})}).then(function(){
-      syncMsg("☁️ Synchronisé ("+activeProf.name+")",false);
+      syncMsg("☁️ Synchronisé ("+viewProf.name+")",false);
     },function(e){
       syncMsg("☁️ Local · Firebase : "+((e&&(e.code||e.message))||"erreur"),true);
     });
@@ -1600,11 +1658,11 @@ function pushDb(){
 }
 $("#cfgForcePush").onclick=function(){save();syncMsg("☁️ Envoi…",false)};
 $("#cfgForcePull").onclick=function(){
-  if(!dbDoc||!activeProf)return;
+  if(!dbDoc||!viewProf)return;
   dbDoc.get().then(function(snap){
     if(snap.exists){
-      applyingRemote=true; S=normalizeState(snap.data(),activeProf.owner);
-      try{localStorage.setItem(K_PREFIX+activeProf.id,JSON.stringify(S))}catch(e){}
+      applyingRemote=true; S=normalizeState(snap.data(),!!viewProf.owner);
+      try{localStorage.setItem(K_PREFIX+viewProf.id,JSON.stringify(S))}catch(e){}
       syncInputsFromState(); render(); drawSp(); drawMonth(); drawCal();
       applyingRemote=false; syncMsg("☁️ Relu depuis Firebase",false);
     }
@@ -1617,7 +1675,7 @@ function connectProfileDb(p){
   dbDoc = p.owner ? db.collection("pointage_cdf").doc("state") : db.collection("pointage_cdf").doc("profile_" + p.id);
   unsubDoc = dbDoc.onSnapshot(function(snap){
     if(!snap.exists){ pushDb(); return; }
-    var remote = normalizeState(snap.data(), p.owner), rTs = remote.ts || 0, lTs = S.ts || 0;
+    var remote = normalizeState(snap.data(), !!p.owner), rTs = remote.ts || 0, lTs = S.ts || 0;
     if(rTs > lTs){
       applyingRemote = true; S = remote;
       try { localStorage.setItem(K_PREFIX + p.id, JSON.stringify(S)); } catch(e){}
@@ -1640,7 +1698,8 @@ function initFirebase(){
       if(snap.exists && Array.isArray(snap.data().list) && snap.data().list.length){
         profiles = snap.data().list;
         saveProfilesLocal();
-        if(!activeProf) renderGate();
+        if(!authProf) renderGate();
+        else refreshAdminBar();
       } else {
         syncProfilesDb();
       }
@@ -1650,8 +1709,15 @@ function initFirebase(){
 
 loadProfiles();
 applyAppIcon("⏱️", "#6d4cf0");
-renderGate();
 initFirebase();
+
+var savedSessId = getSavedSession();
+var foundSess = savedSessId ? profiles.filter(function(p){ return p.id === savedSessId; })[0] : null;
+if(foundSess){
+  enterProfile(foundSess);
+} else {
+  renderGate();
+}
 setInterval(tick, 1000);
 </script>
 </body>
