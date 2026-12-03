@@ -53,9 +53,34 @@ body{
 }
 main{max-width:480px;margin:0 auto;padding:16px 14px calc(92px + env(safe-area-inset-bottom,0px))}
 
+/* Écran verrouillé sans profil actif */
+body.locked main, body.locked #navWrap, body.locked #dayPop{display:none!important}
+#gate{
+  min-height:100dvh;max-width:480px;margin:0 auto;
+  padding:24px 16px calc(32px + env(safe-area-inset-bottom,0px));
+  display:flex;flex-direction:column;justify-content:center
+}
+body:not(.locked) #gate{display:none}
+.prof-item{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 14px;border-radius:14px;margin-bottom:8px;
+  background:color-mix(in srgb,var(--bg) 75%,var(--surf));
+  border:1px solid color-mix(in srgb,var(--line) 85%,transparent);
+  cursor:pointer
+}
+.prof-item:hover{border-color:var(--vio)}
+.prof-av{
+  width:40px;height:40px;border-radius:12px;background:var(--vio);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.05rem;flex-shrink:0
+}
+.prof-meta{flex:1;min-width:0}
+.prof-meta b{display:block;font-size:1rem}
+.prof-meta small{display:block;color:var(--mut);font-size:.76rem}
+
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
-h1{font-size:1.55rem;margin:0;letter-spacing:-.01em}
-.mini-rules{font-size:.78rem;color:var(--ink);background:color-mix(in srgb,var(--surf) 82%,transparent);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:999px;padding:5px 11px;cursor:pointer;font-weight:600;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+h1{font-size:1.45rem;margin:0;letter-spacing:-.01em}
+.top-acts{display:flex;gap:6px;align-items:center}
+.mini-rules{font-size:.76rem;color:var(--ink);background:color-mix(in srgb,var(--surf) 82%,transparent);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:999px;padding:5px 10px;cursor:pointer;font-weight:600;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 
 .card{
   background:color-mix(in srgb,var(--surf) 94%,transparent);
@@ -97,15 +122,31 @@ body[data-st="break"] .status-dot{background:var(--rest);box-shadow:0 0 0 4px co
 body[data-st="meal"] .status-pill{background:color-mix(in srgb,var(--meal) 16%,transparent);color:var(--meal)}
 body[data-st="meal"] .status-dot{background:var(--meal);box-shadow:0 0 0 4px color-mix(in srgb,var(--meal) 24%,transparent)}
 
-.timer-box{text-align:center;padding:10px 4px 6px}
+.timer-box{text-align:center;padding:8px 4px 4px}
 .timer{
   font-size:3.55rem;font-weight:700;letter-spacing:-.03em;
-  font-variant-numeric:tabular-nums;margin:2px 0 4px;line-height:1
+  font-variant-numeric:tabular-nums;margin:2px 0 6px;line-height:1
 }
-.pz-pill{
-  display:inline-block;font-size:.82rem;font-weight:700;color:var(--bad);
-  min-height:1.2em;margin:0 0 6px
+
+/* Compteur Pause & Reprise */
+.pause-box{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 12px;margin:4px 0 10px;border-radius:13px;
+  background:color-mix(in srgb,var(--bg) 78%,var(--surf));
+  border:1px solid color-mix(in srgb,var(--line) 80%,transparent)
 }
+body[data-st="break"] .pause-box{
+  background:color-mix(in srgb,var(--rest) 12%,var(--surf));
+  border-color:color-mix(in srgb,var(--rest) 45%,transparent)
+}
+body[data-st="meal"] .pause-box{
+  background:color-mix(in srgb,var(--meal) 12%,var(--surf));
+  border-color:color-mix(in srgb,var(--meal) 45%,transparent)
+}
+.pause-box small{display:block;font-size:.72rem;color:var(--mut)}
+.pause-box b{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.pause-box .r-col{text-align:right}
+
 .bar{height:10px;background:color-mix(in srgb,var(--line) 85%,transparent);border-radius:999px;overflow:hidden;margin:4px 0 12px}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--vio),var(--work));border-radius:999px;transition:width .5s}
 
@@ -272,11 +313,41 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
 .fgt{background:color-mix(in srgb,var(--rest) 14%,var(--surf));border:1px solid var(--rest);border-radius:12px;padding:10px;margin:0 0 10px}
 </style>
 </head>
-<body>
+<body class="locked">
+
+<!-- ÉCRAN DE SÉLECTION DE PROFIL OBLIGATOIRE -->
+<div id="gate">
+  <div class="card">
+    <h1 style="margin-bottom:4px">⏱️ Pointage</h1>
+    <p class="hint" style="margin:0 0 12px;min-height:0">Sélectionnez votre profil ou créez le vôtre pour accéder à votre espace personnel.</p>
+    <div id="profList"></div>
+
+    <div id="pinBox" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+      <p style="margin:0 0 6px;font-weight:700" id="pinTitle">Code PIN</p>
+      <div class="row" style="margin:0">
+        <input type="password" inputmode="numeric" maxlength="8" id="pinIn" placeholder="Entrez le code PIN">
+        <button class="sec-btn" id="pinOk">Déverrouiller</button>
+      </div>
+      <p class="hint" id="pinErr" style="color:var(--bad);margin:6px 0 0;min-height:0"></p>
+    </div>
+
+    <h3 style="margin-top:16px">Créer un nouveau profil</h3>
+    <div class="row">
+      <label>Prénom / Pseudo<input type="text" id="newProfName" maxlength="24" placeholder="ex. Alex"></label>
+      <label>Code PIN (optionnel)<input type="password" inputmode="numeric" maxlength="8" id="newProfPin" placeholder="ex. 1234"></label>
+    </div>
+    <button class="main-btn" id="newProfBtn">Créer mon espace vierge</button>
+    <p class="hint" id="gateMsg" style="margin:8px 0 0;min-height:0"></p>
+  </div>
+</div>
+
 <main>
   <div class="top">
-    <h1>Pointage de nuit</h1>
-    <button class="mini-rules" id="rulesToggle">ℹ️ Règles</button>
+    <h1 id="appTitle">Pointage</h1>
+    <div class="top-acts">
+      <button class="mini-rules" id="switchProfBtn">👤 Profil</button>
+      <button class="mini-rules" id="rulesToggle">ℹ️ Règles</button>
+    </div>
   </div>
   <div class="card" id="rulesCard" style="display:none;font-size:.84rem;color:var(--mut)"></div>
 
@@ -305,7 +376,18 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
     <div class="card-body">
       <div class="timer-box">
         <div class="timer" id="timer">0:00:00</div>
-        <div class="pz-pill" id="pz"></div>
+      </div>
+
+      <!-- COMPTEUR PAUSE & REPRISE -->
+      <div class="pause-box" id="pauseBox">
+        <div>
+          <small id="pzLbl">Pause en cours</small>
+          <b id="pzMain">0:00:00</b>
+        </div>
+        <div class="r-col">
+          <small id="repLbl">Reprise</small>
+          <b id="repMain">—</b>
+        </div>
       </div>
 
       <div class="bar"><i id="bar"></i></div>
@@ -507,6 +589,15 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
   <section class="card" data-pg="reglages">
     <div class="card-hd"><h2>Réglages</h2><button class="fold-btn" data-fold>Réduire</button></div>
     <div class="card-body">
+      <h3>Mon profil & sécurité</h3>
+      <div class="row">
+        <label>Nom du profil<input type="text" id="profNameIn" maxlength="24"></label>
+        <label>Code PIN (vide = aucun)<input type="password" inputmode="numeric" maxlength="8" id="profPinIn" placeholder="Nouveau PIN"></label>
+      </div>
+      <div class="row">
+        <button type="button" class="sec-btn" id="lockNowBtn">🔒 Verrouiller / Changer de profil</button>
+      </div>
+
       <h3>Icône écran d’accueil (1 à 3 lettres ou emojis)</h3>
       <div class="icon-box">
         <img id="iconPreview" alt="Aperçu icône">
@@ -702,6 +793,15 @@ function applyAppIcon(txt, col){
   } catch(e){}
 }
 
+var DEFAULT_CFG = {
+  maj: 0, rate: 15.96, nightMaj: 0, mealMin: 30,
+  defStart: "17:00", hStd: 8, hShort: 7, fgtH: 9.5,
+  startPage: "pointer", nbTotal: 20, nbEmp: 3,
+  theme: "auto", accent: "vio", density: "normal",
+  iconText: "⏱️", iconColor: "#6d4cf0",
+  showPay: true, showFullEnd: true, enableFgt: true, enableUndo: true, showBelHol: true
+};
+
 var SEED = {
   app: "pointage", v: 1, date: 1796294729340,
   sessions: [
@@ -718,14 +818,7 @@ var SEED = {
     {end:1795048864053,id:1795018075881,pauses:[{e:1795029287168,s:1795027076118,t:"m"},{e:1795034306581,s:1795033617477}],start:1795018075881},
     {end:1795126923704,id:1795104589259,pauses:[{e:1795115364288,s:1795113523689,t:"m"}],start:1795104589259}
   ],
-  cfg: {
-    maj: 0, rate: 15.96, nightMaj: 0, mealMin: 30,
-    defStart: "17:00", hStd: 8, hShort: 7, fgtH: 9.5,
-    startPage: "pointer", nbTotal: 20, nbEmp: 3,
-    theme: "auto", accent: "vio", density: "normal",
-    iconText: "⏱️", iconColor: "#6d4cf0",
-    showPay: true, showFullEnd: true, enableFgt: true, enableUndo: true, showBelHol: true
-  },
+  cfg: DEFAULT_CFG,
   days: [
     {date:"2026-12-24",id:1794791227910,type:"n"},{date:"2026-12-31",id:1794791230037,type:"n"},
     {date:"2026-11-12",id:1794814450389,type:"m"},{date:"2026-11-11",id:1794814456779,type:"m"},
@@ -758,23 +851,35 @@ var FIREBASE_CONFIG = {
   measurementId: "G-0DQMJF21WP"
 };
 
-var K = "pointage-cdf-v4", H = 3600000;
+var PROFS_KEY = "pointage-cdf-profiles-v1";
+var K_PREFIX = "pointage-cdf-user-";
+var H = 3600000;
 var mv = new Date(), wo = 0, colM = {}, fgIgn = false, fgShown = false, lastSnap = null, curDay = null;
-var dbDoc = null, dbT = null, dbQ = Promise.resolve(), applyingRemote = false;
+var db = null, dbDoc = null, profsDoc = null, unsubDoc = null, dbT = null, dbQ = Promise.resolve(), applyingRemote = false;
+var profiles = [];
+var activeProf = null;
+var pendingProf = null;
 mv.setDate(1); mv.setHours(0, 0, 0, 0);
 
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
-function normalizeState(raw){
-  var base = clone(SEED);
+function emptyState(){
+  return {
+    app: "pointage", v: 1, ts: Date.now(), bk: null,
+    sessions: [], cfg: clone(DEFAULT_CFG), days: [],
+    va: {bal: 0, from: dkey(Date.now())}, nb: {birth: ""}, plan: {}, fp: {}
+  };
+}
+function normalizeState(raw, isOwner){
+  var base = isOwner ? clone(SEED) : emptyState();
   if(!raw || typeof raw !== "object") return base;
   var cfg = Object.assign({}, base.cfg, raw.cfg || {});
   return {
     app: "pointage", v: 1,
-    ts: typeof raw.ts === "number" ? raw.ts : (typeof raw.date === "number" ? raw.date : base.date),
+    ts: typeof raw.ts === "number" ? raw.ts : (typeof raw.date === "number" ? raw.date : base.ts || base.date),
     bk: raw.bk || null,
-    sessions: Array.isArray(raw.sessions) && raw.sessions.length ? raw.sessions : base.sessions,
+    sessions: Array.isArray(raw.sessions) ? raw.sessions : base.sessions,
     cfg: cfg,
-    days: Array.isArray(raw.days) && raw.days.length ? raw.days : base.days,
+    days: Array.isArray(raw.days) ? raw.days : base.days,
     va: raw.va && typeof raw.va.bal === "number" ? raw.va : base.va,
     nb: raw.nb && raw.nb.birth ? raw.nb : base.nb,
     plan: Object.assign({}, base.plan, raw.plan || {}),
@@ -782,16 +887,116 @@ function normalizeState(raw){
   };
 }
 
-var S = normalizeState(null);
-try {
-  var saved = localStorage.getItem(K) || localStorage.getItem("pointage-cdf-v3") || localStorage.getItem("pointage-cdf-v2") || localStorage.getItem("pointage-cdf-v1") || localStorage.getItem("pointage-v1");
-  S = saved ? normalizeState(JSON.parse(saved)) : normalizeState(SEED);
-} catch(e){ S = normalizeState(SEED); }
-
+var S = emptyState();
 var $ = function(s){ return document.querySelector(s); };
 function pad(n){ return String(n).padStart(2, "0"); }
 function hm(t){ var d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
 function dur(ms){ var m = Math.round(Math.abs(ms) / 60000); return Math.floor(m / 60) + " h " + pad(m % 60); }
+function dkey(t){ var d = new Date(t); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+
+function loadProfiles(){
+  try {
+    var raw = localStorage.getItem(PROFS_KEY);
+    if(raw){
+      var arr = JSON.parse(raw);
+      if(Array.isArray(arr) && arr.length) profiles = arr;
+    }
+  } catch(e){}
+  if(!profiles.length){
+    profiles = [{id: "gregory", name: "Grégory", pin: "2026", owner: true}];
+    saveProfilesLocal();
+  }
+}
+function saveProfilesLocal(){
+  try { localStorage.setItem(PROFS_KEY, JSON.stringify(profiles)); } catch(e){}
+}
+function syncProfilesDb(){
+  if(profsDoc){
+    profsDoc.set({list: profiles, ts: Date.now()}, {merge: true}).catch(function(){});
+  }
+}
+
+function renderGate(){
+  var box = $("#profList");
+  box.innerHTML = "";
+  profiles.forEach(function(p){
+    var div = document.createElement("div");
+    div.className = "prof-item";
+    div.innerHTML =
+      '<div class="prof-av">' + String(p.name || "?").charAt(0).toUpperCase() + '</div>' +
+      '<div class="prof-meta"><b>' + p.name + '</b><small>' + (p.pin ? "🔒 Protégé par code PIN" : "Accès direct") + '</small></div>' +
+      '<span style="color:var(--mut);font-weight:700">→</span>';
+    div.onclick = function(){
+      $("#pinErr").textContent = "";
+      if(p.pin){
+        pendingProf = p;
+        $("#pinTitle").textContent = "Code PIN de " + p.name;
+        $("#pinIn").value = "";
+        $("#pinBox").style.display = "block";
+        $("#pinIn").focus();
+      } else {
+        enterProfile(p);
+      }
+    };
+    box.appendChild(div);
+  });
+}
+
+$("#pinOk").onclick = function(){
+  if(!pendingProf) return;
+  if($("#pinIn").value.trim() === String(pendingProf.pin)){
+    $("#pinBox").style.display = "none";
+    enterProfile(pendingProf);
+  } else {
+    $("#pinErr").textContent = "Code PIN incorrect.";
+  }
+};
+$("#pinIn").onkeydown = function(e){ if(e.key === "Enter") $("#pinOk").click(); };
+
+$("#newProfBtn").onclick = function(){
+  var nm = $("#newProfName").value.trim();
+  var pin = $("#newProfPin").value.trim();
+  if(!nm){ $("#gateMsg").textContent = "Entrez un prénom ou pseudo."; $("#gateMsg").style.color = "var(--bad)"; return; }
+  var id = nm.toLowerCase().replace(/[^a-z0-9]/g, "") + "_" + String(Date.now()).slice(-4);
+  var p = {id: id, name: nm, pin: pin || "", owner: false};
+  profiles.push(p);
+  saveProfilesLocal();
+  syncProfilesDb();
+  $("#newProfName").value = ""; $("#newProfPin").value = ""; $("#gateMsg").textContent = "";
+  enterProfile(p);
+};
+
+function lockToGate(){
+  activeProf = null;
+  pendingProf = null;
+  if(unsubDoc){ unsubDoc(); unsubDoc = null; }
+  dbDoc = null;
+  closeDay();
+  document.body.classList.add("locked");
+  $("#pinBox").style.display = "none";
+  renderGate();
+}
+$("#switchProfBtn").onclick = lockToGate;
+$("#lockNowBtn").onclick = lockToGate;
+
+function enterProfile(p){
+  activeProf = p;
+  document.body.classList.remove("locked");
+  $("#appTitle").textContent = "Pointage · " + p.name;
+  var key = K_PREFIX + p.id;
+  var saved = null;
+  try {
+    saved = localStorage.getItem(key);
+    if(!saved && p.owner){
+      saved = localStorage.getItem("pointage-cdf-v4") || localStorage.getItem("pointage-cdf-v3") || localStorage.getItem("pointage-cdf-v2") || localStorage.getItem("pointage-cdf-v1");
+    }
+  } catch(e){}
+  S = saved ? normalizeState(JSON.parse(saved), p.owner) : normalizeState(null, p.owner);
+  syncInputsFromState();
+  connectProfileDb(p);
+  go(location.hash.slice(1) || S.cfg.startPage || "pointer");
+  render();
+}
 
 document.querySelectorAll("[data-fold]").forEach(function(btn){
   btn.onclick = function(){
@@ -821,8 +1026,9 @@ function applyVisuals(){
 }
 
 function save(){
+  if(!activeProf) return;
   S.ts = Date.now();
-  try { localStorage.setItem(K, JSON.stringify(S)); } catch(e){}
+  try { localStorage.setItem(K_PREFIX + activeProf.id, JSON.stringify(S)); } catch(e){}
   pushDb();
 }
 
@@ -854,7 +1060,6 @@ function ot(x, now){ return Math.max(0, work(x, now) - plan(x.start) * H); }
 function onBreak(o){ var p = o && o.pauses; return p && p.length && !p[p.length - 1].e ? p[p.length - 1] : null; }
 function wstart(t){ var d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - d.getDay()); return d.getTime(); }
 function openSess(){ for(var i = 0; i < S.sessions.length; i++) if(!S.sessions[i].end) return S.sessions[i]; return null; }
-function dkey(t){ var d = new Date(t); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
 function spOf(t){ var k = dkey(t); return S.days.filter(function(d){ return d.date === k; })[0]; }
 function lab(t){ return t === "f" ? "Férié travaillé" : t === "n" ? "Férié non travaillé" : t === "r" ? "Récup férié" : t === "m" ? "Maladie" : t.charAt(0) === "p" ? "Congé de naissance" : "VA"; }
 function nbTotal(){ return S.cfg.nbTotal ?? 20; }
@@ -891,6 +1096,7 @@ function drawSum(now){
 }
 
 function tick(){
+  if(!activeProf) return;
   var o = openSess(), now = Date.now(), cap = mealCapMs(), capMin = Math.round(cap / 60000);
   var pRow = $("#pauseRow");
   if(o){
@@ -900,10 +1106,23 @@ function tick(){
     $("#state").textContent = bk ? (bk.t === "m" ? "Pause repas · " + hm(bk.s) : "Pause · " + hm(bk.s)) : "En poste · " + hm(o.start);
     var mt = pk(o, now, "m"), ov = Math.max(0, mt - cap), mm = !!bk && bk.t === "m";
     document.body.dataset.st = bk ? (mm ? "meal" : "break") : "work";
-    var pc = pk(o, now, "c"), pr = [];
-    if(pc >= 1000) pr.push("Pauses : " + hms(pc));
-    if(ov >= 1000) pr.push("Dépassement repas : " + hms(ov));
-    $("#pz").textContent = mm ? (ov > 0 ? "Repas dépassé : " + hms(ov) : "Repas : " + hms(mt) + " / " + capMin + " min") : bk ? "Pause : " + hms(now - bk.s) : pr.join(" · ");
+
+    // Compteur Pause & Reprise
+    var totalPauses = pk(o, now, "c") + mt;
+    var lastClosed = null;
+    (o.pauses || []).forEach(function(p){ if(p.e) lastClosed = p; });
+    if(bk){
+      $("#pzLbl").textContent = mm ? "Repas en cours (quota " + capMin + "m)" : "Pause en cours";
+      $("#pzMain").textContent = mm ? (ov > 0 ? hms(mt) + " (+" + hms(ov) + ")" : hms(mt)) : hms(now - bk.s);
+      $("#repLbl").textContent = "Cumul service";
+      $("#repMain").textContent = hms(totalPauses);
+    } else {
+      $("#pzLbl").textContent = "Pauses du service";
+      $("#pzMain").textContent = totalPauses >= 1000 ? hms(totalPauses) + (ov > 0 ? " (dép. " + hms(ov) + ")" : "") : "0:00:00";
+      $("#repLbl").textContent = "Dernière reprise";
+      $("#repMain").textContent = lastClosed ? hm(lastClosed.e) : "Début " + hm(o.start);
+    }
+
     var pe = planEnd(o.start), p = plan(o.start);
     if(p && pe > o.start){
       $("#bar").style.width = Math.min(100, Math.max(0, work(o, now) / (p * H) * 100)) + "%";
@@ -935,7 +1154,9 @@ function tick(){
     } else $("#fgt").style.display = "none";
   } else {
     $("#timer").textContent = "0:00:00"; $("#state").textContent = "Hors service";
-    $("#bar").style.width = "0"; $("#pz").textContent = "";
+    $("#pzLbl").textContent = "Pause / Repas"; $("#pzMain").textContent = "0:00:00";
+    $("#repLbl").textContent = "Reprise"; $("#repMain").textContent = "—";
+    $("#bar").style.width = "0";
     $("#toggle").textContent = "▶ Pointer l’arrivée"; $("#toggle").disabled = false;
     $("#brk").style.display = "none"; $("#brm").style.display = "none";
     document.body.dataset.st = "off"; $("#fgt").style.display = "none"; fgShown = false; fgIgn = false;
@@ -1145,7 +1366,7 @@ function openDay(k){
   h+='<div class="dpa2"><div class="dpb">'+[["s","+ Service"],["f","Férié trav."],["n","Férié non trav."],["r","Récup"],["c","VA"],["m","Maladie"],["p","Naissance"]].map(function(a){return '<button class="sec-btn" data-act="add" data-t="'+a[0]+'">'+a[1]+'</button>'}).join("")+'</div><label class="dpto">Jusqu’au<input type="date" id="dpTo" min="'+k+'"></label><div id="dpSv"></div><p id="dpMsg" class="hint" style="margin:6px 0 0;min-height:0"></p></div>';
   $("#dpB").innerHTML=h; $("#dayPop").style.display="block"; drawCal();
 }
-function closeDay(){ curDay=null; var P=$("#dayPop"); if(P) P.style.display="none"; drawCal(); }
+function closeDay(){ curDay=null; var P=$("#dayPop"); if(P) P.style.display="none"; if(activeProf) drawCal(); }
 $("#dpX").onclick=closeDay;
 $("#cal").onclick=function(e){ var c=e.target.closest(".cd[data-k]"); if(c) openDay(c.dataset.k); };
 $("#wkDays").onclick=function(e){ var r=e.target.closest("[data-k]"); if(r) openDay(r.dataset.k); };
@@ -1169,6 +1390,7 @@ $("#dpB").onclick=function(ev){
 };
 
 function render(){
+  if(!activeProf) return;
   var ul=$("#list"); ul.innerHTML="";
   var wsd={}; S.sessions.forEach(function(x){ wsd[dkey(x.start)]=1; });
   var arr=S.sessions.concat(S.days.filter(function(d){return !wsd[d.date]}).map(function(d){return {day:1,id:d.id,type:d.type,date:d.date,start:new Date(d.date+"T12:00:00").getTime()}})).sort(function(a,b){return b.start-a.start}).slice(0,500);
@@ -1245,6 +1467,10 @@ document.querySelectorAll("[data-em]").forEach(function(b){
 });
 
 function syncInputsFromState(){
+  if(activeProf){
+    $("#profNameIn").value = activeProf.name || "";
+    $("#profPinIn").value = activeProf.pin || "";
+  }
   $("#rate").value=S.cfg.rate; $("#maj").value=S.cfg.maj;
   $("#nightMaj").value=S.cfg.nightMaj??0; $("#mealMin").value=S.cfg.mealMin??30;
   $("#defStart").value=S.cfg.defStart||"17:00"; $("#ms").value=S.cfg.defStart||"17:00";
@@ -1266,6 +1492,14 @@ function syncInputsFromState(){
 }
 
 $("#cfgSaveAll").onclick=function(){
+  if(activeProf){
+    var nn = $("#profNameIn").value.trim();
+    if(nn) activeProf.name = nn;
+    activeProf.pin = $("#profPinIn").value.trim();
+    profiles = profiles.map(function(p){ return p.id === activeProf.id ? activeProf : p; });
+    saveProfilesLocal(); syncProfilesDb();
+    $("#appTitle").textContent = "Pointage · " + activeProf.name;
+  }
   S.cfg.rate=parseFloat($("#rate").value); if(isNaN(S.cfg.rate))S.cfg.rate=15.96;
   S.cfg.maj=parseFloat($("#maj").value)||0;
   S.cfg.nightMaj=parseFloat($("#nightMaj").value)||0;
@@ -1289,7 +1523,7 @@ $("#cfgSaveAll").onclick=function(){
   var vaB=parseFloat($("#cfgVaBal").value);
   if(!isNaN(vaB)) S.va={bal:vaB,from:$("#cfgVaFrom").value||"2026-11-16"};
   applyVisuals(); save(); render(); drawSp(); drawMonth(); drawCal(); syncInputsFromState();
-  $("#cfgMsg").textContent="Réglages et icône enregistrés."; $("#cfgMsg").style.color="var(--ok)";
+  $("#cfgMsg").textContent="Réglages et profil enregistrés."; $("#cfgMsg").style.color="var(--ok)";
 };
 
 function dlFile(name,data,mime,done){
@@ -1304,7 +1538,7 @@ function dlFile(name,data,mime,done){
 $("#bkSave").onclick=function(){
   var t=JSON.stringify({app:"pointage",v:1,ts:S.ts||Date.now(),date:Date.now(),sessions:S.sessions,cfg:S.cfg,days:S.days,va:S.va,nb:S.nb,fp:S.fp,plan:S.plan},null,2);
   var d=new Date();
-  dlFile("pointage-sauvegarde-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".json",t,"application/json;charset=utf-8",function(){S.bk=Date.now();save();syncInputsFromState()});
+  dlFile("pointage-"+(activeProf?activeProf.id:"export")+"-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".json",t,"application/json;charset=utf-8",function(){S.bk=Date.now();save();syncInputsFromState()});
 };
 $("#bkCsv").onclick=function(){
   var rt=S.cfg.rate||0,mj=1+(S.cfg.maj||0)/100,nw=Date.now(),n2=function(v){return String(Math.round(v*100)/100).replace(".",",")};
@@ -1332,7 +1566,7 @@ function restore(txt){
 }
 $("#bkRestore").onclick=function(){restore($("#bkTxt").value.trim())};
 $("#bkFile").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){restore(r.result)};r.readAsText(f)};
-$("#cfgResetSeed").onclick=function(){S=normalizeState(SEED);save();syncInputsFromState();render();drawSp();drawMonth();drawCal();$("#bkmsg").textContent="Sauvegarde 3 déc. rechargée.";$("#bkmsg").style.color="var(--ok)"};
+$("#cfgResetSeed").onclick=function(){S=normalizeState(SEED,true);save();syncInputsFromState();render();drawSp();drawMonth();drawCal();$("#bkmsg").textContent="Sauvegarde 3 déc. rechargée.";$("#bkmsg").style.color="var(--ok)"};
 
 function go(p){
   var valid=["pointer","semaine","mois","graph","historique","reglages"];
@@ -1349,16 +1583,16 @@ function go(p){
   if(p==="reglages")syncInputsFromState();
 }
 document.querySelectorAll("#nav button").forEach(function(b){b.onclick=function(){go(b.dataset.go);try{location.hash=b.dataset.go}catch(e){}}});
-window.addEventListener("hashchange",function(){go(location.hash.slice(1))});
+window.addEventListener("hashchange",function(){ if(activeProf) go(location.hash.slice(1)); });
 
 function syncMsg(t,bad){var e=$("#syncInfo");if(!e)return;e.textContent=t;e.style.color=bad?"var(--bad)":"var(--ok)"}
 function pushDb(){
-  if(!dbDoc||applyingRemote)return;
+  if(!dbDoc||applyingRemote||!activeProf)return;
   clearTimeout(dbT);
   dbT=setTimeout(function(){
     var payload=clone(S);
     dbQ=dbQ.then(function(){return dbDoc.set(payload,{merge:false})}).then(function(){
-      syncMsg("☁️ Synchronisé (catalya-b7a43)",false);
+      syncMsg("☁️ Synchronisé ("+activeProf.name+")",false);
     },function(e){
       syncMsg("☁️ Local · Firebase : "+((e&&(e.code||e.message))||"erreur"),true);
     });
@@ -1366,43 +1600,59 @@ function pushDb(){
 }
 $("#cfgForcePush").onclick=function(){save();syncMsg("☁️ Envoi…",false)};
 $("#cfgForcePull").onclick=function(){
-  if(!dbDoc)return;
+  if(!dbDoc||!activeProf)return;
   dbDoc.get().then(function(snap){
     if(snap.exists){
-      applyingRemote=true; S=normalizeState(snap.data());
-      try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
+      applyingRemote=true; S=normalizeState(snap.data(),activeProf.owner);
+      try{localStorage.setItem(K_PREFIX+activeProf.id,JSON.stringify(S))}catch(e){}
       syncInputsFromState(); render(); drawSp(); drawMonth(); drawCal();
       applyingRemote=false; syncMsg("☁️ Relu depuis Firebase",false);
     }
   });
 };
 
+function connectProfileDb(p){
+  if(unsubDoc){ unsubDoc(); unsubDoc = null; }
+  if(!db) return;
+  dbDoc = p.owner ? db.collection("pointage_cdf").doc("state") : db.collection("pointage_cdf").doc("profile_" + p.id);
+  unsubDoc = dbDoc.onSnapshot(function(snap){
+    if(!snap.exists){ pushDb(); return; }
+    var remote = normalizeState(snap.data(), p.owner), rTs = remote.ts || 0, lTs = S.ts || 0;
+    if(rTs > lTs){
+      applyingRemote = true; S = remote;
+      try { localStorage.setItem(K_PREFIX + p.id, JSON.stringify(S)); } catch(e){}
+      syncInputsFromState(); render();
+      if(document.body.dataset.page === "mois"){ drawMonth(); drawSp(); }
+      if(document.body.dataset.page === "graph") drawCal();
+      applyingRemote = false; syncMsg("☁️ Mis à jour (" + p.name + ")", false);
+    } else if(lTs > rTs){ pushDb(); }
+    else { syncMsg("☁️ Synchronisé (" + p.name + ")", false); }
+  }, function(err){ syncMsg("☁️ Mode local (" + ((err && err.code) || "hors ligne") + ")", true); });
+}
+
 function initFirebase(){
   try{
     if(!window.firebase||!FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey)return;
     var app=firebase.apps.length?firebase.app():firebase.initializeApp(FIREBASE_CONFIG);
-    var db=firebase.firestore(app);
-    dbDoc=db.collection("pointage_cdf").doc("state");
-    dbDoc.onSnapshot(function(snap){
-      if(!snap.exists){pushDb();return}
-      var remote=normalizeState(snap.data()), rTs=remote.ts||0, lTs=S.ts||0;
-      if(rTs>lTs){
-        applyingRemote=true; S=remote;
-        try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
-        syncInputsFromState(); render();
-        if(document.body.dataset.page==="mois"){drawMonth();drawSp()}
-        if(document.body.dataset.page==="graph")drawCal();
-        applyingRemote=false; syncMsg("☁️ Mis à jour depuis Firebase",false);
-      }else if(lTs>rTs){pushDb()}else{syncMsg("☁️ Synchronisé (catalya-b7a43)",false)}
-    },function(err){syncMsg("☁️ Mode local ("+((err&&err.code)||"hors ligne")+")",true)});
-  }catch(e){syncMsg("☁️ Mode local",true)}
+    db=firebase.firestore(app);
+    profsDoc=db.collection("pointage_cdf").doc("profiles_index");
+    profsDoc.onSnapshot(function(snap){
+      if(snap.exists && Array.isArray(snap.data().list) && snap.data().list.length){
+        profiles = snap.data().list;
+        saveProfilesLocal();
+        if(!activeProf) renderGate();
+      } else {
+        syncProfilesDb();
+      }
+    });
+  }catch(e){}
 }
 
-syncInputsFromState();
+loadProfiles();
+applyAppIcon("⏱️", "#6d4cf0");
+renderGate();
 initFirebase();
-go(location.hash.slice(1)||S.cfg.startPage||"pointer");
-render();
-setInterval(tick,1000);
+setInterval(tick, 1000);
 </script>
 </body>
 </html>
