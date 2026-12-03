@@ -77,7 +77,7 @@ body:not(.locked) #gate{display:none}
 .prof-meta small{display:block;color:var(--mut);font-size:.76rem}
 
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
-h1{font-size:1.4rem;margin:0;letter-spacing:-.01em}
+h1{font-size:1.45rem;margin:0;letter-spacing:-.01em}
 .top-acts{display:flex;gap:6px;align-items:center}
 .mini-rules{font-size:.76rem;color:var(--ink);background:color-mix(in srgb,var(--surf) 82%,transparent);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:999px;padding:5px 10px;cursor:pointer;font-weight:600;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 
@@ -196,13 +196,12 @@ body[data-page="pointer"] [data-pg="pointer"],
 body[data-page="semaine"] [data-pg="semaine"],
 body[data-page="mois"] [data-pg="mois"],
 body[data-page="graph"] [data-pg="graph"],
-body[data-page="planning"] [data-pg="planning"],
 body[data-page="historique"] [data-pg="historique"],
 body[data-page="reglages"] [data-pg="reglages"],
 body[data-page="admin"] [data-pg="admin"]{display:block}
 
-#nav-admin{display:none}
-body.is-owner #nav-admin{display:flex}
+#nav button[data-go="admin"]{display:none}
+body.is-admin #nav button[data-go="admin"]{display:flex}
 
 #navWrap{
   position:fixed;
@@ -217,11 +216,11 @@ body.is-owner #nav-admin{display:flex}
 #nav{
   pointer-events:auto;
   width:100%;
-  max-width:468px;
+  max-width:460px;
   display:flex;
-  gap:1px;
+  gap:2px;
   justify-content:space-between;
-  padding:5px 5px;
+  padding:5px 6px;
   border-radius:24px;
   background:color-mix(in srgb,var(--surf) 86%,transparent);
   border:1px solid color-mix(in srgb,var(--line) 80%,transparent);
@@ -231,7 +230,7 @@ body.is-owner #nav-admin{display:flex}
 }
 #nav button{
   flex:1;border:0;background:none;color:var(--mut);
-  padding:6px 1px;border-radius:18px;font-weight:600;font-size:.58rem;
+  padding:6px 2px;border-radius:18px;font-weight:600;font-size:.62rem;
   display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0
 }
 #nav .ic{font-size:1.05rem;line-height:1}
@@ -252,6 +251,16 @@ body.is-owner #nav-admin{display:flex}
 .dr:first-child{border-top:0}
 .dr span:first-child{color:var(--mut)}
 .dr span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+
+.adm-card{
+  padding:11px 12px;border-radius:13px;margin-bottom:8px;
+  background:color-mix(in srgb,var(--bg) 75%,var(--surf));
+  border:1px solid color-mix(in srgb,var(--line) 80%,transparent)
+}
+.adm-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.adm-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.adm-acts .sec-btn{padding:6px 9px;font-size:.76rem}
+.badge-role{font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--vio) 16%,transparent);color:var(--vio)}
 
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .row label{flex:1 1 130px;font-size:.8rem;color:var(--mut);display:flex;flex-direction:column;gap:4px}
@@ -277,7 +286,7 @@ li.hr .hv{text-align:right}
 li.hr .hv b{display:block;font-variant-numeric:tabular-nums;font-size:.9rem}
 li.hr .hv small{color:var(--mut);font-size:.7rem}
 
-#cal, #teamCal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .cl{text-align:center;font-size:.74rem;color:var(--mut);font-weight:600}
 .cd{position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;font-weight:600;font-size:.88rem;background:color-mix(in srgb,var(--mut) 12%,transparent);cursor:pointer}
 .cd.kw{background:var(--vio);color:#fff}
@@ -296,24 +305,6 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
 .cd.kbd::before{content:"👶";position:absolute;top:-6px;right:-4px;font-size:.82rem}
 .cd .dn{font-size:.92rem;line-height:1}
 .cd .dh{font-size:.58rem;font-weight:600;opacity:.92;line-height:1}
-.cd .dots{display:flex;gap:2px;margin-top:2px;flex-wrap:wrap;justify-content:center;max-width:90%}
-.cd .dots i{width:5px;height:5px;border-radius:50%;display:inline-block}
-
-.team-user-row{
-  padding:10px 12px;border-radius:12px;margin-bottom:8px;
-  background:color-mix(in srgb,var(--bg) 75%,var(--surf));
-  border:1px solid color-mix(in srgb,var(--line) 80%,transparent)
-}
-.team-user-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
-.team-badge{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--vio) 15%,transparent);color:var(--vio)}
-.team-badge.live{background:color-mix(in srgb,var(--work) 18%,transparent);color:var(--work)}
-.team-badge.pause{background:color-mix(in srgb,var(--rest) 18%,transparent);color:var(--rest)}
-
-.admin-card-row{
-  padding:11px 12px;border-radius:13px;margin-bottom:8px;
-  background:color-mix(in srgb,var(--bg) 78%,var(--surf));
-  border:1px solid color-mix(in srgb,var(--line) 85%,transparent)
-}
 
 .kl{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:.76rem;color:var(--mut)}
 .kl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:middle}
@@ -379,7 +370,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
   </div>
 
   <div class="admin-bar" id="adminBar">
-    <span>👑 Vue Grégory</span>
+    <span>👑 Mode Admin</span>
     <select id="adminTargetSel" aria-label="Choisir le profil à consulter"></select>
   </div>
 
@@ -391,10 +382,9 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
       <button data-go="semaine"><span class="ic">📊</span>Semaine</button>
       <button data-go="mois"><span class="ic">📅</span>Mois</button>
       <button data-go="graph"><span class="ic">📆</span>Calendrier</button>
-      <button data-go="planning"><span class="ic">👥</span>Planning</button>
       <button data-go="historique"><span class="ic">🗓️</span>Historique</button>
       <button data-go="reglages"><span class="ic">⚙️</span>Réglages</button>
-      <button id="nav-admin" data-go="admin"><span class="ic">👑</span>Admin</button>
+      <button data-go="admin"><span class="ic">👑</span>Admin</button>
     </nav>
   </div>
 
@@ -564,7 +554,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
     </div>
   </section>
 
-  <!-- CALENDRIER PERSO -->
+  <!-- CALENDRIER -->
   <section class="card" data-pg="graph">
     <div class="card-hd"><h2>Calendrier</h2><button class="fold-btn" data-fold>Réduire</button></div>
     <div class="card-body">
@@ -599,28 +589,6 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
     </div>
   </section>
 
-  <!-- PLANNING / CALENDRIER TOUS UTILISATEURS CONFONDUS -->
-  <section class="card" data-pg="planning">
-    <div class="card-hd"><h2>Planning tous utilisateurs</h2><button class="fold-btn" data-fold>Réduire</button></div>
-    <div class="card-body">
-      <div class="week">
-        <button class="sec-btn" id="tpPrev" aria-label="Mois précédent">‹</button>
-        <b id="tpTitle" style="text-transform:capitalize;font-size:1.05rem"></b>
-        <button class="sec-btn" id="tpNext" aria-label="Mois suivant">›</button>
-      </div>
-      <p class="hint" id="tpSummary" style="margin:4px 0 10px;min-height:0;font-weight:600;color:var(--ink)"></p>
-      <div id="teamCal"></div>
-      <div id="teamLegend" class="kl" style="margin-top:10px"></div>
-    </div>
-  </section>
-
-  <section class="card" data-pg="planning">
-    <div class="card-hd"><h2 id="tpDayTitle">Détail du jour (tous profils)</h2><button class="sec-btn" id="tpTodayBtn" style="padding:5px 9px;font-size:.76rem">Aujourd’hui</button></div>
-    <div class="card-body">
-      <div id="teamDayList"></div>
-    </div>
-  </section>
-
   <!-- HISTORIQUE -->
   <section class="card" data-pg="historique">
     <div class="card-hd"><h2>Historique</h2><button class="fold-btn" data-fold>Réduire</button></div>
@@ -649,7 +617,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
       <h3>Mon profil & sécurité</h3>
       <div class="row">
         <label>Nom du profil<input type="text" id="profNameIn" maxlength="24"></label>
-        <label>Code PIN (vide = aucun)<input type="password" inputmode="numeric" maxlength="8" id="profPinIn" placeholder="Nouveau PIN"></label>
+        <label id="profPinWrap">Code PIN (vide = aucun)<input type="password" inputmode="numeric" maxlength="8" id="profPinIn" placeholder="Nouveau PIN"></label>
       </div>
       <div class="row">
         <button type="button" class="sec-btn" id="lockNowBtn">🔒 Verrouiller / Changer de profil</button>
@@ -710,7 +678,6 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
             <option value="semaine">Semaine</option>
             <option value="mois">Mois</option>
             <option value="graph">Calendrier</option>
-            <option value="planning">Planning</option>
             <option value="historique">Historique</option>
             <option value="reglages">Réglages</option>
           </select>
@@ -791,25 +758,16 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
     </div>
   </section>
 
-  <!-- ONGLET ADMIN (RÉSERVÉ À GRÉGORY) -->
+  <!-- ONGLET ADMIN COMPLET -->
   <section class="card" data-pg="admin">
-    <div class="card-hd"><h2>👑 Vue globale des profils</h2><button class="sec-btn" id="adminRefreshBtn" style="padding:5px 9px;font-size:.76rem">Actualiser</button></div>
+    <div class="card-hd"><h2>👑 Administration des profils</h2><button class="fold-btn" data-fold>Réduire</button></div>
     <div class="card-body">
-      <p class="hint" id="adminGlobalStats" style="margin:0 0 10px;min-height:0;font-weight:600;color:var(--ink)"></p>
-      <div id="adminGlobalList"></div>
-    </div>
-  </section>
-
-  <section class="card" data-pg="admin">
-    <div class="card-hd"><h2>👥 Gestion des utilisateurs</h2><button class="fold-btn" data-fold>Réduire</button></div>
-    <div class="card-body">
-      <div class="row">
-        <label>Nouveau profil<input type="text" id="admNewName" maxlength="24" placeholder="Prénom / Pseudo"></label>
-        <label>Code PIN<input type="text" id="admNewPin" maxlength="8" placeholder="Optionnel"></label>
+      <p class="hint" style="margin:0 0 10px;min-height:0">Grégory est super-admin permanent : son rôle et son profil ne peuvent jamais être retirés ou supprimés, et son code PIN reste confidentiel.</p>
+      <div id="adminProfList"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="sec-btn" id="admExportAll">Export JSON tous profils</button>
       </div>
-      <button class="sec-btn" id="admCreateBtn">Ajouter cet utilisateur</button>
-      <div id="adminUsersManage" style="margin-top:12px"></div>
-      <p class="hint" id="adminMsg" style="margin:8px 0 0;min-height:1.1em;font-weight:600"></p>
+      <p class="hint" id="admMsg" style="margin:6px 0 0;min-height:1.1em;font-weight:600"></p>
     </div>
   </section>
 </main>
@@ -934,18 +892,55 @@ var FIREBASE_CONFIG = {
 var PROFS_KEY = "pointage-cdf-profiles-v1";
 var LAST_SESSION_KEY = "pointage-cdf-last-session-v1";
 var K_PREFIX = "pointage-cdf-user-";
-var PALETTE = ["#6d4cf0","#17895a","#d98206","#3a74f0","#dc2626","#c2409a","#0e9aa7"];
 var H = 3600000;
-var mv = new Date(), tpMonth = new Date(), wo = 0, colM = {}, fgIgn = false, fgShown = false, lastSnap = null, curDay = null;
-var tpSelectedDay = null;
+var mv = new Date(), wo = 0, colM = {}, fgIgn = false, fgShown = false, lastSnap = null, curDay = null;
 var db = null, dbDoc = null, profsDoc = null, unsubDoc = null, dbT = null, dbQ = Promise.resolve(), applyingRemote = false;
 var profiles = [];
-var allStatesMap = {};
 var authProf = null;
 var viewProf = null;
 var pendingProf = null;
 mv.setDate(1); mv.setHours(0, 0, 0, 0);
-tpMonth.setDate(1); tpMonth.setHours(0, 0, 0, 0);
+
+function isGreg(p){ return !!(p && (p.owner === true || p.id === "gregory")); }
+function hasAdminRight(p){ return !!(p && (isGreg(p) || p.admin === true)); }
+function canInspectPin(p){
+  if(!p) return false;
+  if(isGreg(p)) return !!(authProf && isGreg(authProf));
+  return !!(authProf && hasAdminRight(authProf));
+}
+
+function normalizeProfilesList(arr){
+  var list = Array.isArray(arr) ? arr.slice() : [];
+  var gregFound = false;
+  list = list.map(function(p){
+    var item = Object.assign({}, p);
+    if(isGreg(item)){
+      gregFound = true;
+      item.id = "gregory";
+      item.owner = true;
+      item.admin = true;
+      if(!item.pin) item.pin = "2026";
+    } else {
+      item.owner = false;
+      item.admin = !!item.admin;
+    }
+    return item;
+  });
+  if(!gregFound){
+    list.unshift({id: "gregory", name: "Grégory", pin: "2026", owner: true, admin: true});
+  }
+  return list;
+}
+
+function sanitizeProfilesForPublic(arr){
+  return normalizeProfilesList(arr).map(function(p){
+    var copy = Object.assign({}, p);
+    if(isGreg(copy) && !(authProf && isGreg(authProf))){
+      copy.pin = copy.pin ? "__PROTECTED__" : "";
+    }
+    return copy;
+  });
+}
 
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function emptyState(){
@@ -979,39 +974,27 @@ function pad(n){ return String(n).padStart(2, "0"); }
 function hm(t){ var d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
 function dur(ms){ var m = Math.round(Math.abs(ms) / 60000); return Math.floor(m / 60) + " h " + pad(m % 60); }
 function dkey(t){ var d = new Date(t); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
-function userColor(idx){ return PALETTE[idx % PALETTE.length]; }
 
 function loadProfiles(){
   try {
     var raw = localStorage.getItem(PROFS_KEY);
     if(raw){
       var arr = JSON.parse(raw);
-      if(Array.isArray(arr) && arr.length) profiles = arr;
+      if(Array.isArray(arr) && arr.length) profiles = normalizeProfilesList(arr);
     }
   } catch(e){}
   if(!profiles.length){
-    profiles = [{id: "gregory", name: "Grégory", pin: "2026", owner: true}];
+    profiles = normalizeProfilesList([]);
     saveProfilesLocal();
   }
-  profiles.forEach(function(p, idx){
-    try {
-      var stRaw = localStorage.getItem(K_PREFIX + p.id);
-      if(!stRaw && p.owner){
-        stRaw = localStorage.getItem("pointage-cdf-v4") || localStorage.getItem("pointage-cdf-v3") || localStorage.getItem("pointage-cdf-v2") || localStorage.getItem("pointage-cdf-v1");
-      }
-      allStatesMap[p.id] = stRaw ? normalizeState(JSON.parse(stRaw), !!p.owner) : normalizeState(null, !!p.owner);
-    } catch(e){
-      allStatesMap[p.id] = normalizeState(null, !!p.owner);
-    }
-    if(!p.color) p.color = userColor(idx);
-  });
 }
 function saveProfilesLocal(){
+  profiles = normalizeProfilesList(profiles);
   try { localStorage.setItem(PROFS_KEY, JSON.stringify(profiles)); } catch(e){}
 }
 function syncProfilesDb(){
   if(profsDoc){
-    profsDoc.set({list: profiles, ts: Date.now()}, {merge: true}).catch(function(){});
+    profsDoc.set({list: sanitizeProfilesForPublic(profiles), ts: Date.now()}, {merge: true}).catch(function(){});
   }
 }
 function setSavedSession(id){
@@ -1030,9 +1013,10 @@ function renderGate(){
   profiles.forEach(function(p){
     var div = document.createElement("div");
     div.className = "prof-item";
+    var roleTxt = isGreg(p) ? "👑 Super-Admin" : (p.admin ? "🛡️ Admin" : "Utilisateur");
     div.innerHTML =
-      '<div class="prof-av" style="background:' + (p.color || "var(--vio)") + '">' + String(p.name || "?").charAt(0).toUpperCase() + '</div>' +
-      '<div class="prof-meta"><b>' + p.name + '</b><small>' + (p.pin ? "🔒 Protégé par code PIN" : "Accès direct") + '</small></div>' +
+      '<div class="prof-av">' + String(p.name || "?").charAt(0).toUpperCase() + '</div>' +
+      '<div class="prof-meta"><b>' + p.name + '</b><small>' + roleTxt + (p.pin ? " · 🔒 PIN" : "") + '</small></div>' +
       '<span style="color:var(--mut);font-weight:700">→</span>';
     div.onclick = function(){
       $("#pinErr").textContent = "";
@@ -1066,9 +1050,9 @@ $("#newProfBtn").onclick = function(){
   var pin = $("#newProfPin").value.trim();
   if(!nm){ $("#gateMsg").textContent = "Entrez un prénom ou pseudo."; $("#gateMsg").style.color = "var(--bad)"; return; }
   var id = nm.toLowerCase().replace(/[^a-z0-9]/g, "") + "_" + String(Date.now()).slice(-4);
-  var p = {id: id, name: nm, pin: pin || "", owner: false, color: userColor(profiles.length)};
+  if(id === "gregory") id = "greg_" + String(Date.now()).slice(-4);
+  var p = {id: id, name: nm, pin: pin || "", owner: false, admin: false};
   profiles.push(p);
-  allStatesMap[id] = emptyState();
   saveProfilesLocal();
   syncProfilesDb();
   $("#newProfName").value = ""; $("#newProfPin").value = ""; $("#gateMsg").textContent = "";
@@ -1083,7 +1067,7 @@ function lockToGate(){
   if(unsubDoc){ unsubDoc(); unsubDoc = null; }
   dbDoc = null;
   closeDay();
-  document.body.classList.remove("is-owner");
+  document.body.classList.remove("is-admin");
   $("#adminBar").classList.remove("active");
   document.body.classList.add("locked");
   $("#pinBox").style.display = "none";
@@ -1093,13 +1077,12 @@ $("#switchProfBtn").onclick = lockToGate;
 $("#lockNowBtn").onclick = lockToGate;
 
 function refreshAdminBar(){
-  var isOwner = !!(authProf && authProf.owner);
-  document.body.classList.toggle("is-owner", isOwner);
+  var canAdm = !!(authProf && hasAdminRight(authProf));
+  document.body.classList.toggle("is-admin", canAdm);
   var bar = $("#adminBar");
   var sel = $("#adminTargetSel");
-  if(!isOwner){
+  if(!canAdm){
     bar.classList.remove("active");
-    if(document.body.dataset.page === "admin") go("pointer");
     return;
   }
   bar.classList.add("active");
@@ -1107,48 +1090,126 @@ function refreshAdminBar(){
   profiles.forEach(function(p){
     var opt = document.createElement("option");
     opt.value = p.id;
-    opt.textContent = p.owner ? ("Mon espace (" + p.name + ")") : ("Profil : " + p.name);
+    opt.textContent = (authProf && p.id === authProf.id) ? ("Mon espace (" + p.name + ")") : ("Profil : " + p.name);
     if(viewProf && viewProf.id === p.id) opt.selected = true;
     sel.appendChild(opt);
   });
 }
 
 $("#adminTargetSel").onchange = function(){
-  if(!authProf || !authProf.owner) return;
+  if(!authProf || !hasAdminRight(authProf)) return;
   var target = profiles.filter(function(p){ return p.id === this.value; }, this)[0];
-  if(target) loadViewedState(target, false);
+  if(target) loadViewedState(target, false, "pointer");
 };
 
-function loadViewedState(targetProf, persistSession){
+function loadViewedState(targetProf, persistSession, forcePage){
   viewProf = targetProf;
   if(persistSession && authProf) setSavedSession(authProf.id);
-  var isViewingOther = !!(authProf && authProf.owner && targetProf.id !== authProf.id);
-  $("#appTitle").textContent = isViewingOther ? ("Pointage · " + targetProf.name + " (vue Grégory)") : ("Pointage · " + targetProf.name);
+  var isOtherView = !!(authProf && hasAdminRight(authProf) && targetProf.id !== authProf.id);
+  $("#appTitle").textContent = isOtherView ? ("Pointage · " + targetProf.name + " (vue admin)") : ("Pointage · " + targetProf.name);
   refreshAdminBar();
 
   var key = K_PREFIX + targetProf.id;
   var saved = null;
   try {
     saved = localStorage.getItem(key);
-    if(!saved && targetProf.owner){
+    if(!saved && isGreg(targetProf)){
       saved = localStorage.getItem("pointage-cdf-v4") || localStorage.getItem("pointage-cdf-v3") || localStorage.getItem("pointage-cdf-v2") || localStorage.getItem("pointage-cdf-v1");
     }
   } catch(e){}
-  S = saved ? normalizeState(JSON.parse(saved), !!targetProf.owner) : (allStatesMap[targetProf.id] ? clone(allStatesMap[targetProf.id]) : normalizeState(null, !!targetProf.owner));
-  allStatesMap[targetProf.id] = clone(S);
+  S = saved ? normalizeState(JSON.parse(saved), isGreg(targetProf)) : normalizeState(null, isGreg(targetProf));
   syncInputsFromState();
   connectProfileDb(targetProf);
-  var pg = location.hash.slice(1) || S.cfg.startPage || "pointer";
-  if(pg === "admin" && !(authProf && authProf.owner)) pg = "pointer";
-  go(pg);
+  try {
+    if(location.hash && location.hash !== "#pointer") location.hash = "pointer";
+  } catch(e){}
+  go(forcePage || "pointer");
   render();
 }
 
 function enterProfile(p){
   authProf = p;
   document.body.classList.remove("locked");
-  loadViewedState(p, true);
+  loadViewedState(p, true, "pointer");
 }
+
+function renderAdminPanel(){
+  if(!authProf || !hasAdminRight(authProf)) return;
+  var box = $("#adminProfList");
+  box.innerHTML = "";
+  var now = Date.now();
+  profiles.forEach(function(p){
+    var gregItem = isGreg(p);
+    var div = document.createElement("div");
+    div.className = "adm-card";
+    var roleBadge = gregItem ? "👑 Grégory (Super-Admin)" : (p.admin ? "🛡️ Admin" : "Utilisateur");
+    var pinStatus = p.pin ? (canInspectPin(p) ? ("PIN : " + p.pin) : "PIN : 🔒 masqué") : "PIN : aucun";
+    var acts = '<button type="button" class="sec-btn" data-adm="view" data-id="' + p.id + '">Ouvrir / Gérer</button>';
+    if(!gregItem){
+      acts += '<button type="button" class="sec-btn" data-adm="toggleAdm" data-id="' + p.id + '">' + (p.admin ? "Retirer admin" : "Mettre admin") + '</button>';
+      acts += '<button type="button" class="sec-btn" data-adm="resetPin" data-id="' + p.id + '">Changer PIN</button>';
+      acts += '<button type="button" class="sec-btn danger-btn" data-adm="delProf" data-id="' + p.id + '">Supprimer</button>';
+    }
+    div.innerHTML =
+      '<div class="adm-top"><b>' + p.name + '</b><span class="badge-role">' + roleBadge + '</span></div>' +
+      '<div class="dr"><span>Identifiant</span><span>' + p.id + '</span></div>' +
+      '<div class="dr"><span>Sécurité</span><span>' + pinStatus + '</span></div>' +
+      '<div class="adm-acts">' + acts + '</div>';
+    box.appendChild(div);
+  });
+}
+
+$("#adminProfList").onclick = function(e){
+  var b = e.target.closest("button[data-adm]");
+  if(!b || !authProf || !hasAdminRight(authProf)) return;
+  var act = b.dataset.adm, id = b.dataset.id;
+  var target = profiles.filter(function(p){ return p.id === id; })[0];
+  if(!target) return;
+
+  if(act === "view"){
+    loadViewedState(target, false, "pointer");
+    return;
+  }
+  if(isGreg(target)){
+    $("#admMsg").textContent = "Le profil Grégory est protégé : impossible de modifier son rôle ou de le supprimer.";
+    $("#admMsg").style.color = "var(--bad)";
+    return;
+  }
+  if(act === "toggleAdm"){
+    target.admin = !target.admin;
+    saveProfilesLocal(); syncProfilesDb(); refreshAdminBar(); renderAdminPanel();
+    $("#admMsg").textContent = target.name + (target.admin ? " est maintenant Admin." : " n'est plus Admin.");
+    $("#admMsg").style.color = "var(--ok)";
+  } else if(act === "resetPin"){
+    var np = prompt("Nouveau code PIN pour " + target.name + " (vide pour retirer) :", target.pin || "");
+    if(np === null) return;
+    target.pin = String(np).trim();
+    saveProfilesLocal(); syncProfilesDb(); renderAdminPanel();
+    $("#admMsg").textContent = "Code PIN mis à jour pour " + target.name + ".";
+    $("#admMsg").style.color = "var(--ok)";
+  } else if(act === "delProf"){
+    if(!confirm("Supprimer le profil « " + target.name + " » ?")) return;
+    profiles = profiles.filter(function(p){ return p.id !== id; });
+    try { localStorage.removeItem(K_PREFIX + id); } catch(err){}
+    if(viewProf && viewProf.id === id) loadViewedState(authProf, false, "admin");
+    saveProfilesLocal(); syncProfilesDb(); refreshAdminBar(); renderAdminPanel();
+    $("#admMsg").textContent = "Profil supprimé.";
+    $("#admMsg").style.color = "var(--ok)";
+  }
+};
+
+$("#admExportAll").onclick = function(){
+  if(!authProf || !hasAdminRight(authProf)) return;
+  var dump = {profiles: sanitizeProfilesForPublic(profiles), data: {}};
+  profiles.forEach(function(p){
+    try {
+      var raw = localStorage.getItem(K_PREFIX + p.id);
+      if(raw) dump.data[p.id] = JSON.parse(raw);
+    } catch(e){}
+  });
+  var d = new Date();
+  dlFile("pointage-global-" + d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + ".json", JSON.stringify(dump, null, 2), "application/json;charset=utf-8");
+};
 
 document.querySelectorAll("[data-fold]").forEach(function(btn){
   btn.onclick = function(){
@@ -1180,7 +1241,6 @@ function applyVisuals(){
 function save(){
   if(!viewProf) return;
   S.ts = Date.now();
-  allStatesMap[viewProf.id] = clone(S);
   try { localStorage.setItem(K_PREFIX + viewProf.id, JSON.stringify(S)); } catch(e){}
   pushDb();
 }
@@ -1503,126 +1563,6 @@ function drawCal(){
   $("#calList").onclick=$("#calNext").onclick=function(ev){ var b=ev.target.closest("button[data-d]"); if(!b)return; var d=b.dataset.d; S.days=S.days.filter(function(x){return x.date!==d}); S.days.push({id:Date.now(),date:d,type:b.dataset.t}); save(); drawCal(); drawSp(); drawMonth(); render(); };
 }
 
-/* PLANNING / CALENDRIER TOUS UTILISATEURS CONFONDUS */
-function getProfileState(p){
-  if(viewProf && viewProf.id === p.id) return S;
-  if(allStatesMap[p.id]) return allStatesMap[p.id];
-  try {
-    var raw = localStorage.getItem(K_PREFIX + p.id);
-    if(raw){ allStatesMap[p.id] = normalizeState(JSON.parse(raw), !!p.owner); return allStatesMap[p.id]; }
-  } catch(e){}
-  return emptyState();
-}
-
-function drawTeamPlanning(){
-  if(!tpSelectedDay) tpSelectedDay = dkey(Date.now());
-  var y = tpMonth.getFullYear(), m = tpMonth.getMonth();
-  var n = new Date(y, m + 1, 0).getDate();
-  var off = (new Date(y, m, 1).getDay() + 6) % 7;
-  var td = dkey(Date.now()), now = Date.now();
-  var pm = y + "-" + pad(m + 1);
-
-  $("#tpTitle").textContent = tpMonth.toLocaleDateString("fr-FR", {month: "long", year: "numeric"});
-
-  var dayActivity = {};
-  var monthActiveUsers = {};
-  var monthSessionsCount = 0;
-
-  profiles.forEach(function(p, idx){
-    var st = getProfileState(p);
-    var col = p.color || userColor(idx);
-    (st.sessions || []).forEach(function(x){
-      var k = dkey(x.start);
-      if(!dayActivity[k]) dayActivity[k] = [];
-      dayActivity[k].push({
-        prof: p, col: col, kind: "session",
-        label: hm(x.start) + " → " + (x.end ? hm(x.end) : "en cours"),
-        hours: dur(work(x, now)), open: !x.end
-      });
-      if(k.indexOf(pm) === 0){ monthActiveUsers[p.id] = 1; monthSessionsCount++; }
-    });
-    (st.days || []).forEach(function(d){
-      var k = d.date;
-      if(!dayActivity[k]) dayActivity[k] = [];
-      dayActivity[k].push({
-        prof: p, col: col, kind: "day",
-        label: lab(d.type), hours: "", open: false
-      });
-      if(k.indexOf(pm) === 0){ monthActiveUsers[p.id] = 1; }
-    });
-  });
-
-  $("#tpSummary").textContent = profiles.length + " profil(s) · " + Object.keys(monthActiveUsers).length + " actif(s) ce mois · " + monthSessionsCount + " pointage(s)";
-
-  var h = "";
-  ["L","M","M","J","V","S","D"].forEach(function(l){ h += '<div class="cl">' + l + '</div>'; });
-  for(var i = 0; i < off; i++) h += '<div></div>';
-  for(var d = 1; d <= n; d++){
-    var k = y + "-" + pad(m + 1) + "-" + pad(d);
-    var acts = dayActivity[k] || [];
-    var seenCols = {};
-    var dotsHtml = "";
-    acts.forEach(function(a){
-      if(!seenCols[a.prof.id]){
-        seenCols[a.prof.id] = 1;
-        dotsHtml += '<i style="background:' + a.col + '"></i>';
-      }
-    });
-    h += '<div class="cd' + (acts.length ? " kw" : "") + (k === td ? " kt" : "") + (k === tpSelectedDay ? " ksel" : "") + '" data-tk="' + k + '">' +
-      '<span class="dn">' + d + '</span>' +
-      (acts.length ? '<span class="dh">' + acts.length + '</span><span class="dots">' + dotsHtml + '</span>' : '') +
-      '</div>';
-  }
-  $("#teamCal").innerHTML = h;
-
-  $("#teamLegend").innerHTML = profiles.map(function(p, idx){
-    return '<span><i style="background:' + (p.color || userColor(idx)) + '"></i>' + p.name + '</span>';
-  }).join("");
-
-  var selDt = new Date(tpSelectedDay + "T12:00:00");
-  $("#tpDayTitle").textContent = selDt.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
-
-  var dayListHtml = "";
-  profiles.forEach(function(p, idx){
-    var st = getProfileState(p);
-    var col = p.color || userColor(idx);
-    var ss = (st.sessions || []).filter(function(x){ return dkey(x.start) === tpSelectedDay; });
-    var sp = (st.days || []).filter(function(d){ return d.date === tpSelectedDay; });
-    var openS = (st.sessions || []).filter(function(x){ return !x.end; })[0];
-    var badge = openS ? (onBreak(openS) ? '<span class="team-badge pause">En pause</span>' : '<span class="team-badge live">En poste</span>') : '<span class="team-badge">Hors service</span>';
-
-    var lines = [];
-    ss.forEach(function(x){
-      lines.push("⏱️ Service : " + hm(x.start) + " → " + (x.end ? hm(x.end) : "en cours") + " (" + dur(work(x, now)) + " payées)");
-    });
-    sp.forEach(function(x){
-      lines.push("📌 " + lab(x.type));
-    });
-    if(!lines.length) lines.push("Aucun pointage ni absence enregistré ce jour.");
-
-    dayListHtml += '<div class="team-user-row" style="border-left:4px solid ' + col + '">' +
-      '<div class="team-user-hd"><b>' + p.name + '</b>' + badge + '</div>' +
-      lines.map(function(l){ return '<div style="font-size:.83rem;color:var(--mut)">' + l + '</div>'; }).join("") +
-      '</div>';
-  });
-  $("#teamDayList").innerHTML = dayListHtml;
-}
-
-$("#teamCal").onclick = function(e){
-  var c = e.target.closest(".cd[data-tk]");
-  if(!c) return;
-  tpSelectedDay = c.dataset.tk;
-  drawTeamPlanning();
-};
-$("#tpPrev").onclick = function(){ tpMonth.setMonth(tpMonth.getMonth() - 1); drawTeamPlanning(); };
-$("#tpNext").onclick = function(){ tpMonth.setMonth(tpMonth.getMonth() + 1); drawTeamPlanning(); };
-$("#tpTodayBtn").onclick = function(){
-  var nowD = new Date();
-  tpMonth = new Date(nowD.getFullYear(), nowD.getMonth(), 1);
-  tpSelectedDay = dkey(Date.now());
-  drawTeamPlanning();
-};
-
 function openDay(k){
   curDay=k; var dt=new Date(k+"T12:00:00"), now=Date.now(), B=bel(dt.getFullYear());
   var ss=S.sessions.filter(function(x){return dkey(x.start)===k}).sort(function(a,b){return a.start-b.start});
@@ -1689,150 +1629,6 @@ function render(){
   tick();
 }
 
-/* ONGLET ADMIN : VUE GLOBALE & GESTION UTILISATEURS */
-function pullAllProfilesStates(cb){
-  if(!db){ if(cb) cb(); return; }
-  var pending = profiles.length;
-  if(!pending){ if(cb) cb(); return; }
-  profiles.forEach(function(p){
-    var docRef = p.owner ? db.collection("pointage_cdf").doc("state") : db.collection("pointage_cdf").doc("profile_" + p.id);
-    docRef.get().then(function(snap){
-      if(snap.exists){
-        allStatesMap[p.id] = normalizeState(snap.data(), !!p.owner);
-      }
-      pending--;
-      if(pending <= 0 && cb) cb();
-    }).catch(function(){
-      pending--;
-      if(pending <= 0 && cb) cb();
-    });
-  });
-}
-
-function drawAdmin(){
-  if(!authProf || !authProf.owner) return;
-  var now = Date.now();
-  var liveCount = 0;
-  var htmlGlobal = "";
-
-  profiles.forEach(function(p, idx){
-    var st = getProfileState(p);
-    var openS = (st.sessions || []).filter(function(x){ return !x.end; })[0];
-    var stLabel = "Hors service";
-    var stCls = "team-badge";
-    if(openS){
-      liveCount++;
-      if(onBreak(openS)){ stLabel = "En pause"; stCls = "team-badge pause"; }
-      else { stLabel = "En poste · " + hm(openS.start); stCls = "team-badge live"; }
-    }
-    var mTot = 0;
-    (st.sessions || []).forEach(function(x){
-      var d = new Date(x.start);
-      if(d.getFullYear() === now && false) return;
-      if(d.getFullYear() === new Date(now).getFullYear() && d.getMonth() === new Date(now).getMonth()){
-        mTot += work(x, now);
-      }
-    });
-    htmlGlobal += '<div class="admin-card-row">' +
-      '<div class="team-user-hd"><b>' + p.name + (p.owner ? " (Admin)" : "") + '</b><span class="' + stCls + '">' + stLabel + '</span></div>' +
-      '<div style="font-size:.8rem;color:var(--mut);margin:4px 0 8px">Ce mois : <b style="color:var(--ink)">' + dur(mTot) + '</b> · ' + (st.sessions || []).length + ' pointage(s) · PIN : ' + (p.pin ? "actif" : "aucun") + '</div>' +
-      '<button type="button" class="sec-btn" data-adm-open="' + p.id + '" style="padding:6px 10px;font-size:.78rem">Ouvrir ce profil</button>' +
-      '</div>';
-  });
-
-  $("#adminGlobalStats").textContent = profiles.length + " profil(s) enregistrés · " + liveCount + " actuellement actif(s)";
-  $("#adminGlobalList").innerHTML = htmlGlobal;
-
-  var htmlManage = "";
-  profiles.forEach(function(p){
-    htmlManage += '<div class="admin-card-row" data-uid="' + p.id + '">' +
-      '<div class="row" style="margin:0">' +
-      '<label>Nom<input type="text" class="adm-name-in" value="' + p.name + '" maxlength="24"></label>' +
-      '<label>Code PIN<input type="text" class="adm-pin-in" value="' + (p.pin || "") + '" maxlength="8" placeholder="Aucun"></label>' +
-      '</div>' +
-      '<div class="row" style="margin:8px 0 0">' +
-      '<button type="button" class="sec-btn" data-adm-save="' + p.id + '" style="padding:6px 10px;font-size:.78rem">Enregistrer</button>' +
-      (!p.owner ? '<button type="button" class="sec-btn danger-btn" data-adm-del="' + p.id + '" style="padding:6px 10px;font-size:.78rem">Supprimer</button>' : '') +
-      '</div>' +
-      '</div>';
-  });
-  $("#adminUsersManage").innerHTML = htmlManage;
-}
-
-$("#adminRefreshBtn").onclick = function(){
-  pullAllProfilesStates(function(){
-    drawAdmin();
-    $("#adminMsg").textContent = "Données globales actualisées.";
-    $("#adminMsg").style.color = "var(--ok)";
-  });
-};
-
-$("#admCreateBtn").onclick = function(){
-  var nm = $("#admNewName").value.trim();
-  var pin = $("#admNewPin").value.trim();
-  if(!nm){ $("#adminMsg").textContent = "Entrez un nom."; $("#adminMsg").style.color = "var(--bad)"; return; }
-  var id = nm.toLowerCase().replace(/[^a-z0-9]/g, "") + "_" + String(Date.now()).slice(-4);
-  var p = {id: id, name: nm, pin: pin || "", owner: false, color: userColor(profiles.length)};
-  profiles.push(p);
-  allStatesMap[id] = emptyState();
-  try { localStorage.setItem(K_PREFIX + id, JSON.stringify(allStatesMap[id])); } catch(e){}
-  saveProfilesLocal();
-  syncProfilesDb();
-  refreshAdminBar();
-  drawAdmin();
-  $("#admNewName").value = ""; $("#admNewPin").value = "";
-  $("#adminMsg").textContent = "Profil " + nm + " créé.";
-  $("#adminMsg").style.color = "var(--ok)";
-};
-
-$("#adminGlobalList").onclick = function(e){
-  var b = e.target.closest("[data-adm-open]");
-  if(!b || !authProf || !authProf.owner) return;
-  var target = profiles.filter(function(p){ return p.id === b.dataset.admOpen; })[0];
-  if(target){
-    loadViewedState(target, false);
-    go("pointer");
-  }
-};
-
-$("#adminUsersManage").onclick = function(e){
-  var saveBtn = e.target.closest("[data-adm-save]");
-  if(saveBtn){
-    var uid = saveBtn.dataset.admSave;
-    var row = saveBtn.closest("[data-uid]");
-    var nn = row.querySelector(".adm-name-in").value.trim();
-    var np = row.querySelector(".adm-pin-in").value.trim();
-    if(!nn) return;
-    profiles = profiles.map(function(p){
-      if(p.id === uid){ p.name = nn; p.pin = np; }
-      return p;
-    });
-    if(authProf && authProf.id === uid) authProf = profiles.filter(function(p){ return p.id === uid; })[0];
-    if(viewProf && viewProf.id === uid) viewProf = profiles.filter(function(p){ return p.id === uid; })[0];
-    saveProfilesLocal();
-    syncProfilesDb();
-    refreshAdminBar();
-    drawAdmin();
-    $("#adminMsg").textContent = "Profil mis à jour.";
-    $("#adminMsg").style.color = "var(--ok)";
-    return;
-  }
-  var delBtn = e.target.closest("[data-adm-del]");
-  if(delBtn){
-    var did = delBtn.dataset.admDel;
-    profiles = profiles.filter(function(p){ return p.id !== did; });
-    delete allStatesMap[did];
-    try { localStorage.removeItem(K_PREFIX + did); } catch(err){}
-    saveProfilesLocal();
-    syncProfilesDb();
-    if(viewProf && viewProf.id === did && authProf) loadViewedState(authProf, false);
-    refreshAdminBar();
-    drawAdmin();
-    $("#adminMsg").textContent = "Profil supprimé.";
-    $("#adminMsg").style.color = "var(--ok)";
-  }
-};
-
 $("#toggle").onclick=function(){var o0=openSess();if(o0&&onBreak(o0))return;snap();var o=openSess();if(o){var n=Date.now(),bk=onBreak(o);if(bk)bk.e=n;o.end=n}else S.sessions.push({id:Date.now(),start:Date.now(),end:null,pauses:[]});save();render()};
 $("#brk").onclick=function(){snap();var o=openSess();if(!o)return;var n=Date.now(),bk=onBreak(o);if(bk)bk.e=n;else{o.pauses=o.pauses||[];o.pauses.push({s:n,e:null})}save();render()};
 $("#brm").onclick=function(){snap();var o=openSess();if(!o||onBreak(o))return;o.pauses=o.pauses||[];o.pauses.push({s:Date.now(),e:null,t:"m"});save();render()};
@@ -1885,7 +1681,9 @@ document.querySelectorAll("[data-em]").forEach(function(b){
 function syncInputsFromState(){
   if(viewProf){
     $("#profNameIn").value = viewProf.name || "";
-    $("#profPinIn").value = viewProf.pin || "";
+    var showPinBox = canInspectPin(viewProf);
+    $("#profPinWrap").style.display = showPinBox ? "flex" : "none";
+    $("#profPinIn").value = showPinBox ? (viewProf.pin || "") : "";
   }
   $("#rate").value=S.cfg.rate; $("#maj").value=S.cfg.maj;
   $("#nightMaj").value=S.cfg.nightMaj??0; $("#mealMin").value=S.cfg.mealMin??30;
@@ -1911,12 +1709,16 @@ $("#cfgSaveAll").onclick=function(){
   if(viewProf){
     var nn = $("#profNameIn").value.trim();
     if(nn) viewProf.name = nn;
-    viewProf.pin = $("#profPinIn").value.trim();
+    if(canInspectPin(viewProf)){
+      var npin = $("#profPinIn").value.trim();
+      if(isGreg(viewProf) && !npin) npin = viewProf.pin || "2026";
+      viewProf.pin = npin;
+    }
     profiles = profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; });
     if(authProf && authProf.id === viewProf.id) authProf = viewProf;
     saveProfilesLocal(); syncProfilesDb(); refreshAdminBar();
-    var isViewingOther = !!(authProf && authProf.owner && viewProf.id !== authProf.id);
-    $("#appTitle").textContent = isViewingOther ? ("Pointage · " + viewProf.name + " (vue Grégory)") : ("Pointage · " + viewProf.name);
+    var isOtherView = !!(authProf && hasAdminRight(authProf) && viewProf.id !== authProf.id);
+    $("#appTitle").textContent = isOtherView ? ("Pointage · " + viewProf.name + " (vue admin)") : ("Pointage · " + viewProf.name);
   }
   S.cfg.rate=parseFloat($("#rate").value); if(isNaN(S.cfg.rate))S.cfg.rate=15.96;
   S.cfg.maj=parseFloat($("#maj").value)||0;
@@ -1987,9 +1789,9 @@ $("#bkFile").onchange=function(){var f=this.files[0];if(!f)return;var r=new File
 $("#cfgResetSeed").onclick=function(){S=normalizeState(SEED,true);save();syncInputsFromState();render();drawSp();drawMonth();drawCal();$("#bkmsg").textContent="Sauvegarde 3 déc. rechargée.";$("#bkmsg").style.color="var(--ok)"};
 
 function go(p){
-  var valid=["pointer","semaine","mois","graph","planning","historique","reglages"];
-  if(authProf && authProf.owner) valid.push("admin");
-  if(valid.indexOf(p)<0) p=S.cfg.startPage||"pointer";
+  var valid=["pointer","semaine","mois","graph","historique","reglages"];
+  if(authProf && hasAdminRight(authProf)) valid.push("admin");
+  if(valid.indexOf(p)<0) p="pointer";
   document.body.dataset.page=p; closeDay();
   document.querySelectorAll("#nav button").forEach(function(b){
     if(b.dataset.go===p)b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
@@ -1999,12 +1801,10 @@ function go(p){
   if(p==="pointer"||p==="semaine")tick();
   if(p==="semaine")drawPlan();
   if(p==="graph")drawCal();
-  if(p==="planning")drawTeamPlanning();
   if(p==="reglages")syncInputsFromState();
-  if(p==="admin"){ pullAllProfilesStates(drawAdmin); drawAdmin(); }
+  if(p==="admin")renderAdminPanel();
 }
 document.querySelectorAll("#nav button").forEach(function(b){b.onclick=function(){go(b.dataset.go);try{location.hash=b.dataset.go}catch(e){}}});
-window.addEventListener("hashchange",function(){ if(viewProf) go(location.hash.slice(1)); });
 
 function syncMsg(t,bad){var e=$("#syncInfo");if(!e)return;e.textContent=t;e.style.color=bad?"var(--bad)":"var(--ok)"}
 function pushDb(){
@@ -2024,8 +1824,7 @@ $("#cfgForcePull").onclick=function(){
   if(!dbDoc||!viewProf)return;
   dbDoc.get().then(function(snap){
     if(snap.exists){
-      applyingRemote=true; S=normalizeState(snap.data(),!!viewProf.owner);
-      allStatesMap[viewProf.id]=clone(S);
+      applyingRemote=true; S=normalizeState(snap.data(),isGreg(viewProf));
       try{localStorage.setItem(K_PREFIX+viewProf.id,JSON.stringify(S))}catch(e){}
       syncInputsFromState(); render(); drawSp(); drawMonth(); drawCal();
       applyingRemote=false; syncMsg("☁️ Relu depuis Firebase",false);
@@ -2036,18 +1835,16 @@ $("#cfgForcePull").onclick=function(){
 function connectProfileDb(p){
   if(unsubDoc){ unsubDoc(); unsubDoc = null; }
   if(!db) return;
-  dbDoc = p.owner ? db.collection("pointage_cdf").doc("state") : db.collection("pointage_cdf").doc("profile_" + p.id);
+  dbDoc = isGreg(p) ? db.collection("pointage_cdf").doc("state") : db.collection("pointage_cdf").doc("profile_" + p.id);
   unsubDoc = dbDoc.onSnapshot(function(snap){
     if(!snap.exists){ pushDb(); return; }
-    var remote = normalizeState(snap.data(), !!p.owner), rTs = remote.ts || 0, lTs = S.ts || 0;
-    allStatesMap[p.id] = clone(remote);
+    var remote = normalizeState(snap.data(), isGreg(p)), rTs = remote.ts || 0, lTs = S.ts || 0;
     if(rTs > lTs){
       applyingRemote = true; S = remote;
       try { localStorage.setItem(K_PREFIX + p.id, JSON.stringify(S)); } catch(e){}
       syncInputsFromState(); render();
       if(document.body.dataset.page === "mois"){ drawMonth(); drawSp(); }
       if(document.body.dataset.page === "graph") drawCal();
-      if(document.body.dataset.page === "planning") drawTeamPlanning();
       applyingRemote = false; syncMsg("☁️ Mis à jour (" + p.name + ")", false);
     } else if(lTs > rTs){ pushDb(); }
     else { syncMsg("☁️ Synchronisé (" + p.name + ")", false); }
@@ -2062,10 +1859,18 @@ function initFirebase(){
     profsDoc=db.collection("pointage_cdf").doc("profiles_index");
     profsDoc.onSnapshot(function(snap){
       if(snap.exists && Array.isArray(snap.data().list) && snap.data().list.length){
-        profiles = snap.data().list;
+        var incoming = snap.data().list;
+        var existingGreg = profiles.filter(function(p){ return isGreg(p); })[0];
+        profiles = normalizeProfilesList(incoming.map(function(item){
+          if(isGreg(item)){
+            var keepPin = (authProf && isGreg(authProf)) ? authProf.pin : ((existingGreg && existingGreg.pin && existingGreg.pin !== "__PROTECTED__") ? existingGreg.pin : "2026");
+            return {id: "gregory", name: item.name || "Grégory", pin: keepPin, owner: true, admin: true};
+          }
+          return item;
+        }));
         saveProfilesLocal();
         if(!authProf) renderGate();
-        else { refreshAdminBar(); if(document.body.dataset.page === "planning") drawTeamPlanning(); if(document.body.dataset.page === "admin") drawAdmin(); }
+        else { refreshAdminBar(); renderAdminPanel(); }
       } else {
         syncProfilesDb();
       }
