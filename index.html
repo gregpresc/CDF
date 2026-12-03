@@ -265,6 +265,15 @@ body.is-admin #nav button[data-go="admin"]{display:flex}
 .adm-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 .adm-acts .sec-btn{padding:6px 10px;font-size:.77rem;border-radius:9px}
 
+.sh-day{
+  padding:8px 10px;border-radius:12px;margin-top:8px;
+  background:color-mix(in srgb,var(--bg) 72%,var(--surf));
+  border:1px solid color-mix(in srgb,var(--line) 80%,transparent);
+  font-size:.83rem
+}
+.sh-day-hd{font-weight:700;margin-bottom:4px;text-transform:capitalize}
+.sh-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;margin:2px 4px 2px 0;font-size:.74rem;font-weight:600;background:color-mix(in srgb,var(--vio) 13%,transparent)}
+
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .row label{flex:1 1 130px;font-size:.8rem;color:var(--mut);display:flex;flex-direction:column;gap:4px}
 input,select,textarea{padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0}
@@ -585,6 +594,14 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
   </section>
 
   <section class="card" data-pg="graph">
+    <div class="card-hd"><h2>👥 Calendrier commun (tous les profils)</h2><button class="fold-btn" data-fold>Réduire</button></div>
+    <div class="card-body">
+      <p class="hint" id="sharedCalHint" style="margin:0 0 8px;min-height:0"></p>
+      <div id="sharedCalList"></div>
+    </div>
+  </section>
+
+  <section class="card" data-pg="graph">
     <div class="card-hd"><h2>Fériés belges</h2><button class="fold-btn" data-fold>Réduire</button></div>
     <div class="card-body">
       <h3>Prochains</h3>
@@ -623,6 +640,10 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
       <div class="row">
         <label>Nom du profil<input type="text" id="profNameIn" maxlength="24"></label>
         <label id="profPinWrap">Mon code PIN (vide = aucun)<input type="password" inputmode="numeric" maxlength="8" id="profPinIn" placeholder="Nouveau PIN"></label>
+      </div>
+      <div class="sw-row">
+        <div><b>Partager mon calendrier avec les autres</b><small>Visible dans le calendrier commun des profils</small></div>
+        <input type="checkbox" id="shareCalIn">
       </div>
       <div class="row">
         <button type="button" class="sec-btn" id="lockNowBtn">🔒 Verrouiller / Changer de profil</button>
@@ -924,12 +945,14 @@ mv.setDate(1); mv.setHours(0, 0, 0, 0);
 function isGreg(p){ return !!(p && (p.owner === true || p.id === "gregory")); }
 function hasAdminRight(p){ return !!isGreg(p); }
 function canSeePin(p){ return !!(p && authProf && isGreg(authProf)); }
+function sharesCalendar(p){ return !p || p.shareCal !== false; }
 
 function normalizeProfilesList(arr){
   var list = Array.isArray(arr) ? arr.slice() : [];
   var gregFound = false;
   list = list.map(function(p){
     var item = Object.assign({}, p);
+    item.shareCal = (item.shareCal !== false);
     if(isGreg(item)){
       gregFound = true;
       item.id = "gregory";
@@ -943,7 +966,7 @@ function normalizeProfilesList(arr){
     return item;
   });
   if(!gregFound){
-    list.unshift({id: "gregory", name: "Grégory", pin: "2026", owner: true, admin: false});
+    list.unshift({id: "gregory", name: "Grégory", pin: "2026", owner: true, admin: false, shareCal: true});
   }
   return list;
 }
@@ -1029,7 +1052,7 @@ function createNewProfileObj(nm, pin){
   var cleanPin = String(pin || "").trim();
   var id = cleanName.toLowerCase().replace(/[^a-z0-9]/g, "") + "_" + String(Date.now()).slice(-4);
   if(id === "gregory") id = "greg_" + String(Date.now()).slice(-4);
-  return {id: id, name: cleanName, pin: cleanPin, owner: false, admin: false};
+  return {id: id, name: cleanName, pin: cleanPin, owner: false, admin: false, shareCal: true};
 }
 
 function readProfileStateById(pid, isOwner){
@@ -1172,6 +1195,7 @@ $("#admCreateProf").onclick = function(){
   syncProfilesDb();
   refreshAdminBar();
   renderAdminPanel();
+  if(document.body.dataset.page === "graph") drawSharedCal();
   $("#admNewName").value = "";
   $("#admNewPin").value = "";
   $("#admMsg").textContent = "Profil « " + p.name + " » créé.";
@@ -1235,6 +1259,7 @@ function renderAdminPanel(){
 
     var rows =
       '<div class="dr"><span>PIN</span><span>' + (p.pin || "Aucun") + '</span></div>' +
+      '<div class="dr"><span>Calendrier partagé</span><span>' + (sharesCalendar(p) ? "Oui" : "Non") + '</span></div>' +
       '<div class="dr"><span>Semaine</span><span>' + dur(sn.wMs) + '</span></div>' +
       '<div class="dr"><span>Mois en cours</span><span>' + dur(sn.mMs) + '</span></div>';
 
@@ -1305,6 +1330,7 @@ $("#adminProfList").onclick = function(e){
       docRef.set(clone(targetState), {merge: false}).catch(function(){});
     }
     renderAdminPanel();
+    if(document.body.dataset.page === "graph") drawSharedCal();
     $("#admMsg").textContent = "Pointage clôturé à " + hm(endCandidate) + " pour " + target.name + ".";
     $("#admMsg").style.color = "var(--ok)";
     return;
@@ -1332,6 +1358,7 @@ $("#adminProfList").onclick = function(e){
     try { localStorage.removeItem(K_PREFIX + id); } catch(err){}
     if(viewProf && viewProf.id === id) loadViewedState(authProf, false, "admin");
     saveProfilesLocal(); syncProfilesDb(); refreshAdminBar(); renderAdminPanel();
+    if(document.body.dataset.page === "graph") drawSharedCal();
     $("#admMsg").textContent = "Profil « " + target.name + " » supprimé.";
     $("#admMsg").style.color = "var(--ok)";
   }
@@ -1372,13 +1399,14 @@ $("#admImportFile").onchange = function(){
             name: ip.name || ip.id,
             pin: (ip.pin && ip.pin !== "__LOCKED__") ? ip.pin : "",
             owner: isGreg(ip),
-            admin: false
+            admin: false,
+            shareCal: ip.shareCal !== false
           });
         } else {
           mergedProfs = mergedProfs.map(function(mp){
             if(mp.id !== ip.id) return mp;
             var keepPin = (ip.pin && ip.pin !== "__LOCKED__") ? ip.pin : mp.pin;
-            return Object.assign({}, mp, {name: ip.name || mp.name, pin: keepPin});
+            return Object.assign({}, mp, {name: ip.name || mp.name, pin: keepPin, shareCal: ip.shareCal !== false});
           });
         }
       });
@@ -1402,6 +1430,7 @@ $("#admImportFile").onchange = function(){
       syncInputsFromState();
       render();
       renderAdminPanel();
+      if(document.body.dataset.page === "graph") drawCal();
       $("#admMsg").textContent = "Import global réussi (" + count + " espace(s)).";
       $("#admMsg").style.color = "var(--ok)";
     } catch(err){
@@ -1730,6 +1759,53 @@ function easter(y){ var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b
 function beHol(y){ var e=easter(y),ad=function(n){return new Date(y,e.getMonth(),e.getDate()+n)}; return [[new Date(y,0,1),"Jour de l’An"],[ad(1),"Lundi de Pâques"],[new Date(y,4,1),"Fête du Travail"],[ad(39),"Ascension"],[ad(50),"Lundi de Pentecôte"],[new Date(y,6,21),"Fête nationale"],[new Date(y,7,15),"Assomption"],[new Date(y,10,1),"Toussaint"],[new Date(y,10,11),"Armistice"],[new Date(y,11,25),"Noël"]]; }
 function bel(y){ var o={d:{},e:{}}; if(S.cfg.showBelHol===false) return o; [y-1,y,y+1].forEach(function(Y){ beHol(Y).forEach(function(h){ var dt=h[0],ev=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()-1); o.d[dkey(dt.getTime())]=h[1]; o.e[dkey(ev.getTime())]={n:h[1],w:plan(new Date(ev.getFullYear(),ev.getMonth(),ev.getDate(),12).getTime())>0}; }); }); return o; }
 
+function drawSharedCal(){
+  var sharedProfs = profiles.filter(function(p){ return sharesCalendar(p); });
+  var hint = $("#sharedCalHint");
+  var listBox = $("#sharedCalList");
+  if(!hint || !listBox) return;
+
+  if(!sharedProfs.length){
+    hint.textContent = "Aucun profil ne partage son calendrier pour le moment.";
+    listBox.innerHTML = "";
+    return;
+  }
+  hint.textContent = "Partagé par : " + sharedProfs.map(function(p){ return p.name; }).join(", ");
+
+  var prefix = mkey();
+  var now = Date.now();
+  var byDay = {};
+
+  sharedProfs.forEach(function(p){
+    var st = (viewProf && viewProf.id === p.id) ? S : readProfileStateById(p.id, isGreg(p));
+    (st.sessions || []).forEach(function(x){
+      var dk = dkey(x.start);
+      if(dk.indexOf(prefix) !== 0) return;
+      byDay[dk] = byDay[dk] || [];
+      byDay[dk].push(p.name + " · " + hm(x.start) + "→" + (x.end ? hm(x.end) : "en cours") + " (" + dur(workForState(st, x, now)) + ")");
+    });
+    (st.days || []).forEach(function(d){
+      if(!d || !d.date || d.date.indexOf(prefix) !== 0) return;
+      var hasSess = (st.sessions || []).some(function(x){ return dkey(x.start) === d.date; });
+      if(hasSess) return;
+      byDay[d.date] = byDay[d.date] || [];
+      byDay[d.date].push(p.name + " · " + lab(d.type));
+    });
+  });
+
+  var keys = Object.keys(byDay).sort();
+  if(!keys.length){
+    listBox.innerHTML = '<p class="hint" style="margin:6px 0 0;min-height:0">Aucune activité partagée ce mois-ci.</p>';
+    return;
+  }
+
+  listBox.innerHTML = keys.map(function(k){
+    var dt = new Date(k + "T12:00:00");
+    var chips = byDay[k].map(function(item){ return '<span class="sh-chip">' + item + '</span>'; }).join("");
+    return '<div class="sh-day"><div class="sh-day-hd">' + dt.toLocaleDateString("fr-FR", {weekday: "short", day: "numeric", month: "short"}) + '</div><div>' + chips + '</div></div>';
+  }).join("");
+}
+
 function drawCal(){
   var y=mv.getFullYear(),m=mv.getMonth(),n=new Date(y,m+1,0).getDate(),off=(new Date(y,m,1).getDay()+6)%7,w={},sp={},td=dkey(Date.now()),h="",B=bel(y);
   S.sessions.forEach(function(x){ w[dkey(x.start)]=1; });
@@ -1769,6 +1845,7 @@ function drawCal(){
   });
   $("#calNext").innerHTML=un||'<p class="hint" style="min-height:0">Aucun.</p>';
   $("#calList").onclick=$("#calNext").onclick=function(ev){ var b=ev.target.closest("button[data-d]"); if(!b)return; var d=b.dataset.d; S.days=S.days.filter(function(x){return x.date!==d}); S.days.push({id:Date.now(),date:d,type:b.dataset.t}); save(); drawCal(); drawSp(); drawMonth(); render(); };
+  drawSharedCal();
 }
 
 function renderSessionPausesHtml(x){
@@ -1951,6 +2028,7 @@ function syncInputsFromState(){
     var showPinBox = canSeePin(viewProf);
     $("#profPinWrap").style.display = showPinBox ? "flex" : "none";
     $("#profPinIn").value = showPinBox ? (viewProf.pin || "") : "";
+    $("#shareCalIn").checked = sharesCalendar(viewProf);
   }
   $("#rate").value=S.cfg.rate; $("#maj").value=S.cfg.maj;
   $("#nightMaj").value=S.cfg.nightMaj??0; $("#mealMin").value=S.cfg.mealMin??30;
@@ -1981,6 +2059,7 @@ $("#cfgSaveAll").onclick=function(){
       if(isGreg(viewProf) && !npin) npin = viewProf.pin || "2026";
       viewProf.pin = npin;
     }
+    viewProf.shareCal = !!$("#shareCalIn").checked;
     profiles = profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; });
     if(authProf && authProf.id === viewProf.id) authProf = viewProf;
     saveProfilesLocal(); syncProfilesDb(); refreshAdminBar();
@@ -2131,15 +2210,19 @@ function initFirebase(){
         profiles = normalizeProfilesList(incoming.map(function(item){
           if(isGreg(item)){
             var keepPin = (authProf && isGreg(authProf)) ? authProf.pin : ((existingGreg && existingGreg.pin && existingGreg.pin !== "__LOCKED__") ? existingGreg.pin : "2026");
-            return {id: "gregory", name: item.name || "Grégory", pin: keepPin, owner: true, admin: false};
+            return {id: "gregory", name: item.name || "Grégory", pin: keepPin, owner: true, admin: false, shareCal: item.shareCal !== false};
           }
           var localMatch = profiles.filter(function(lp){ return lp.id === item.id; })[0];
           var resolvedPin = (item.pin && item.pin !== "__LOCKED__") ? item.pin : (localMatch ? localMatch.pin : "");
-          return Object.assign({}, item, {pin: resolvedPin, admin: false});
+          return Object.assign({}, item, {pin: resolvedPin, admin: false, shareCal: item.shareCal !== false});
         }));
         saveProfilesLocal();
         if(!authProf) renderGate();
-        else { refreshAdminBar(); renderAdminPanel(); }
+        else {
+          refreshAdminBar();
+          renderAdminPanel();
+          if(document.body.dataset.page === "graph") drawSharedCal();
+        }
       } else {
         syncProfilesDb();
       }
