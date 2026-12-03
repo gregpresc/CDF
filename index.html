@@ -268,18 +268,15 @@ body.is-admin #nav button[data-go="admin"]{display:flex}
 .adm-acts .sec-btn{padding:6px 10px;font-size:.77rem;border-radius:9px}
 
 .sh-day{
-  padding:8px 10px;border-radius:12px;margin-top:8px;
+  padding:10px 12px;border-radius:13px;margin-top:8px;
   background:color-mix(in srgb,var(--bg) 72%,var(--surf));
-  border:1px solid color-mix(in srgb,var(--line) 80%,transparent);
-  font-size:.83rem
+  border:1px solid color-mix(in srgb,var(--line) 85%,transparent);
+  font-size:.84rem
 }
-.sh-day-hd{font-weight:700;margin-bottom:4px;text-transform:capitalize}
-.sh-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;margin:2px 4px 2px 0;font-size:.74rem;font-weight:600;background:color-mix(in srgb,var(--vio) 13%,transparent)}
+.sh-day-hd{font-weight:700;margin-bottom:6px;text-transform:capitalize}
+.sh-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;margin:2px 4px 2px 0;font-size:.76rem;font-weight:600;background:color-mix(in srgb,var(--vio) 13%,transparent);border:1px solid color-mix(in srgb,var(--line) 75%,transparent)}
 .sh-dots{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-top:3px;max-width:92%}
-.sh-dot{width:7px;height:7px;border-radius:50%;background:var(--vio);display:inline-block}
-.sh-dot.alt1{background:var(--work)}
-.sh-dot.alt2{background:var(--meal)}
-.sh-dot.alt3{background:#d98206}
+.sh-dot{width:7px;height:7px;border-radius:50%;background:var(--vio);display:inline-block;box-shadow:0 0 0 1px rgba(255,255,255,.75)}
 
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .row label{flex:1 1 130px;font-size:.8rem;color:var(--mut);display:flex;flex-direction:column;gap:4px}
@@ -628,7 +625,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
   </section>
 
   <section class="card" data-pg="commun">
-    <div class="card-hd"><h2>Partage des profils</h2><button class="fold-btn" data-fold>Réduire</button></div>
+    <div class="card-hd"><h2>Partage des profils (Oui / Non)</h2><button class="fold-btn" data-fold>Réduire</button></div>
     <div class="card-body" id="sharedProfilesList"></div>
   </section>
 
@@ -959,6 +956,7 @@ var H = 3600000;
 var mv = new Date(), wo = 0, colM = {}, fgIgn = false, fgShown = false, lastSnap = null, curDay = null, comSelDay = null;
 var db = null, dbDoc = null, profsDoc = null, unsubDoc = null, dbT = null, dbQ = Promise.resolve(), applyingRemote = false;
 var profiles = [];
+var remoteStatesCache = {};
 var authProf = null;
 var viewProf = null;
 var pendingProf = null;
@@ -1089,7 +1087,38 @@ function readProfileStateById(pid, isOwner){
       saved = localStorage.getItem("pointage-cdf-v4") || localStorage.getItem("pointage-cdf-v3") || localStorage.getItem("pointage-cdf-v2") || localStorage.getItem("pointage-cdf-v1");
     }
   } catch(e){}
-  return saved ? normalizeState(JSON.parse(saved), isOwner) : normalizeState(null, isOwner);
+  var localSt = saved ? normalizeState(JSON.parse(saved), isOwner) : null;
+  var remoteSt = remoteStatesCache[pid] || null;
+  if(localSt && remoteSt){
+    return (remoteSt.ts || 0) > (localSt.ts || 0) ? remoteSt : localSt;
+  }
+  return remoteSt || localSt || normalizeState(null, isOwner);
+}
+
+function refreshSharedStatesFromDb(cb){
+  if(!db){ if(cb) cb(); return; }
+  var targets = profiles.filter(function(p){ return sharesCalendar(p) && (!viewProf || p.id !== viewProf.id); });
+  if(!targets.length){ if(cb) cb(); return; }
+  var pending = targets.length;
+  targets.forEach(function(p){
+    var docRef = isGreg(p) ? db.collection("pointage_cdf").doc("state") : db.collection("pointage_cdf").doc("profile_" + p.id);
+    docRef.get().then(function(snap){
+      if(snap && snap.exists){
+        var norm = normalizeState(snap.data(), isGreg(p));
+        remoteStatesCache[p.id] = norm;
+        try {
+          var prevRaw = localStorage.getItem(K_PREFIX + p.id);
+          var prevObj = prevRaw ? JSON.parse(prevRaw) : null;
+          if(!prevObj || (norm.ts || 0) >= (prevObj.ts || 0)){
+            localStorage.setItem(K_PREFIX + p.id, JSON.stringify(norm));
+          }
+        } catch(e){}
+      }
+    }).catch(function(){}).finally(function(){
+      pending--;
+      if(pending <= 0 && cb) cb();
+    });
+  });
 }
 
 function renderGate(){
@@ -1812,7 +1841,7 @@ function easter(y){ var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b
 function beHol(y){ var e=easter(y),ad=function(n){return new Date(y,e.getMonth(),e.getDate()+n)}; return [[new Date(y,0,1),"Jour de l’An"],[ad(1),"Lundi de Pâques"],[new Date(y,4,1),"Fête du Travail"],[ad(39),"Ascension"],[ad(50),"Lundi de Pentecôte"],[new Date(y,6,21),"Fête nationale"],[new Date(y,7,15),"Assomption"],[new Date(y,10,1),"Toussaint"],[new Date(y,10,11),"Armistice"],[new Date(y,11,25),"Noël"]]; }
 function bel(y){ var o={d:{},e:{}}; if(S.cfg.showBelHol===false) return o; [y-1,y,y+1].forEach(function(Y){ beHol(Y).forEach(function(h){ var dt=h[0],ev=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()-1); o.d[dkey(dt.getTime())]=h[1]; o.e[dkey(ev.getTime())]={n:h[1],w:plan(new Date(ev.getFullYear(),ev.getMonth(),ev.getDate(),12).getTime())>0}; }); }); return o; }
 
-var DOT_COLS = ["var(--vio)", "var(--work)", "var(--meal)", "#d98206", "#c2409a", "#1596a8"];
+var DOT_COLS = ["#6d4cf0", "#17895a", "#3a74f0", "#d98206", "#c2409a", "#1596a8"];
 
 function drawCommunPage(){
   var grid = $("#comCalGrid");
@@ -1829,6 +1858,10 @@ function drawCommunPage(){
   var td = dkey(Date.now());
   var now = Date.now();
 
+  if(!comSelDay || comSelDay.indexOf(prefix) !== 0){
+    comSelDay = (td.indexOf(prefix) === 0) ? td : (prefix + "-01");
+  }
+
   titleEl.textContent = mv.toLocaleDateString("fr-FR", {month: "long", year: "numeric"});
 
   var sharedProfs = profiles.filter(function(p){ return sharesCalendar(p); });
@@ -1836,7 +1869,7 @@ function drawCommunPage(){
   sharedProfs.forEach(function(p, idx){ colorMap[p.id] = DOT_COLS[idx % DOT_COLS.length]; });
 
   legEl.innerHTML = sharedProfs.map(function(p){
-    return '<span><i style="background:' + colorMap[p.id] + '"></i>' + p.name + '</span>';
+    return '<span><i style="background:' + colorMap[p.id] + '"></i>' + p.name + ' (Oui)</span>';
   }).join("");
 
   if(!sharedProfs.length){
@@ -1884,31 +1917,27 @@ function drawCommunPage(){
     var dots = uniquePids.length ? '<div class="sh-dots">' + uniquePids.map(function(pid){
       return '<span class="sh-dot" style="background:' + colorMap[pid] + '"></span>';
     }).join("") + '</div>' : '';
-    var cls = "cd" + (k === td ? " kt" : "") + (k === comSelDay ? " ksel" : "");
+    var cls = "cd" + (uniquePids.length ? " kw" : "") + (k === td ? " kt" : "") + (k === comSelDay ? " ksel" : "");
     gh += '<div class="' + cls + '" data-comk="' + k + '"><span class="dn">' + d + '</span>' + dots + '</div>';
   }
   grid.innerHTML = gh;
 
-  if(comSelDay && comSelDay.indexOf(prefix) === 0){
-    var selList = byDay[comSelDay] || [];
-    var dtSel = new Date(comSelDay + "T12:00:00");
-    var hdTxt = dtSel.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
-    if(!selList.length){
-      detailEl.innerHTML = '<div class="sh-day"><div class="sh-day-hd">' + hdTxt + '</div><span class="hint" style="margin:0;min-height:0">Aucune activité partagée ce jour.</span></div>';
-    } else {
-      detailEl.innerHTML = '<div class="sh-day"><div class="sh-day-hd">' + hdTxt + '</div><div>' +
-        selList.map(function(it){
-          return '<span class="sh-chip"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:' + it.color + '"></i>' + it.text + '</span>';
-        }).join("") +
-      '</div></div>';
-    }
+  var selList = byDay[comSelDay] || [];
+  var dtSel = new Date(comSelDay + "T12:00:00");
+  var hdTxt = dtSel.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
+  if(!selList.length){
+    detailEl.innerHTML = '<div class="sh-day"><div class="sh-day-hd">' + hdTxt + '</div><span class="hint" style="margin:0;min-height:0">Aucune activité partagée ce jour.</span></div>';
   } else {
-    detailEl.innerHTML = '<p class="hint" style="margin:8px 0 0;min-height:0">Touchez un jour du mois pour voir le détail par profil.</p>';
+    detailEl.innerHTML = '<div class="sh-day"><div class="sh-day-hd">' + hdTxt + '</div><div>' +
+      selList.map(function(it){
+        return '<span class="sh-chip"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + it.color + '"></i>' + it.text + '</span>';
+      }).join("") +
+    '</div></div>';
   }
 
   profsBox.innerHTML = profiles.map(function(p){
     var sh = sharesCalendar(p);
-    return '<div class="dr"><span>' + p.name + '</span><span>' + (sh ? "Oui (partagé)" : "Non (privé)") + '</span></div>';
+    return '<div class="dr"><span>' + p.name + '</span><span>' + (sh ? "Oui" : "Non") + '</span></div>';
   }).join("");
 }
 
@@ -2100,8 +2129,8 @@ $("#plRows").oninput=plTot;
 $("#plSave").onclick=function(){var r=plVals();if(!r)return;plApply(r,0);save();drawPlan();tick();$("#plMsg").textContent="Enregistré."};
 $("#plNext").onclick=function(){var r=plVals();if(!r)return;plApply(r,0);plApply(r,7);save();drawPlan();tick();$("#plMsg").textContent="Copié sur semaine +1."};
 $("#plRes").onclick=function(){var r=plVals()||[];S.plan=S.plan||{};r.forEach(function(x){delete S.plan[x.k]});save();drawPlan();tick();$("#plMsg").textContent="Défaut."};
-$("#mPrev").onclick=$("#cPrev").onclick=$("#comPrev").onclick=function(){mv.setMonth(mv.getMonth()-1);drawMonth();drawSp();drawCal();drawCommunPage()};
-$("#mNext").onclick=$("#cNext").onclick=$("#comNext").onclick=function(){mv.setMonth(mv.getMonth()+1);drawMonth();drawSp();drawCal();drawCommunPage()};
+$("#mPrev").onclick=$("#cPrev").onclick=$("#comPrev").onclick=function(){mv.setMonth(mv.getMonth()-1);drawMonth();drawSp();drawCal();if(document.body.dataset.page==="commun")refreshSharedStatesFromDb(drawCommunPage);else drawCommunPage()};
+$("#mNext").onclick=$("#cNext").onclick=$("#comNext").onclick=function(){mv.setMonth(mv.getMonth()+1);drawMonth();drawSp();drawCal();if(document.body.dataset.page==="commun")refreshSharedStatesFromDb(drawCommunPage);else drawCommunPage()};
 $("#spD").value=dkey(Date.now());
 $("#spAdd").onclick=function(){var d=$("#spD").value;if(!d)return;S.days=S.days.filter(function(x){return x.date!==d});S.days.push({id:Date.now(),date:d,type:$("#spT").value});save();drawSp();drawMonth();drawCal()};
 $("#vaSave").onclick=function(){var v=parseFloat($("#vaIn").value);if(isNaN(v))return;S.va={bal:v,from:dkey(Date.now())};save();$("#vaIn").value="";$("#cfgVaBal").value=v;$("#cfgVaFrom").value=S.va.from;drawSp()};
@@ -2259,7 +2288,7 @@ function go(p){
   if(p==="pointer"||p==="semaine")tick();
   if(p==="semaine")drawPlan();
   if(p==="graph")drawCal();
-  if(p==="commun")drawCommunPage();
+  if(p==="commun"){drawCommunPage();refreshSharedStatesFromDb(drawCommunPage)}
   if(p==="reglages")syncInputsFromState();
   if(p==="admin")renderAdminPanel();
 }
@@ -2284,6 +2313,7 @@ $("#cfgForcePull").onclick=function(){
   dbDoc.get().then(function(snap){
     if(snap.exists){
       applyingRemote=true; S=normalizeState(snap.data(),isGreg(viewProf));
+      remoteStatesCache[viewProf.id]=clone(S);
       try{localStorage.setItem(K_PREFIX+viewProf.id,JSON.stringify(S))}catch(e){}
       syncInputsFromState(); render(); drawSp(); drawMonth(); drawCal(); drawCommunPage();
       applyingRemote=false; syncMsg("☁️ Relu depuis Firebase",false);
@@ -2298,6 +2328,7 @@ function connectProfileDb(p){
   unsubDoc = dbDoc.onSnapshot(function(snap){
     if(!snap.exists){ pushDb(); return; }
     var remote = normalizeState(snap.data(), isGreg(p)), rTs = remote.ts || 0, lTs = S.ts || 0;
+    remoteStatesCache[p.id] = remote;
     if(rTs > lTs){
       applyingRemote = true; S = remote;
       try { localStorage.setItem(K_PREFIX + p.id, JSON.stringify(S)); } catch(e){}
@@ -2341,7 +2372,7 @@ function initFirebase(){
         else {
           refreshAdminBar();
           renderAdminPanel();
-          if(document.body.dataset.page === "commun") drawCommunPage();
+          if(document.body.dataset.page === "commun"){ drawCommunPage(); refreshSharedStatesFromDb(drawCommunPage); }
         }
       } else {
         syncProfilesDb();
