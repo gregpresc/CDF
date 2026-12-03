@@ -355,13 +355,13 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
 <div id="gate">
   <div class="card">
     <h1 style="margin-bottom:4px">⏱️ Pointage</h1>
-    <p class="hint" style="margin:0 0 12px;min-height:0">Sélectionnez votre profil ou créez le vôtre pour accéder à votre espace personnel.</p>
+    <p class="hint" style="margin:0 0 12px;min-height:0">Sélectionnez votre profil et entrez votre code PIN pour accéder à votre espace.</p>
     <div id="profList"></div>
 
     <div id="pinBox" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
       <p style="margin:0 0 6px;font-weight:700" id="pinTitle">Code PIN</p>
       <div class="row" style="margin:0">
-        <input type="password" inputmode="numeric" maxlength="8" id="pinIn" placeholder="Entrez le code PIN">
+        <input type="password" inputmode="numeric" maxlength="8" id="pinIn" placeholder="Entrez votre code PIN">
         <button class="sec-btn" id="pinOk">Déverrouiller</button>
       </div>
       <p class="hint" id="pinErr" style="color:var(--bad);margin:6px 0 0;min-height:0"></p>
@@ -370,7 +370,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
     <h3 style="margin-top:16px">Créer un nouveau profil</h3>
     <div class="row">
       <label>Prénom / Pseudo<input type="text" id="newProfName" maxlength="24" placeholder="ex. Alex"></label>
-      <label>Code PIN (optionnel)<input type="password" inputmode="numeric" maxlength="8" id="newProfPin" placeholder="ex. 1234"></label>
+      <label>Code PIN (4 à 8 chiffres)<input type="password" inputmode="numeric" maxlength="8" id="newProfPin" placeholder="ex. 1234"></label>
     </div>
     <button class="main-btn" id="newProfBtn">Créer mon espace vierge</button>
     <p class="hint" id="gateMsg" style="margin:8px 0 0;min-height:0"></p>
@@ -608,7 +608,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
     </div>
   </section>
 
-  <!-- COMMUN (CALENDRIER COMMUN MENSUEL) -->
+  <!-- COMMUN -->
   <section class="card" data-pg="commun">
     <div class="card-hd"><h2>👥 Calendrier commun</h2><button class="fold-btn" data-fold>Réduire</button></div>
     <div class="card-body">
@@ -654,10 +654,10 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
   <section class="card" data-pg="reglages">
     <div class="card-hd"><h2>Réglages</h2><button class="fold-btn" data-fold>Réduire</button></div>
     <div class="card-body">
-      <h3>Mon profil & sécurité</h3>
+      <h3>Mon profil & sécurité PIN</h3>
       <div class="row">
         <label>Nom du profil<input type="text" id="profNameIn" maxlength="24"></label>
-        <label id="profPinWrap">Mon code PIN (vide = aucun)<input type="password" inputmode="numeric" maxlength="8" id="profPinIn" placeholder="Nouveau PIN"></label>
+        <label>Nouveau code PIN (4–8 chiffres)<input type="password" inputmode="numeric" maxlength="8" id="profPinIn" placeholder="Laisser vide = inchangé"></label>
       </div>
       <div class="sw-row">
         <div><b>Partager mon calendrier avec les autres</b><small>Visible dans l’onglet Commun (Oui / Non)</small></div>
@@ -805,14 +805,14 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
 
   <!-- ONGLET ADMIN -->
   <section class="card" data-pg="admin">
-    <div class="card-hd"><h2>👑 Admin · Profils & droits</h2><button class="fold-btn" data-fold>Réduire</button></div>
+    <div class="card-hd"><h2>👑 Admin · Profils & PIN</h2><button class="fold-btn" data-fold>Réduire</button></div>
     <div class="card-body">
       <div class="adm-kpi-grid" id="admKpis"></div>
 
       <h3>Créer un profil</h3>
       <div class="row">
         <label>Prénom / Pseudo<input type="text" id="admNewName" maxlength="24" placeholder="ex. Léa"></label>
-        <label>Code PIN (optionnel)<input type="password" inputmode="numeric" maxlength="8" id="admNewPin" placeholder="ex. 1234"></label>
+        <label>Code PIN (4–8 chiffres)<input type="password" inputmode="numeric" maxlength="8" id="admNewPin" placeholder="ex. 1234"></label>
       </div>
       <button type="button" class="sec-btn" id="admCreateProf">Créer le profil</button>
 
@@ -949,8 +949,8 @@ var FIREBASE_CONFIG = {
   measurementId: "G-0DQMJF21WP"
 };
 
-var PROFS_KEY = "pointage-cdf-profiles-v1";
-var LAST_SESSION_KEY = "pointage-cdf-last-session-v1";
+var PROFS_KEY = "pointage-cdf-profiles-v2";
+var LAST_SESSION_KEY = "pointage-cdf-last-session-v2";
 var K_PREFIX = "pointage-cdf-user-";
 var H = 3600000;
 var mv = new Date(), wo = 0, colM = {}, fgIgn = false, fgShown = false, lastSnap = null, curDay = null, comSelDay = null;
@@ -964,13 +964,54 @@ mv.setDate(1); mv.setHours(0, 0, 0, 0);
 
 function isGreg(p){ return !!(p && (p.owner === true || p.id === "gregory")); }
 function hasAdminRight(p){ return !!(p && (isGreg(p) || p.admin === true)); }
-function canSeePinFor(p){
-  if(!p || !authProf) return false;
-  if(isGreg(p)) return !!isGreg(authProf);
-  if(authProf.id === p.id) return true;
-  return false;
-}
+function canInspectPins(p){ return !!(p && isGreg(p)); }
 function sharesCalendar(p){ return !p || p.shareCal !== false; }
+
+function fastFallbackHash(str){
+  var h1 = 0x811c9dc5, h2 = 0x01000193;
+  for(var i = 0; i < str.length; i++){
+    var ch = str.charCodeAt(i);
+    h1 ^= ch; h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= (ch + i); h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  return ("00000000" + h1.toString(16)).slice(-8) + ("00000000" + h2.toString(16)).slice(-8);
+}
+
+function hashPinSync(pin, salt){
+  var raw = String(salt || "cdf-salt") + "::" + String(pin || "");
+  return fastFallbackHash(raw);
+}
+
+function hashPinAsync(pin, salt){
+  var raw = String(salt || "cdf-salt") + "::" + String(pin || "");
+  if(window.crypto && window.crypto.subtle && window.TextEncoder){
+    try {
+      var enc = new TextEncoder().encode(raw);
+      return window.crypto.subtle.digest("SHA-256", enc).then(function(buf){
+        var bytes = new Uint8Array(buf);
+        var hex = "";
+        for(var i = 0; i < bytes.length; i++){
+          hex += ("0" + bytes[i].toString(16)).slice(-2);
+        }
+        return "sha256:" + hex;
+      }).catch(function(){
+        return "fb:" + fastFallbackHash(raw);
+      });
+    } catch(e){}
+  }
+  return Promise.resolve("fb:" + fastFallbackHash(raw));
+}
+
+function verifyPinMatch(pinInput, prof){
+  var clean = String(pinInput || "").trim();
+  if(!prof || !prof.pinHash) return Promise.resolve(!clean);
+  var salt = prof.pinSalt || prof.id || "cdf-salt";
+  return hashPinAsync(clean, salt).then(function(h){
+    if(h === prof.pinHash) return true;
+    var alt = fastFallbackHash(salt + "::" + clean);
+    return prof.pinHash === alt || prof.pinHash === ("fb:" + alt);
+  });
+}
 
 function normalizeProfilesList(arr){
   var list = Array.isArray(arr) ? arr.slice() : [];
@@ -978,21 +1019,39 @@ function normalizeProfilesList(arr){
   list = list.map(function(p){
     var item = Object.assign({}, p);
     item.shareCal = (item.shareCal !== false);
+    if(!item.pinSalt) item.pinSalt = item.id || ("salt_" + Math.random().toString(36).slice(2, 8));
     if(isGreg(item)){
       gregFound = true;
       item.id = "gregory";
       item.owner = true;
       item.admin = true;
-      if(!item.pin || item.pin === "__LOCKED__") item.pin = "2026";
+      if(!item.pinSalt) item.pinSalt = "gregory-salt";
+      if(!item.pinHash){
+        var rawPin = (item.pin && item.pin !== "__LOCKED__") ? String(item.pin) : "2026";
+        item.pinHash = "fb:" + hashPinSync(rawPin, item.pinSalt);
+      }
+      delete item.pin;
     } else {
       item.owner = false;
       item.admin = !!item.admin;
-      if(item.pin === "__LOCKED__") item.pin = "";
+      if(!item.pinHash && item.pin && item.pin !== "__LOCKED__"){
+        item.pinHash = "fb:" + hashPinSync(String(item.pin), item.pinSalt);
+      }
+      delete item.pin;
     }
     return item;
   });
   if(!gregFound){
-    list.unshift({id: "gregory", name: "Grégory", pin: "2026", owner: true, admin: true, shareCal: true});
+    var gSalt = "gregory-salt";
+    list.unshift({
+      id: "gregory",
+      name: "Grégory",
+      pinSalt: gSalt,
+      pinHash: "fb:" + hashPinSync("2026", gSalt),
+      owner: true,
+      admin: true,
+      shareCal: true
+    });
   }
   return list;
 }
@@ -1002,7 +1061,8 @@ function serializeProfilesForCloud(arr){
     return {
       id: p.id,
       name: p.name,
-      pin: String(p.pin || ""),
+      pinSalt: p.pinSalt,
+      pinHash: p.pinHash || "",
       owner: isGreg(p),
       admin: !!(isGreg(p) || p.admin),
       shareCal: p.shareCal !== false
@@ -1018,6 +1078,32 @@ function emptyState(){
     va: {bal: 0, from: dkey(Date.now())}, nb: {birth: ""}, plan: {}, fp: {}
   };
 }
+
+function mergeArrayById(localArr, remoteArr, isSession){
+  var map = {};
+  (Array.isArray(localArr) ? localArr : []).forEach(function(item){
+    if(!item || item.id == null) return;
+    map[String(item.id)] = clone(item);
+  });
+  (Array.isArray(remoteArr) ? remoteArr : []).forEach(function(item){
+    if(!item || item.id == null) return;
+    var key = String(item.id);
+    var prev = map[key];
+    if(!prev){
+      map[key] = clone(item);
+    } else {
+      var prevStamp = prev.updatedAt || prev.end || prev.start || 0;
+      var nextStamp = item.updatedAt || item.end || item.start || 0;
+      if(isSession && prev.end && !item.end){
+        map[key] = clone(prev);
+      } else if(nextStamp >= prevStamp){
+        map[key] = clone(item);
+      }
+    }
+  });
+  return Object.keys(map).map(function(k){ return map[k]; });
+}
+
 function normalizeState(raw, isOwner){
   var base = isOwner ? clone(SEED) : emptyState();
   if(!raw || typeof raw !== "object"){
@@ -1037,6 +1123,27 @@ function normalizeState(raw, isOwner){
     nb: raw.nb && raw.nb.birth ? raw.nb : base.nb,
     plan: Object.assign({}, base.plan, raw.plan || {}),
     fp: raw.fp && typeof raw.fp === "object" ? raw.fp : {}
+  };
+}
+
+function mergeStates(localSt, remoteSt, isOwner){
+  if(!remoteSt) return normalizeState(localSt, isOwner);
+  if(!localSt) return normalizeState(remoteSt, isOwner);
+  var a = normalizeState(localSt, isOwner);
+  var b = normalizeState(remoteSt, isOwner);
+  var newer = (b.ts || 0) >= (a.ts || 0) ? b : a;
+  var older = (b.ts || 0) >= (a.ts || 0) ? a : b;
+  return {
+    app: "pointage", v: 1,
+    ts: Math.max(a.ts || 0, b.ts || 0),
+    bk: newer.bk || older.bk || null,
+    sessions: mergeArrayById(older.sessions, newer.sessions, true),
+    cfg: Object.assign({}, older.cfg || {}, newer.cfg || {}),
+    days: mergeArrayById(older.days, newer.days, false),
+    va: newer.va || older.va,
+    nb: newer.nb && newer.nb.birth ? newer.nb : (older.nb || newer.nb),
+    plan: Object.assign({}, older.plan || {}, newer.plan || {}),
+    fp: Object.assign({}, older.fp || {}, newer.fp || {})
   };
 }
 
@@ -1079,28 +1186,33 @@ function getSavedSession(){
   try { return localStorage.getItem(LAST_SESSION_KEY) || ""; } catch(e){ return ""; }
 }
 
-function createNewProfileObj(nm, pin){
+function createNewProfileWithHash(nm, pinHash, pinSalt){
   var cleanName = String(nm || "").trim();
-  var cleanPin = String(pin || "").trim();
   var id = cleanName.toLowerCase().replace(/[^a-z0-9]/g, "") + "_" + String(Date.now()).slice(-4);
   if(id === "gregory") id = "greg_" + String(Date.now()).slice(-4);
-  return {id: id, name: cleanName, pin: cleanPin, owner: false, admin: false, shareCal: true};
+  var salt = pinSalt || (id + "_" + Math.random().toString(36).slice(2, 7));
+  return {
+    id: id,
+    name: cleanName,
+    pinSalt: salt,
+    pinHash: pinHash || "",
+    owner: false,
+    admin: false,
+    shareCal: true
+  };
 }
 
 function readProfileStateById(pid, isOwner){
-  var saved = null;
+  var localSt = null;
   try {
-    saved = localStorage.getItem(K_PREFIX + pid);
+    var saved = localStorage.getItem(K_PREFIX + pid);
     if(!saved && isOwner){
       saved = localStorage.getItem("pointage-cdf-v4") || localStorage.getItem("pointage-cdf-v3") || localStorage.getItem("pointage-cdf-v2") || localStorage.getItem("pointage-cdf-v1");
     }
+    if(saved) localSt = normalizeState(JSON.parse(saved), isOwner);
   } catch(e){}
-  var localSt = saved ? normalizeState(JSON.parse(saved), isOwner) : null;
   var remoteSt = remoteStatesCache[pid] || null;
-  if(localSt && remoteSt){
-    return (remoteSt.ts || 0) >= (localSt.ts || 0) ? remoteSt : localSt;
-  }
-  return remoteSt || localSt || normalizeState(null, isOwner);
+  return mergeStates(localSt, remoteSt, isOwner);
 }
 
 function bindLiveAllProfiles(){
@@ -1113,13 +1225,10 @@ function bindLiveAllProfiles(){
     unsubSharedListeners[p.id] = docRef.onSnapshot(function(snap){
       if(!snap || !snap.exists) return;
       var norm = normalizeState(snap.data(), isGreg(p));
-      remoteStatesCache[p.id] = norm;
+      var merged = mergeStates(remoteStatesCache[p.id], norm, isGreg(p));
+      remoteStatesCache[p.id] = merged;
       try {
-        var prevRaw = localStorage.getItem(K_PREFIX + p.id);
-        var prevObj = prevRaw ? JSON.parse(prevRaw) : null;
-        if(!prevObj || (norm.ts || 0) >= (prevObj.ts || 0)){
-          localStorage.setItem(K_PREFIX + p.id, JSON.stringify(norm));
-        }
+        localStorage.setItem(K_PREFIX + p.id, JSON.stringify(merged));
       } catch(e){}
       if(document.body.dataset.page === "commun") drawCommunPage();
       if(document.body.dataset.page === "admin") renderAdminPanel();
@@ -1144,14 +1253,9 @@ function refreshSharedStatesFromDb(cb){
     docRef.get().then(function(snap){
       if(snap && snap.exists){
         var norm = normalizeState(snap.data(), isGreg(p));
-        remoteStatesCache[p.id] = norm;
-        try {
-          var prevRaw = localStorage.getItem(K_PREFIX + p.id);
-          var prevObj = prevRaw ? JSON.parse(prevRaw) : null;
-          if(!prevObj || (norm.ts || 0) >= (prevObj.ts || 0)){
-            localStorage.setItem(K_PREFIX + p.id, JSON.stringify(norm));
-          }
-        } catch(e){}
+        var merged = mergeStates(remoteStatesCache[p.id], norm, isGreg(p));
+        remoteStatesCache[p.id] = merged;
+        try { localStorage.setItem(K_PREFIX + p.id, JSON.stringify(merged)); } catch(e){}
       }
     }).catch(function(){}).finally(function(){
       pending--;
@@ -1166,22 +1270,19 @@ function renderGate(){
   profiles.forEach(function(p){
     var div = document.createElement("div");
     div.className = "prof-item";
+    var lockTag = p.pinHash ? "🔒" : "🔓";
     div.innerHTML =
       '<div class="prof-av">' + String(p.name || "?").charAt(0).toUpperCase() + '</div>' +
       '<div class="prof-meta"><b>' + p.name + '</b></div>' +
-      '<span style="color:var(--mut);font-weight:700">→</span>';
+      '<span style="color:var(--mut);font-weight:700">' + lockTag + ' →</span>';
     div.onclick = function(){
       $("#pinErr").textContent = "";
       var latestP = profiles.filter(function(x){ return x.id === p.id; })[0] || p;
-      if(latestP.pin){
-        pendingProf = latestP;
-        $("#pinTitle").textContent = "Code PIN · " + latestP.name;
-        $("#pinIn").value = "";
-        $("#pinBox").style.display = "block";
-        $("#pinIn").focus();
-      } else {
-        enterProfile(latestP);
-      }
+      pendingProf = latestP;
+      $("#pinTitle").textContent = latestP.pinHash ? ("Code PIN · " + latestP.name) : ("Accès · " + latestP.name);
+      $("#pinIn").value = "";
+      $("#pinBox").style.display = "block";
+      $("#pinIn").focus();
     };
     box.appendChild(div);
   });
@@ -1190,12 +1291,16 @@ function renderGate(){
 $("#pinOk").onclick = function(){
   if(!pendingProf) return;
   var latestP = profiles.filter(function(x){ return x.id === pendingProf.id; })[0] || pendingProf;
-  if($("#pinIn").value.trim() === String(latestP.pin || "")){
-    $("#pinBox").style.display = "none";
-    enterProfile(latestP);
-  } else {
-    $("#pinErr").textContent = "Code PIN incorrect.";
-  }
+  var val = $("#pinIn").value.trim();
+  verifyPinMatch(val, latestP).then(function(ok){
+    if(ok){
+      $("#pinBox").style.display = "none";
+      $("#pinErr").textContent = "";
+      enterProfile(latestP);
+    } else {
+      $("#pinErr").textContent = "Code PIN incorrect.";
+    }
+  });
 };
 $("#pinIn").onkeydown = function(e){ if(e.key === "Enter") $("#pinOk").click(); };
 
@@ -1203,13 +1308,23 @@ $("#newProfBtn").onclick = function(){
   var nm = $("#newProfName").value.trim();
   var pin = $("#newProfPin").value.trim();
   if(!nm){ $("#gateMsg").textContent = "Entrez un prénom ou pseudo."; $("#gateMsg").style.color = "var(--bad)"; return; }
-  var p = createNewProfileObj(nm, pin);
-  profiles.push(p);
-  saveProfilesLocal();
-  syncProfilesDb();
-  bindLiveAllProfiles();
-  $("#newProfName").value = ""; $("#newProfPin").value = ""; $("#gateMsg").textContent = "";
-  enterProfile(p);
+  if(!pin || !/^\d{4,8}$/.test(pin)){
+    $("#gateMsg").textContent = "Choisissez un code PIN de 4 à 8 chiffres.";
+    $("#gateMsg").style.color = "var(--bad)";
+    return;
+  }
+  var tempId = nm.toLowerCase().replace(/[^a-z0-9]/g, "") + "_" + String(Date.now()).slice(-4);
+  var salt = tempId + "_" + Math.random().toString(36).slice(2, 7);
+  hashPinAsync(pin, salt).then(function(h){
+    var p = createNewProfileWithHash(nm, h, salt);
+    p.id = tempId;
+    profiles.push(p);
+    saveProfilesLocal();
+    syncProfilesDb();
+    bindLiveAllProfiles();
+    $("#newProfName").value = ""; $("#newProfPin").value = ""; $("#gateMsg").textContent = "";
+    enterProfile(p);
+  });
 };
 
 function lockToGate(){
@@ -1286,18 +1401,28 @@ $("#admCreateProf").onclick = function(){
     $("#admMsg").style.color = "var(--bad)";
     return;
   }
-  var p = createNewProfileObj(nm, pin);
-  profiles.push(p);
-  saveProfilesLocal();
-  syncProfilesDb();
-  bindLiveAllProfiles();
-  refreshAdminBar();
-  renderAdminPanel();
-  if(document.body.dataset.page === "commun") drawCommunPage();
-  $("#admNewName").value = "";
-  $("#admNewPin").value = "";
-  $("#admMsg").textContent = "Profil « " + p.name + " » créé.";
-  $("#admMsg").style.color = "var(--ok)";
+  if(!pin || !/^\d{4,8}$/.test(pin)){
+    $("#admMsg").textContent = "Code PIN requis (4 à 8 chiffres).";
+    $("#admMsg").style.color = "var(--bad)";
+    return;
+  }
+  var tempId = nm.toLowerCase().replace(/[^a-z0-9]/g, "") + "_" + String(Date.now()).slice(-4);
+  var salt = tempId + "_" + Math.random().toString(36).slice(2, 7);
+  hashPinAsync(pin, salt).then(function(h){
+    var p = createNewProfileWithHash(nm, h, salt);
+    p.id = tempId;
+    profiles.push(p);
+    saveProfilesLocal();
+    syncProfilesDb();
+    bindLiveAllProfiles();
+    refreshAdminBar();
+    renderAdminPanel();
+    if(document.body.dataset.page === "commun") drawCommunPage();
+    $("#admNewName").value = "";
+    $("#admNewPin").value = "";
+    $("#admMsg").textContent = "Profil « " + p.name + " » créé avec PIN protégé.";
+    $("#admMsg").style.color = "var(--ok)";
+  });
 };
 
 function getProfileLiveSnapshot(p, now){
@@ -1356,12 +1481,20 @@ function renderAdminPanel(){
     var div = document.createElement("div");
     div.className = "adm-card" + (isCurrentView ? " active-view" : "");
 
-    var pinDisplay = canSeePinFor(p) ? (p.pin || "Aucun") : "Masqué";
+    var pinDisplay;
+    if(gregItem && !actorIsGreg){
+      pinDisplay = "🔒 Confidentiel";
+    } else if(actorIsGreg){
+      pinDisplay = p.pinHash ? ("🔒 Haché (" + String(p.pinHash).slice(0, 12) + "…)") : "Non défini";
+    } else {
+      pinDisplay = p.pinHash ? "🔒 Protégé" : "Non défini";
+    }
+
     var roleLbl = gregItem ? "👑 Propriétaire" : (p.admin ? "👑 Admin" : "Membre");
 
     var rows =
       '<div class="dr"><span>Rôle</span><span>' + roleLbl + '</span></div>' +
-      '<div class="dr"><span>PIN</span><span>' + pinDisplay + '</span></div>' +
+      '<div class="dr"><span>Sécurité PIN</span><span>' + pinDisplay + '</span></div>' +
       '<div class="dr"><span>Calendrier commun</span><span>' + (sharesCalendar(p) ? "Oui" : "Non") + '</span></div>' +
       '<div class="dr"><span>Semaine</span><span>' + dur(sn.wMs) + '</span></div>' +
       '<div class="dr"><span>Mois en cours</span><span>' + dur(sn.mMs) + '</span></div>';
@@ -1372,13 +1505,10 @@ function renderAdminPanel(){
     }
     if(actorIsGreg && !gregItem){
       acts += '<button type="button" class="sec-btn" data-adm="toggleAdmin" data-id="' + p.id + '">' + (p.admin ? "Retirer admin" : "👑 Mettre admin") + '</button>';
-      acts += '<button type="button" class="sec-btn" data-adm="setPin" data-id="' + p.id + '">' + (p.pin ? "Modifier PIN" : "Définir PIN") + '</button>';
-      if(p.pin){
-        acts += '<button type="button" class="sec-btn" data-adm="resetPin" data-id="' + p.id + '">Réinitialiser PIN</button>';
-      }
+      acts += '<button type="button" class="sec-btn" data-adm="setPin" data-id="' + p.id + '">Définir / Réinitialiser PIN</button>';
       acts += '<button type="button" class="sec-btn danger-btn" data-adm="delProf" data-id="' + p.id + '">Supprimer</button>';
-    } else if(!gregItem && authProf && authProf.id === p.id){
-      acts += '<button type="button" class="sec-btn" data-adm="setPin" data-id="' + p.id + '">' + (p.pin ? "Modifier mon PIN" : "Définir mon PIN") + '</button>';
+    } else if(actorIsGreg && gregItem){
+      acts += '<button type="button" class="sec-btn" data-adm="setPin" data-id="' + p.id + '">Changer mon PIN</button>';
     }
 
     div.innerHTML =
@@ -1425,6 +1555,7 @@ $("#adminProfList").onclick = function(e){
       else lp.e = endCandidate;
     }
     op.end = endCandidate;
+    op.updatedAt = Date.now();
     targetState.ts = Date.now();
     remoteStatesCache[id] = clone(targetState);
     try { localStorage.setItem(K_PREFIX + id, JSON.stringify(targetState)); } catch(err){}
@@ -1443,13 +1574,14 @@ $("#adminProfList").onclick = function(e){
     $("#admMsg").style.color = "var(--ok)";
     return;
   }
-  if(isGreg(target)){
-    $("#admMsg").textContent = "Action impossible sur ce profil.";
+
+  if(!actorIsGreg){
+    $("#admMsg").textContent = "Réservé à Grégory.";
     $("#admMsg").style.color = "var(--bad)";
     return;
   }
-  if(act === "toggleAdmin"){
-    if(!actorIsGreg) return;
+
+  if(act === "toggleAdmin" && !isGreg(target)){
     target.admin = !target.admin;
     saveProfilesLocal(); syncProfilesDb(); refreshAdminBar(); renderAdminPanel();
     $("#admMsg").textContent = target.admin ? (target.name + " est maintenant admin.") : ("Droits admin retirés à " + target.name + ".");
@@ -1457,22 +1589,24 @@ $("#adminProfList").onclick = function(e){
     return;
   }
   if(act === "setPin"){
-    if(!actorIsGreg && authProf.id !== target.id) return;
-    var np = prompt("Nouveau code PIN pour " + target.name + " (vide pour retirer) :", target.pin || "");
+    var np = prompt("Nouveau code PIN (4 à 8 chiffres) pour " + target.name + " :", "");
     if(np === null) return;
-    target.pin = String(np).trim();
-    if(authProf.id === target.id) authProf.pin = target.pin;
-    saveProfilesLocal(); syncProfilesDb(); renderAdminPanel(); syncInputsFromState();
-    $("#admMsg").textContent = target.pin ? ("Code PIN défini pour " + target.name + ".") : ("Code PIN retiré pour " + target.name + ".");
-    $("#admMsg").style.color = "var(--ok)";
-  } else if(act === "resetPin"){
-    if(!actorIsGreg) return;
-    target.pin = "";
-    saveProfilesLocal(); syncProfilesDb(); renderAdminPanel(); syncInputsFromState();
-    $("#admMsg").textContent = "Code PIN réinitialisé pour " + target.name + ".";
-    $("#admMsg").style.color = "var(--ok)";
-  } else if(act === "delProf"){
-    if(!actorIsGreg) return;
+    var cleanPin = String(np).trim();
+    if(!/^\d{4,8}$/.test(cleanPin)){
+      $("#admMsg").textContent = "Le code PIN doit contenir entre 4 et 8 chiffres.";
+      $("#admMsg").style.color = "var(--bad)";
+      return;
+    }
+    var salt = target.pinSalt || (target.id + "_" + Math.random().toString(36).slice(2, 7));
+    hashPinAsync(cleanPin, salt).then(function(h){
+      target.pinSalt = salt;
+      target.pinHash = h;
+      if(authProf && authProf.id === target.id) authProf = target;
+      saveProfilesLocal(); syncProfilesDb(); renderAdminPanel();
+      $("#admMsg").textContent = "Nouveau code PIN enregistré pour " + target.name + ".";
+      $("#admMsg").style.color = "var(--ok)";
+    });
+  } else if(act === "delProf" && !isGreg(target)){
     if(!confirm("Supprimer définitivement le profil « " + target.name + " » ?")) return;
     profiles = profiles.filter(function(p){ return p.id !== id; });
     try { localStorage.removeItem(K_PREFIX + id); } catch(err){}
@@ -1487,7 +1621,7 @@ $("#adminProfList").onclick = function(e){
 
 $("#admExportAll").onclick = function(){
   if(!authProf || !hasAdminRight(authProf)) return;
-  var dump = {app: "pointage-global", v: 1, exportedAt: Date.now(), profiles: serializeProfilesForCloud(profiles), data: {}};
+  var dump = {app: "pointage-global", v: 2, exportedAt: Date.now(), profiles: serializeProfilesForCloud(profiles), data: {}};
   profiles.forEach(function(p){
     try {
       var raw = localStorage.getItem(K_PREFIX + p.id);
@@ -1515,21 +1649,14 @@ $("#admImportFile").onchange = function(){
         if(!ip || !ip.id) return;
         var exists = mergedProfs.some(function(mp){ return mp.id === ip.id; });
         if(!exists){
-          mergedProfs.push({
-            id: ip.id,
-            name: ip.name || ip.id,
-            pin: (ip.pin && ip.pin !== "__LOCKED__") ? ip.pin : "",
-            owner: isGreg(ip),
-            admin: !!(isGreg(ip) || ip.admin),
-            shareCal: ip.shareCal !== false
-          });
+          mergedProfs.push(ip);
         } else {
           mergedProfs = mergedProfs.map(function(mp){
             if(mp.id !== ip.id) return mp;
-            var keepPin = (ip.pin && ip.pin !== "__LOCKED__") ? ip.pin : mp.pin;
             return Object.assign({}, mp, {
               name: ip.name || mp.name,
-              pin: keepPin,
+              pinHash: ip.pinHash || mp.pinHash,
+              pinSalt: ip.pinSalt || mp.pinSalt,
               admin: isGreg(mp) ? true : (ip.admin != null ? !!ip.admin : !!mp.admin),
               shareCal: ip.shareCal !== false
             });
@@ -1541,13 +1668,14 @@ $("#admImportFile").onchange = function(){
       Object.keys(parsed.data).forEach(function(pid){
         var pObj = profiles.filter(function(x){ return x.id === pid; })[0];
         var norm = normalizeState(parsed.data[pid], !!(pObj && isGreg(pObj)));
-        norm.ts = Date.now();
-        remoteStatesCache[pid] = clone(norm);
-        try { localStorage.setItem(K_PREFIX + pid, JSON.stringify(norm)); } catch(err){}
-        if(viewProf && viewProf.id === pid) S = norm;
+        var merged = mergeStates(remoteStatesCache[pid], norm, !!(pObj && isGreg(pObj)));
+        merged.ts = Date.now();
+        remoteStatesCache[pid] = clone(merged);
+        try { localStorage.setItem(K_PREFIX + pid, JSON.stringify(merged)); } catch(err){}
+        if(viewProf && viewProf.id === pid) S = merged;
         if(db){
           var docRef = (pObj && isGreg(pObj)) ? db.collection("pointage_cdf").doc("state") : db.collection("pointage_cdf").doc("profile_" + pid);
-          docRef.set(clone(norm), {merge: false}).catch(function(){});
+          docRef.set(clone(merged), {merge: false}).catch(function(){});
         }
         count++;
       });
@@ -2034,7 +2162,7 @@ function drawCal(){
     un+='</div>';
   });
   $("#calNext").innerHTML=un||'<p class="hint" style="min-height:0">Aucun.</p>';
-  $("#calList").onclick=$("#calNext").onclick=function(ev){ var b=ev.target.closest("button[data-d]"); if(!b)return; var d=b.dataset.d; S.days=S.days.filter(function(x){return x.date!==d}); S.days.push({id:Date.now(),date:d,type:b.dataset.t}); save(true); drawCal(); drawSp(); drawMonth(); render(); };
+  $("#calList").onclick=$("#calNext").onclick=function(ev){ var b=ev.target.closest("button[data-d]"); if(!b)return; var d=b.dataset.d; S.days=S.days.filter(function(x){return x.date!==d}); S.days.push({id:Date.now(),date:d,type:b.dataset.t,updatedAt:Date.now()}); save(true); drawCal(); drawSp(); drawMonth(); render(); };
 }
 
 function renderSessionPausesHtml(x){
@@ -2091,6 +2219,7 @@ $("#dpB").onclick=function(ev){
     snap();
     sObj.start=stVal;
     sObj.end=enVal||null;
+    sObj.updatedAt=Date.now();
     save(true); render(); drawCal(); openDay(k); return;
   }
   if(a==="addpz"){
@@ -2108,6 +2237,7 @@ $("#dpB").onclick=function(ev){
     if(pStart>=maxEnd) pStart=sObj2.start+Math.max(60000,Math.floor((maxEnd-sObj2.start)/3));
     var pEnd=Math.min(maxEnd,pStart+Math.round(mins*60000));
     sObj2.pauses.push({s:pStart,e:pEnd,t:pType});
+    sObj2.updatedAt=Date.now();
     save(true); render(); drawCal(); openDay(k); return;
   }
   if(a==="delpz"){
@@ -2116,6 +2246,7 @@ $("#dpB").onclick=function(ev){
     if(!sObj3||!Array.isArray(sObj3.pauses))return;
     snap();
     sObj3.pauses.splice(pIdx,1);
+    sObj3.updatedAt=Date.now();
     save(true); render(); drawCal(); openDay(k); return;
   }
   if(a==="dels"){ snap(); S.sessions=S.sessions.filter(function(y){return y.id!==id}); save(true); render(); drawCal(); openDay(k); return; }
@@ -2127,11 +2258,11 @@ $("#dpB").onclick=function(ev){
     for(var g=0;cur<=end&&g<150;g++,cur.setDate(cur.getDate()+1)){
       var kk=dkey(cur.getTime()); if(multi&&plan(cur.getTime())===0)continue;
       if(t==="p"){ if(S.days.some(function(d){return d.date===kk&&d.type==="p"}))continue; if(cnt>=capQ)break; cnt++; }
-      S.days=S.days.filter(function(d){return d.date!==kk}); S.days.push({id:Date.now()+g,date:kk,type:t}); n++;
+      S.days=S.days.filter(function(d){return d.date!==kk}); S.days.push({id:Date.now()+g,date:kk,type:t,updatedAt:Date.now()}); n++;
     }
     save(true); render(); drawSp(); drawMonth(); drawCal(); $("#dpMsg").textContent=n+" ajouté(s)"; return;
   }
-  if(a==="svcok"){ var A=$("#dsA").value,Bb=$("#dsB").value; if(!A||!Bb)return; var st=new Date(k+"T"+A).getTime(),en=new Date(k+"T"+Bb).getTime(); if(en<=st)en+=86400000; snap(); S.sessions.push({id:Date.now(),start:st,end:en,pauses:[]}); save(true); render(); drawCal(); openDay(k); }
+  if(a==="svcok"){ var A=$("#dsA").value,Bb=$("#dsB").value; if(!A||!Bb)return; var st=new Date(k+"T"+A).getTime(),en=new Date(k+"T"+Bb).getTime(); if(en<=st)en+=86400000; snap(); S.sessions.push({id:Date.now(),start:st,end:en,pauses:[],updatedAt:Date.now()}); save(true); render(); drawCal(); openDay(k); }
 };
 
 function render(){
@@ -2162,15 +2293,15 @@ function render(){
   tick();
 }
 
-$("#toggle").onclick=function(){var o0=openSess();if(o0&&onBreak(o0))return;snap();var o=openSess();if(o){var n=Date.now(),bk=onBreak(o);if(bk)bk.e=n;o.end=n}else S.sessions.push({id:Date.now(),start:Date.now(),end:null,pauses:[]});save(true);render()};
-$("#brk").onclick=function(){snap();var o=openSess();if(!o)return;var n=Date.now(),bk=onBreak(o);if(bk)bk.e=n;else{o.pauses=o.pauses||[];o.pauses.push({s:n,e:null})}save(true);render()};
-$("#brm").onclick=function(){snap();var o=openSess();if(!o||onBreak(o))return;o.pauses=o.pauses||[];o.pauses.push({s:Date.now(),e:null,t:"m"});save(true);render()};
+$("#toggle").onclick=function(){var o0=openSess();if(o0&&onBreak(o0))return;snap();var o=openSess();if(o){var n=Date.now(),bk=onBreak(o);if(bk)bk.e=n;o.end=n;o.updatedAt=n}else S.sessions.push({id:Date.now(),start:Date.now(),end:null,pauses:[],updatedAt:Date.now()});save(true);render()};
+$("#brk").onclick=function(){snap();var o=openSess();if(!o)return;var n=Date.now(),bk=onBreak(o);if(bk)bk.e=n;else{o.pauses=o.pauses||[];o.pauses.push({s:n,e:null})}o.updatedAt=n;save(true);render()};
+$("#brm").onclick=function(){snap();var o=openSess();if(!o||onBreak(o))return;var n=Date.now();o.pauses=o.pauses||[];o.pauses.push({s:n,e:null,t:"m"});o.updatedAt=n;save(true);render()};
 $("#undoBtn").onclick=function(){if(!lastSnap)return;S.sessions=JSON.parse(lastSnap.s);lastSnap=null;save(true);render()};
 $("#fgNo").onclick=function(){fgIgn=true;$("#fgt").style.display="none"};
-$("#fgOk").onclick=function(){var o=openSess();if(!o)return;var e=fromL($("#fgIn").value);if(!e||e<=o.start||e>Date.now())return;var ps=o.pauses||[];if(ps.length&&!ps[ps.length-1].e){var lp=ps[ps.length-1];if(lp.s>=e)ps.pop();else lp.e=e}o.end=e;save(true);render()};
+$("#fgOk").onclick=function(){var o=openSess();if(!o)return;var e=fromL($("#fgIn").value);if(!e||e<=o.start||e>Date.now())return;var ps=o.pauses||[];if(ps.length&&!ps[ps.length-1].e){var lp=ps[ps.length-1];if(lp.s>=e)ps.pop();else lp.e=e}o.end=e;o.updatedAt=Date.now();save(true);render()};
 
 $("#md").value=dkey(Date.now());
-$("#add").onclick=function(){var d=$("#md").value,s=$("#ms").value,e=$("#me").value;if(!d||!s||!e)return;var a=new Date(d+"T"+s).getTime(),z=new Date(d+"T"+e).getTime();if(z<=a)z+=24*H;snap();S.sessions.push({id:Date.now(),start:a,end:z,pauses:[]});save(true);render()};
+$("#add").onclick=function(){var d=$("#md").value,s=$("#ms").value,e=$("#me").value;if(!d||!s||!e)return;var a=new Date(d+"T"+s).getTime(),z=new Date(d+"T"+e).getTime();if(z<=a)z+=24*H;snap();S.sessions.push({id:Date.now(),start:a,end:z,pauses:[],updatedAt:Date.now()});save(true);render()};
 $("#wPrev").onclick=function(){wo--;tick();drawPlan()};
 $("#wNext").onclick=function(){if(wo<1){wo++;tick();drawPlan()}};
 $("#plRows").oninput=plTot;
@@ -2180,7 +2311,7 @@ $("#plRes").onclick=function(){var r=plVals()||[];S.plan=S.plan||{};r.forEach(fu
 $("#mPrev").onclick=$("#cPrev").onclick=$("#comPrev").onclick=function(){mv.setMonth(mv.getMonth()-1);drawMonth();drawSp();drawCal();if(document.body.dataset.page==="commun")refreshSharedStatesFromDb(drawCommunPage);else drawCommunPage()};
 $("#mNext").onclick=$("#cNext").onclick=$("#comNext").onclick=function(){mv.setMonth(mv.getMonth()+1);drawMonth();drawSp();drawCal();if(document.body.dataset.page==="commun")refreshSharedStatesFromDb(drawCommunPage);else drawCommunPage()};
 $("#spD").value=dkey(Date.now());
-$("#spAdd").onclick=function(){var d=$("#spD").value;if(!d)return;S.days=S.days.filter(function(x){return x.date!==d});S.days.push({id:Date.now(),date:d,type:$("#spT").value});save(true);drawSp();drawMonth();drawCal()};
+$("#spAdd").onclick=function(){var d=$("#spD").value;if(!d)return;S.days=S.days.filter(function(x){return x.date!==d});S.days.push({id:Date.now(),date:d,type:$("#spT").value,updatedAt:Date.now()});save(true);drawSp();drawMonth();drawCal()};
 $("#vaSave").onclick=function(){var v=parseFloat($("#vaIn").value);if(isNaN(v))return;S.va={bal:v,from:dkey(Date.now())};save(true);$("#vaIn").value="";$("#cfgVaBal").value=v;$("#cfgVaFrom").value=S.va.from;drawSp()};
 $("#nbBirth").onchange=function(){S.nb={birth:this.value};$("#cfgBirth").value=this.value;save(true);drawNb();drawCal()};
 $("#nbAdd").onclick=function(){
@@ -2190,7 +2321,7 @@ $("#nbAdd").onclick=function(){
     if(plan(t.getTime())===0)continue; var k=dkey(t.getTime());
     if(S.days.some(function(d){return d.date===k&&d.type==="p"}))continue;
     if(cnt>=capQ)break;
-    S.days=S.days.filter(function(d){return d.date!==k}); S.days.push({id:Date.now()+g,date:k,type:"p"}); cnt++; n++;
+    S.days=S.days.filter(function(d){return d.date!==k}); S.days.push({id:Date.now()+g,date:k,type:"p",updatedAt:Date.now()}); cnt++; n++;
   }
   save(true); $("#nbMsg").textContent=n+" jour(s) ajouté(s)"; drawSp(); drawMonth(); drawCal(); render();
 };
@@ -2214,9 +2345,7 @@ document.querySelectorAll("[data-em]").forEach(function(b){
 function syncInputsFromState(){
   if(viewProf){
     $("#profNameIn").value = viewProf.name || "";
-    var showPinBox = canSeePinFor(viewProf);
-    $("#profPinWrap").style.display = showPinBox ? "flex" : "none";
-    $("#profPinIn").value = showPinBox ? (viewProf.pin || "") : "";
+    $("#profPinIn").value = "";
     $("#shareCalIn").checked = sharesCalendar(viewProf);
   }
   $("#rate").value=S.cfg.rate; $("#maj").value=S.cfg.maj;
@@ -2239,21 +2368,27 @@ function syncInputsFromState(){
   $("#bkinfo").textContent=S.bk?"Dernier export : "+new Date(S.bk).toLocaleDateString("fr-FR"):"Prêt (local + Firebase)";
 }
 
+function finishSettingsSave(pinChanged){
+  applyVisuals(); save(true); render(); drawSp(); drawMonth(); drawCal(); drawCommunPage(); syncInputsFromState();
+  $("#cfgMsg").textContent = pinChanged ? "Réglages et nouveau PIN enregistrés." : "Réglages enregistrés.";
+  $("#cfgMsg").style.color = "var(--ok)";
+}
+
 $("#cfgSaveAll").onclick=function(){
+  var npin = $("#profPinIn").value.trim();
+  var pinChanged = false;
   if(viewProf){
     var nn = $("#profNameIn").value.trim();
     if(nn) viewProf.name = nn;
-    if(canSeePinFor(viewProf)){
-      var npin = $("#profPinIn").value.trim();
-      if(isGreg(viewProf) && !npin) npin = viewProf.pin || "2026";
-      viewProf.pin = npin;
-      if(authProf && authProf.id === viewProf.id) authProf.pin = npin;
-    }
     viewProf.shareCal = !!$("#shareCalIn").checked;
-    profiles = profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; });
-    if(authProf && authProf.id === viewProf.id) authProf = viewProf;
-    saveProfilesLocal(); syncProfilesDb(); refreshAdminBar();
-    $("#appTitle").textContent = "Pointage · " + viewProf.name;
+    if(npin){
+      if(!/^\d{4,8}$/.test(npin)){
+        $("#cfgMsg").textContent = "Le code PIN doit contenir entre 4 et 8 chiffres.";
+        $("#cfgMsg").style.color = "var(--bad)";
+        return;
+      }
+      pinChanged = true;
+    }
   }
   S.cfg.rate=parseFloat($("#rate").value); if(isNaN(S.cfg.rate))S.cfg.rate=15.96;
   S.cfg.maj=parseFloat($("#maj").value)||0;
@@ -2277,8 +2412,27 @@ $("#cfgSaveAll").onclick=function(){
   if($("#cfgBirth").value) S.nb={birth:$("#cfgBirth").value};
   var vaB=parseFloat($("#cfgVaBal").value);
   if(!isNaN(vaB)) S.va={bal:vaB,from:$("#cfgVaFrom").value||"2026-11-16"};
-  applyVisuals(); save(true); render(); drawSp(); drawMonth(); drawCal(); drawCommunPage(); syncInputsFromState();
-  $("#cfgMsg").textContent="Réglages enregistrés."; $("#cfgMsg").style.color="var(--ok)";
+
+  if(viewProf && pinChanged){
+    var salt = viewProf.pinSalt || (viewProf.id + "_" + Math.random().toString(36).slice(2, 7));
+    hashPinAsync(npin, salt).then(function(h){
+      viewProf.pinSalt = salt;
+      viewProf.pinHash = h;
+      profiles = profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; });
+      if(authProf && authProf.id === viewProf.id) authProf = viewProf;
+      saveProfilesLocal(); syncProfilesDb(); refreshAdminBar();
+      $("#appTitle").textContent = "Pointage · " + viewProf.name;
+      finishSettingsSave(true);
+    });
+  } else {
+    if(viewProf){
+      profiles = profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; });
+      if(authProf && authProf.id === viewProf.id) authProf = viewProf;
+      saveProfilesLocal(); syncProfilesDb(); refreshAdminBar();
+      $("#appTitle").textContent = "Pointage · " + viewProf.name;
+    }
+    finishSettingsSave(false);
+  }
 };
 
 function dlFile(name,data,mime,done){
@@ -2291,7 +2445,7 @@ function dlFile(name,data,mime,done){
   }catch(e){ $("#bkTxt").value=data; }
 }
 $("#bkSave").onclick=function(){
-  var t=JSON.stringify({app:"pointage",v:1,ts:S.ts||Date.now(),date:Date.now(),sessions:S.sessions,cfg:S.cfg,days:S.days,va:S.va,nb:S.nb,fp:S.fp,plan:S.plan},null,2);
+  var t=JSON.stringify({app:"pointage",v:2,ts:S.ts||Date.now(),date:Date.now(),sessions:S.sessions,cfg:S.cfg,days:S.days,va:S.va,nb:S.nb,fp:S.fp,plan:S.plan},null,2);
   var d=new Date();
   dlFile("pointage-"+(viewProf?viewProf.id:"export")+"-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".json",t,"application/json;charset=utf-8",function(){S.bk=Date.now();save(true);syncInputsFromState()});
 };
@@ -2307,16 +2461,21 @@ $("#bkCsv").onclick=function(){
 function restore(txt){
   try{
     var o=JSON.parse(txt); if(!o||!Array.isArray(o.sessions))throw 0;
-    var ids={},n=0; S.sessions.forEach(function(x){ids[x.id]=1});
-    o.sessions.forEach(function(x){if(x&&typeof x.start==="number"&&!ids[x.id]){S.sessions.push(x);ids[x.id]=1;n++}});
+    var incSess=o.sessions.filter(function(x){return x&&typeof x.start==="number"});
+    var beforeCount=S.sessions.length;
+    S.sessions=mergeArrayById(S.sessions,incSess,true);
+    var n=Math.max(0,S.sessions.length-beforeCount);
     if(o.cfg&&typeof o.cfg.rate==="number")S.cfg=Object.assign({},S.cfg,o.cfg);
-    if(Array.isArray(o.days)){var dk={};S.days.forEach(function(d){dk[d.id]=1});o.days.forEach(function(d){if(d&&d.date&&!dk[d.id]){S.days.push(d);dk[d.id]=1}})}
+    if(Array.isArray(o.days)){
+      var incDays=o.days.filter(function(d){return d&&d.date});
+      S.days=mergeArrayById(S.days,incDays,false);
+    }
     if(o.va&&typeof o.va.bal==="number")S.va=o.va;
     if(o.nb&&o.nb.birth)S.nb=o.nb;
     if(o.fp)S.fp=Object.assign({},S.fp||{},o.fp);
     if(o.plan)S.plan=Object.assign({},S.plan||{},o.plan);
     save(true); syncInputsFromState(); render(); drawSp(); drawMonth(); drawCal(); drawCommunPage();
-    $("#bkmsg").textContent="Restauré ("+n+" ajouté(s))."; $("#bkmsg").style.color="var(--ok)";
+    $("#bkmsg").textContent="Restauré ("+n+" nouveau(x) ajouté(s))."; $("#bkmsg").style.color="var(--ok)";
   }catch(e){ $("#bkmsg").textContent="JSON invalide."; $("#bkmsg").style.color="var(--bad)"; }
 }
 $("#bkRestore").onclick=function(){restore($("#bkTxt").value.trim())};
@@ -2342,38 +2501,44 @@ function go(p){
 }
 document.querySelectorAll("#nav button").forEach(function(b){b.onclick=function(){go(b.dataset.go);try{location.hash=b.dataset.go}catch(e){}}});
 
-function syncMsg(t,bad){var e=$("#syncInfo");if(!e)return;e.textContent=t;e.style.color=bad?"var(--bad)":"var(--ok)"}
+function syncMsg(t,bad,warn){
+  var e=$("#syncInfo");if(!e)return;
+  e.textContent=t;
+  e.style.color=bad?"var(--bad)":(warn?"var(--mut)":"var(--ok)");
+}
 function pushDb(immediate){
   if(!dbDoc||applyingRemote||!viewProf)return;
   clearTimeout(dbT);
   var runPush = function(){
+    syncMsg("☁️ Envoi en cours… ("+viewProf.name+")",false,true);
     var payload=clone(S);
     dbQ=dbQ.then(function(){return dbDoc.set(payload,{merge:false})}).then(function(){
-      syncMsg("☁️ Synchronisé ("+viewProf.name+")",false);
+      syncMsg("☁️ Synchronisé ("+viewProf.name+")",false,false);
     },function(e){
-      syncMsg("☁️ Local · Firebase : "+((e&&(e.code||e.message))||"erreur"),true);
+      syncMsg("☁️ Hors ligne / en attente ("+((e&&(e.code||e.message))||"réseau")+")",true,false);
     });
   };
   if(immediate) runPush();
   else dbT=setTimeout(runPush,250);
 }
-$("#cfgForcePush").onclick=function(){save(true);syncMsg("☁️ Envoi…",false)};
+$("#cfgForcePush").onclick=function(){save(true);syncMsg("☁️ Envoi en cours…",false,true)};
 $("#cfgForcePull").onclick=function(){
   if(!dbDoc||!viewProf)return;
+  syncMsg("☁️ Lecture Firebase…",false,true);
   dbDoc.get().then(function(snap){
     if(snap.exists){
-      applyingRemote=true; S=normalizeState(snap.data(),isGreg(viewProf));
-      remoteStatesCache[viewProf.id]=clone(S);
-      try{localStorage.setItem(K_PREFIX+viewProf.id,JSON.stringify(S))}catch(e){}
-      syncInputsFromState(); render(); drawSp(); drawMonth(); drawCal(); drawCommunPage();
-      applyingRemote=false; syncMsg("☁️ Relu depuis Firebase",false);
+      var remote=normalizeState(snap.data(),isGreg(viewProf));
+      var merged=mergeStates(S,remote,isGreg(viewProf));
+      applyRemoteStateToActive(merged,viewProf);
     }
+  },function(){
+    syncMsg("☁️ Hors ligne / en attente",true,false);
   });
 };
 
-function applyRemoteStateToActive(remote, p){
+function applyRemoteStateToActive(merged, p){
   applyingRemote = true;
-  S = remote;
+  S = merged;
   remoteStatesCache[p.id] = clone(S);
   try { localStorage.setItem(K_PREFIX + p.id, JSON.stringify(S)); } catch(e){}
   syncInputsFromState();
@@ -2383,7 +2548,7 @@ function applyRemoteStateToActive(remote, p){
   if(document.body.dataset.page === "commun") drawCommunPage();
   if(document.body.dataset.page === "admin") renderAdminPanel();
   applyingRemote = false;
-  syncMsg("☁️ Synchronisé (" + p.name + ")", false);
+  syncMsg("☁️ Synchronisé (" + p.name + ")", false, false);
 }
 
 function connectProfileDb(p){
@@ -2393,24 +2558,29 @@ function connectProfileDb(p){
 
   dbDoc.get().then(function(snap){
     if(snap && snap.exists){
-      var remote = normalizeState(snap.data(), isGreg(p)), rTs = remote.ts || 0, lTs = S.ts || 0;
-      if(rTs > lTs) applyRemoteStateToActive(remote, p);
-      else if(lTs > rTs) pushDb(true);
+      var remote = normalizeState(snap.data(), isGreg(p));
+      var merged = mergeStates(S, remote, isGreg(p));
+      if((remote.ts || 0) > (S.ts || 0) || merged.sessions.length !== S.sessions.length || merged.days.length !== S.days.length){
+        applyRemoteStateToActive(merged, p);
+      } else if((S.ts || 0) > (remote.ts || 0)){
+        pushDb(true);
+      }
     }
   }).catch(function(){});
 
   unsubDoc = dbDoc.onSnapshot(function(snap){
     if(!snap.exists){ pushDb(true); return; }
-    var remote = normalizeState(snap.data(), isGreg(p)), rTs = remote.ts || 0, lTs = S.ts || 0;
-    remoteStatesCache[p.id] = remote;
-    if(rTs > lTs){
-      applyRemoteStateToActive(remote, p);
-    } else if(lTs > rTs){
+    var remote = normalizeState(snap.data(), isGreg(p));
+    var merged = mergeStates(S, remote, isGreg(p));
+    remoteStatesCache[p.id] = clone(merged);
+    if((remote.ts || 0) > (S.ts || 0)){
+      applyRemoteStateToActive(merged, p);
+    } else if((S.ts || 0) > (remote.ts || 0)){
       pushDb(true);
     } else {
-      syncMsg("☁️ Synchronisé (" + p.name + ")", false);
+      syncMsg("☁️ Synchronisé (" + p.name + ")", false, false);
     }
-  }, function(err){ syncMsg("☁️ Mode local (" + ((err && err.code) || "hors ligne") + ")", true); });
+  }, function(err){ syncMsg("☁️ Hors ligne / en attente (" + ((err && err.code) || "réseau") + ")", true, false); });
 }
 
 function forceSyncNow(){
@@ -2425,8 +2595,11 @@ function forceSyncNow(){
   if(dbDoc && viewProf){
     dbDoc.get().then(function(snap){
       if(snap && snap.exists){
-        var remote = normalizeState(snap.data(), isGreg(viewProf)), rTs = remote.ts || 0, lTs = S.ts || 0;
-        if(rTs > lTs) applyRemoteStateToActive(remote, viewProf);
+        var remote = normalizeState(snap.data(), isGreg(viewProf));
+        var merged = mergeStates(S, remote, isGreg(viewProf));
+        if((remote.ts || 0) > (S.ts || 0)){
+          applyRemoteStateToActive(merged, viewProf);
+        }
       }
     }).catch(function(){});
   }
@@ -2444,12 +2617,9 @@ window.addEventListener("focus", forceSyncNow);
 
 function applyProfilesSnapshot(incoming){
   profiles = normalizeProfilesList(incoming.map(function(item){
-    if(isGreg(item)){
-      var cloudPin = (item.pin && item.pin !== "__LOCKED__") ? String(item.pin) : "2026";
-      return {id: "gregory", name: item.name || "Grégory", pin: cloudPin, owner: true, admin: true, shareCal: item.shareCal !== false};
-    }
-    var resolvedPin = (item.pin && item.pin !== "__LOCKED__") ? String(item.pin) : "";
-    return Object.assign({}, item, {pin: resolvedPin, admin: !!item.admin, shareCal: item.shareCal !== false});
+    var cleanItem = Object.assign({}, item);
+    if(cleanItem.pin === "__LOCKED__") delete cleanItem.pin;
+    return cleanItem;
   }));
   if(authProf){
     var freshAuth = profiles.filter(function(p){ return p.id === authProf.id; })[0];
@@ -2482,9 +2652,9 @@ function initFirebase(){
     profsDoc.onSnapshot(function(snap){
       if(snap.exists && Array.isArray(snap.data().list) && snap.data().list.length){
         var incoming = snap.data().list;
-        var hasLegacyMask = incoming.some(function(x){ return x && x.pin === "__LOCKED__"; });
+        var hasLegacyPlainOrMask = incoming.some(function(x){ return x && (x.pin === "__LOCKED__" || typeof x.pin === "string"); });
         applyProfilesSnapshot(incoming);
-        if(hasLegacyMask) syncProfilesDb();
+        if(hasLegacyPlainOrMask) syncProfilesDb();
       } else {
         syncProfilesDb();
       }
