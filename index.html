@@ -37,6 +37,10 @@
 :root[data-accent="rest"]{--vio:#d9483b}
 :root[data-density="compact"] .card{padding:13px 15px;margin-bottom:10px}
 
+:root[data-bigbtns="1"] .main-btn{padding:19px 18px;font-size:1.28rem;border-radius:16px}
+:root[data-bigbtns="1"] .sec-btn{padding:14px 14px;font-size:1rem;border-radius:13px}
+:root[data-bigbtns="1"] .pause-row .sec-btn{padding:15px 12px;font-size:1.02rem;font-weight:700}
+
 html{scroll-padding-top:calc(12px + env(safe-area-inset-top,0px))}
 body{
   margin:0;
@@ -152,6 +156,15 @@ body[data-st="meal"] .pause-box{
 .pause-box small{display:block;font-size:.72rem;color:var(--mut)}
 .pause-box b{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums}
 .pause-box .r-col{text-align:right}
+
+.pz-alert{
+  display:none;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 12px;margin:0 0 10px;border-radius:12px;
+  background:color-mix(in srgb,var(--meal) 15%,var(--surf));
+  border:1px solid color-mix(in srgb,var(--meal) 50%,var(--line));
+  font-size:.83rem;font-weight:600
+}
+.pz-alert.show{display:flex}
 
 .bar{height:10px;background:color-mix(in srgb,var(--line) 85%,transparent);border-radius:999px;overflow:hidden;margin:4px 0 12px}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--vio),var(--work));border-radius:999px;transition:width .5s}
@@ -431,6 +444,11 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
           <small id="repLbl">Reprise</small>
           <b id="repMain">—</b>
         </div>
+      </div>
+
+      <div class="pz-alert" id="pzAlert">
+        <span id="pzAlertTxt">Fin de pause atteinte</span>
+        <button type="button" class="sec-btn" id="pzAlertDismiss" style="padding:4px 9px;font-size:.76rem">OK</button>
       </div>
 
       <div class="bar"><i id="bar"></i></div>
@@ -767,6 +785,9 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
       </div>
 
       <h3>Options</h3>
+      <div class="sw-row"><div><b>Mode gros boutons</b><small>Boutons de pointage et de pause agrandis</small></div><input type="checkbox" id="bigButtons"></div>
+      <div class="sw-row"><div><b>Rappel de pause</b><small>Alerte quand la pause ou le repas atteint la durée réglée</small></div><input type="checkbox" id="pauseReminder"></div>
+      <div class="sw-row"><div><b>Vibration de fin de pause</b><small>Vibre à l’expiration du temps de pause / repas</small></div><input type="checkbox" id="pauseVibrate"></div>
       <div class="sw-row"><div><b>Estimation de paie</b><small>Afficher le brut / net estimé</small></div><input type="checkbox" id="showPay"></div>
       <div class="sw-row"><div><b>Heure de fin complète</b><small>Afficher l’heure cible du jour</small></div><input type="checkbox" id="showFullEnd"></div>
       <div class="sw-row"><div><b>Alerte départ oublié</b><small>Proposer la clôture si trop long</small></div><input type="checkbox" id="enableFgt"></div>
@@ -836,6 +857,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 var manifestLink = null;
+var lastManifestUrl = "";
 function applyAppIcon(txt, col){
   var raw = String(txt == null ? "⏱️" : txt).trim();
   if(!raw) raw = "⏱️";
@@ -888,6 +910,11 @@ function applyAppIcon(txt, col){
       document.head.appendChild(manifestLink);
     }
     manifestLink.href = u;
+    if(lastManifestUrl){
+      var oldUrl = lastManifestUrl;
+      setTimeout(function(){ try { URL.revokeObjectURL(oldUrl); } catch(e){} }, 1000);
+    }
+    lastManifestUrl = u;
   } catch(e){}
 }
 
@@ -897,6 +924,7 @@ var DEFAULT_CFG = {
   startPage: "pointer", nbTotal: 20, nbEmp: 3,
   theme: "auto", accent: "vio", density: "normal",
   iconText: "⏱️", iconColor: "#6d4cf0",
+  bigButtons: false, pauseReminder: true, pauseVibrate: true,
   showPay: true, showFullEnd: true, enableFgt: true, enableUndo: true, showBelHol: true
 };
 
@@ -954,6 +982,7 @@ var LAST_SESSION_KEY = "pointage-cdf-last-session-v2";
 var K_PREFIX = "pointage-cdf-user-";
 var H = 3600000;
 var mv = new Date(), wo = 0, colM = {}, fgIgn = false, fgShown = false, lastSnap = null, curDay = null, comSelDay = null;
+var notifiedPauseKey = "";
 var db = null, dbDoc = null, profsDoc = null, unsubDoc = null, unsubSharedListeners = {}, dbT = null, dbQ = Promise.resolve(), applyingRemote = false;
 var profiles = [];
 var remoteStatesCache = {};
@@ -964,7 +993,6 @@ mv.setDate(1); mv.setHours(0, 0, 0, 0);
 
 function isGreg(p){ return !!(p && (p.owner === true || p.id === "gregory")); }
 function hasAdminRight(p){ return !!(p && (isGreg(p) || p.admin === true)); }
-function canInspectPins(p){ return !!(p && isGreg(p)); }
 function sharesCalendar(p){ return !p || p.shareCal !== false; }
 
 function fastFallbackHash(str){
@@ -1172,9 +1200,23 @@ function saveProfilesLocal(){
   try { localStorage.setItem(PROFS_KEY, JSON.stringify(profiles)); } catch(e){}
 }
 function syncProfilesDb(){
-  if(profsDoc){
+  if(!profsDoc) return;
+  profsDoc.get().then(function(snap){
+    var currentList = profiles.slice();
+    if(snap && snap.exists && Array.isArray(snap.data().list)){
+      var remoteList = snap.data().list;
+      remoteList.forEach(function(rp){
+        if(!rp || !rp.id) return;
+        var idx = currentList.findIndex(function(lp){ return lp.id === rp.id; });
+        if(idx < 0) currentList.push(rp);
+      });
+      profiles = normalizeProfilesList(currentList);
+      try { localStorage.setItem(PROFS_KEY, JSON.stringify(profiles)); } catch(e){}
+    }
+    return profsDoc.set({list: serializeProfilesForCloud(profiles), ts: Date.now()}, {merge: false});
+  }).catch(function(){
     profsDoc.set({list: serializeProfilesForCloud(profiles), ts: Date.now()}, {merge: false}).catch(function(){});
-  }
+  });
 }
 function setSavedSession(id){
   try {
@@ -1485,9 +1527,9 @@ function renderAdminPanel(){
     if(gregItem && !actorIsGreg){
       pinDisplay = "🔒 Confidentiel";
     } else if(actorIsGreg){
-      pinDisplay = p.pinHash ? ("🔒 Haché (" + String(p.pinHash).slice(0, 12) + "…)") : "Non défini";
+      pinDisplay = p.pinHash ? "🔒 Défini" : "Non défini";
     } else {
-      pinDisplay = p.pinHash ? "🔒 Protégé" : "Non défini";
+      pinDisplay = p.pinHash ? "🔒 Défini" : "Non défini";
     }
 
     var roleLbl = gregItem ? "👑 Propriétaire" : (p.admin ? "👑 Admin" : "Membre");
@@ -1717,6 +1759,7 @@ function applyVisuals(){
   else document.documentElement.removeAttribute("data-theme");
   document.documentElement.setAttribute("data-accent", S.cfg.accent || "vio");
   document.documentElement.setAttribute("data-density", S.cfg.density || "normal");
+  document.documentElement.setAttribute("data-bigbtns", S.cfg.bigButtons ? "1" : "0");
   var mm = Math.round(S.cfg.mealMin != null ? S.cfg.mealMin : 30);
   var hs = S.cfg.hStd != null ? S.cfg.hStd : 8;
   var hsh = S.cfg.hShort != null ? S.cfg.hShort : 7;
@@ -1778,6 +1821,24 @@ function toL(t){ if(!t) return ""; var d = new Date(t); return d.getFullYear() +
 function fromL(v){ return v ? new Date(v).getTime() : null; }
 function snap(){ lastSnap = {t: Date.now(), s: JSON.stringify(S.sessions)}; }
 
+function triggerPauseEndFeedback(label){
+  if(S.cfg.pauseVibrate !== false && navigator.vibrate){
+    try { navigator.vibrate([220, 120, 220, 120, 320]); } catch(e){}
+  }
+  if(S.cfg.pauseReminder !== false){
+    var alertBox = $("#pzAlert");
+    var alertTxt = $("#pzAlertTxt");
+    if(alertBox && alertTxt){
+      alertTxt.textContent = label;
+      alertBox.classList.add("show");
+    }
+  }
+}
+
+$("#pzAlertDismiss").onclick = function(){
+  $("#pzAlert").classList.remove("show");
+};
+
 function wact(){ var now = Date.now(), ws = wstart(now), w0 = new Date(ws), d = new Date(now).getDay(), tk = dkey(new Date(w0.getFullYear(), w0.getMonth(), w0.getDate() + 4).getTime()), cl = S.sessions.some(function(x){ return x.end && dkey(x.start) === tk; }); return (!openSess() && (d === 5 || d === 6 || cl)) ? new Date(w0.getFullYear(), w0.getMonth(), w0.getDate() + 7).getTime() : ws; }
 function wsel(){ var d = new Date(wact()); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * wo).getTime(); }
 function wplan(ws){ var d0 = new Date(ws), t = 0; for(var i = 0; i < 7; i++) t += plan(new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i, 12).getTime()); return t; }
@@ -1815,15 +1876,24 @@ function tick(){
     var mt = pk(o, now, "m"), ov = Math.max(0, mt - cap), mm = !!bk && bk.t === "m";
     document.body.dataset.st = bk ? (mm ? "meal" : "break") : "work";
 
-    var totalPauses = pk(o, now, "c") + mt;
-    var lastClosed = null;
-    (o.pauses || []).forEach(function(p){ if(p.e) lastClosed = p; });
     if(bk){
+      var curDur = now - bk.s;
+      var targetMs = mm ? Math.max(60000, cap) : 15 * 60000;
+      var remMs = targetMs - curDur;
+      var pKey = o.id + "_" + bk.s;
+      if(remMs <= 0 && notifiedPauseKey !== pKey){
+        notifiedPauseKey = pKey;
+        triggerPauseEndFeedback(mm ? "Temps de repas écoulé — vous pouvez reprendre." : "Fin de pause atteinte — vous pouvez reprendre.");
+      }
       $("#pzLbl").textContent = mm ? "Repas en cours (quota " + capMin + "m)" : "Pause en cours";
-      $("#pzMain").textContent = mm ? (ov > 0 ? hms(mt) + " (+" + hms(ov) + ")" : hms(mt)) : hms(now - bk.s);
-      $("#repLbl").textContent = "Cumul service";
-      $("#repMain").textContent = hms(totalPauses);
+      $("#pzMain").textContent = mm ? (ov > 0 ? hms(mt) + " (+" + hms(ov) + ")" : hms(mt)) : hms(curDur);
+      $("#repLbl").textContent = remMs > 0 ? "Fin prévue" : "Dépassement";
+      $("#repMain").textContent = remMs > 0 ? hm(now + remMs) : ("+" + hms(-remMs));
     } else {
+      notifiedPauseKey = "";
+      var totalPauses = pk(o, now, "c") + mt;
+      var lastClosed = null;
+      (o.pauses || []).forEach(function(p){ if(p.e) lastClosed = p; });
       $("#pzLbl").textContent = "Pauses du service";
       $("#pzMain").textContent = totalPauses >= 1000 ? hms(totalPauses) + (ov > 0 ? " (dép. " + hms(ov) + ")" : "") : "0:00:00";
       $("#repLbl").textContent = "Dernière reprise";
@@ -1860,6 +1930,7 @@ function tick(){
       $("#fgt").style.display = "block";
     } else $("#fgt").style.display = "none";
   } else {
+    notifiedPauseKey = "";
     $("#timer").textContent = "0:00:00"; $("#state").textContent = "Hors service";
     $("#pzLbl").textContent = "Pause / Repas"; $("#pzMain").textContent = "0:00:00";
     $("#repLbl").textContent = "Reprise"; $("#repMain").textContent = "—";
@@ -2294,7 +2365,7 @@ function render(){
 }
 
 $("#toggle").onclick=function(){var o0=openSess();if(o0&&onBreak(o0))return;snap();var o=openSess();if(o){var n=Date.now(),bk=onBreak(o);if(bk)bk.e=n;o.end=n;o.updatedAt=n}else S.sessions.push({id:Date.now(),start:Date.now(),end:null,pauses:[],updatedAt:Date.now()});save(true);render()};
-$("#brk").onclick=function(){snap();var o=openSess();if(!o)return;var n=Date.now(),bk=onBreak(o);if(bk)bk.e=n;else{o.pauses=o.pauses||[];o.pauses.push({s:n,e:null})}o.updatedAt=n;save(true);render()};
+$("#brk").onclick=function(){snap();var o=openSess();if(!o)return;var n=Date.now(),bk=onBreak(o);if(bk){bk.e=n;notifiedPauseKey="";$("#pzAlert").classList.remove("show");}else{o.pauses=o.pauses||[];o.pauses.push({s:n,e:null})}o.updatedAt=n;save(true);render()};
 $("#brm").onclick=function(){snap();var o=openSess();if(!o||onBreak(o))return;var n=Date.now();o.pauses=o.pauses||[];o.pauses.push({s:n,e:null,t:"m"});o.updatedAt=n;save(true);render()};
 $("#undoBtn").onclick=function(){if(!lastSnap)return;S.sessions=JSON.parse(lastSnap.s);lastSnap=null;save(true);render()};
 $("#fgNo").onclick=function(){fgIgn=true;$("#fgt").style.display="none"};
@@ -2358,6 +2429,9 @@ function syncInputsFromState(){
   $("#iconText").value=S.cfg.iconText||"⏱️";
   $("#iconColor").value=S.cfg.iconColor||"#6d4cf0";
   $("#nbTotal").value=S.cfg.nbTotal??20; $("#nbEmp").value=S.cfg.nbEmp??3;
+  $("#bigButtons").checked=!!S.cfg.bigButtons;
+  $("#pauseReminder").checked=S.cfg.pauseReminder!==false;
+  $("#pauseVibrate").checked=S.cfg.pauseVibrate!==false;
   $("#showPay").checked=S.cfg.showPay!==false; $("#showFullEnd").checked=S.cfg.showFullEnd!==false;
   $("#enableFgt").checked=S.cfg.enableFgt!==false; $("#enableUndo").checked=S.cfg.enableUndo!==false;
   $("#showBelHol").checked=S.cfg.showBelHol!==false;
@@ -2406,6 +2480,9 @@ $("#cfgSaveAll").onclick=function(){
   S.cfg.iconColor=$("#iconColor").value||"#6d4cf0";
   S.cfg.nbTotal=parseInt($("#nbTotal").value,10)||20;
   S.cfg.nbEmp=parseInt($("#nbEmp").value,10)||3;
+  S.cfg.bigButtons=$("#bigButtons").checked;
+  S.cfg.pauseReminder=$("#pauseReminder").checked;
+  S.cfg.pauseVibrate=$("#pauseVibrate").checked;
   S.cfg.showPay=$("#showPay").checked; S.cfg.showFullEnd=$("#showFullEnd").checked;
   S.cfg.enableFgt=$("#enableFgt").checked; S.cfg.enableUndo=$("#enableUndo").checked;
   S.cfg.showBelHol=$("#showBelHol").checked;
