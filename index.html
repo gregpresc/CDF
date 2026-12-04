@@ -72,12 +72,41 @@ body:not(.locked) #gate{display:none}
   cursor:pointer
 }
 .prof-item:hover{border-color:var(--vio)}
+.prof-item.is-fav{
+  background:color-mix(in srgb,var(--vio) 13%,var(--surf));
+  border:1.5px solid color-mix(in srgb,var(--vio) 55%,var(--line));
+  box-shadow:0 6px 16px color-mix(in srgb,var(--vio) 16%,transparent)
+}
+.fav-star{
+  border:1px solid color-mix(in srgb,var(--line) 85%,transparent);
+  background:color-mix(in srgb,var(--surf) 80%,var(--bg));
+  color:var(--mut);
+  border-radius:10px;
+  width:34px;height:34px;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:1.05rem;line-height:1;flex-shrink:0
+}
+.fav-star.on{
+  color:#eab308;
+  border-color:color-mix(in srgb,#eab308 55%,var(--line));
+  background:color-mix(in srgb,#eab308 14%,var(--surf))
+}
+.others-hd{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin:12px 0 8px;padding-top:10px;
+  border-top:1px solid color-mix(in srgb,var(--line) 75%,transparent)
+}
+.others-hd span{
+  font-size:.8rem;font-weight:700;color:var(--mut);
+  text-transform:uppercase;letter-spacing:.04em
+}
 .prof-av{
   width:40px;height:40px;border-radius:12px;background:var(--vio);color:#fff;
   display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.05rem;flex-shrink:0
 }
 .prof-meta{flex:1;min-width:0}
 .prof-meta b{display:block;font-size:1rem}
+.prof-meta small{display:block;font-size:.73rem;color:var(--vio);font-weight:600}
 
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 h1{font-size:1.45rem;margin:0;letter-spacing:-.01em}
@@ -386,25 +415,39 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
 <div id="gate">
   <div class="card">
     <h1 style="margin-bottom:4px">⏱️ Pointage</h1>
-    <p class="hint" style="margin:0 0 12px;min-height:0">Sélectionnez votre identifiant et entrez votre code PIN pour accéder à votre espace.</p>
-    <div id="profList"></div>
+    <p class="hint" style="margin:0 0 12px;min-height:0">Sélectionnez votre identifiant (★ pour votre favori) et connectez-vous avec Face ID ou votre code PIN.</p>
+
+    <div id="favProfBox"></div>
+
+    <div id="othersSection">
+      <div class="others-hd">
+        <span id="othersLabel">Autres utilisateurs</span>
+        <button type="button" class="fold-btn" id="toggleOthersBtn">Réduire</button>
+      </div>
+      <div id="profList"></div>
+    </div>
 
     <div id="pinBox" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
-      <p style="margin:0 0 6px;font-weight:700" id="pinTitle">Code PIN</p>
+      <p style="margin:0 0 6px;font-weight:700" id="pinTitle">Connexion</p>
+      <div id="faceIdRow" style="display:none;margin-bottom:8px">
+        <button type="button" class="main-btn" id="faceIdLoginBtn" style="padding:12px 14px;font-size:1rem">🪪 Continuer avec Face ID</button>
+      </div>
       <div class="row" style="margin:0">
-        <input type="password" inputmode="numeric" maxlength="8" id="pinIn" placeholder="Entrez votre code PIN">
+        <input type="password" inputmode="numeric" maxlength="8" id="pinIn" placeholder="Code PIN">
         <button class="sec-btn" id="pinOk">Déverrouiller</button>
       </div>
       <p class="hint" id="pinErr" style="color:var(--bad);margin:6px 0 0;min-height:0"></p>
     </div>
 
-    <h3 style="margin-top:16px">Créer un identifiant</h3>
-    <div id="createIdForm">
-      <div class="row">
-        <label>Identifiant / Prénom<input type="text" id="newProfName" maxlength="24" placeholder="ex. Alex"></label>
-        <label>Code PIN (4 à 8 chiffres)<input type="password" inputmode="numeric" maxlength="8" id="newProfPin" placeholder="ex. 1234"></label>
+    <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)">
+      <h3 style="margin-top:0">Créer un identifiant</h3>
+      <div id="createIdForm">
+        <div class="row">
+          <label>Identifiant / Prénom<input type="text" id="newProfName" maxlength="24" placeholder="ex. Alex"></label>
+          <label>Code PIN (4 à 8 chiffres)<input type="password" inputmode="numeric" maxlength="8" id="newProfPin" placeholder="ex. 1234"></label>
+        </div>
+        <button class="main-btn" id="newProfBtn">Créer l’identifiant</button>
       </div>
-      <button class="main-btn" id="newProfBtn">Créer l’identifiant</button>
     </div>
 
     <div id="postCreateSetup" class="setup-box" style="display:none">
@@ -610,18 +653,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
     </div>
   </section>
 
-  <section class="card" data-pg="mois">
-    <div class="card-hd"><h2>🧾 Comparer fiche de paie</h2><button class="fold-btn" data-fold>Réduire</button></div>
-    <div class="card-body">
-      <p class="hint" id="fpMonth" style="margin:0 0 8px;min-height:0"></p>
-      <div class="row"><label>Heures normales<input id="fpH" placeholder="ex. 152:30"></label><label>Heures supp.<input id="fpS" placeholder="ex. 3:15"></label></div>
-      <div class="row"><label>Brut normal (€)<input id="fpB" placeholder="ex. 2430,50"></label><label>Supp. net (€)<input id="fpN" placeholder="ex. 62,40"></label></div>
-      <button class="sec-btn" id="fpSave">Comparer</button>
-      <div id="fpOut" style="margin-top:10px"></div>
-    </div>
-  </section>
-
-  <!-- CALENDRIER -->
+  <!-- CALENDRIER (ALLÉGÉ + FÉRIÉS LÉGAUX BELGES CONSERVÉS) -->
   <section class="card" data-pg="graph">
     <div class="card-hd"><h2>Calendrier</h2><button class="fold-btn" data-fold>Réduire</button></div>
     <div class="card-body">
@@ -639,24 +671,13 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
         <span><i style="background:#1596a8"></i>Récup</span>
         <span><i style="background:#e3a008"></i>VA</span>
         <span><i style="background:#dc2626"></i>Maladie</span>
-        <span><i style="background:#c2409a"></i>Veille férié BE</span>
-        <span><i style="background:#f97316"></i>Naissance emp.</span>
-        <span><i style="background:repeating-linear-gradient(45deg,#f97316,#f97316 3px,#fdba74 3px,#fdba74 6px)"></i>Naissance mut.</span>
+        <span><i style="background:#f97316"></i>Naissance</span>
       </div>
+      <div id="calList" style="margin-top:10px"></div>
     </div>
   </section>
 
-  <section class="card" data-pg="graph">
-    <div class="card-hd"><h2>Fériés belges</h2><button class="fold-btn" data-fold>Réduire</button></div>
-    <div class="card-body">
-      <h3>Prochains</h3>
-      <div id="calNext"></div>
-      <h3>Mois affiché</h3>
-      <div id="calList"></div>
-    </div>
-  </section>
-
-  <!-- COMMUN -->
+  <!-- COMMUN (ALLÉGÉ + FÉRIÉS LÉGAUX BELGES CONSERVÉS) -->
   <section class="card" data-pg="commun">
     <div class="card-hd"><h2>👥 Calendrier commun</h2><button class="fold-btn" data-fold>Réduire</button></div>
     <div class="card-body">
@@ -670,11 +691,6 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
       <div id="comLegend" class="kl"></div>
       <div id="comDayDetail" style="margin-top:10px"></div>
     </div>
-  </section>
-
-  <section class="card" data-pg="commun">
-    <div class="card-hd"><h2>Partage des profils (Oui / Non)</h2><button class="fold-btn" data-fold>Réduire</button></div>
-    <div class="card-body" id="sharedProfilesList"></div>
   </section>
 
   <!-- HISTORIQUE -->
@@ -704,12 +720,12 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
     <div class="card-body">
       <div id="gregTargetWrap" style="display:none;margin-bottom:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--vio) 10%,var(--surf));border:1px solid color-mix(in srgb,var(--vio) 35%,var(--line))">
         <label style="display:flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:700">
-          <span>👑 Grégory · Régler le profil :</span>
+          <span>👑 Admin · Régler le profil :</span>
           <select id="cfgTargetSel"></select>
         </label>
       </div>
 
-      <h3>Profil & sécurité PIN</h3>
+      <h3>Profil, Face ID & PIN</h3>
       <div class="row">
         <label>Nom du profil<input type="text" id="profNameIn" maxlength="24"></label>
         <label>Nouveau code PIN (4–8 chiffres)<input type="password" inputmode="numeric" maxlength="8" id="profPinIn" placeholder="Laisser vide = inchangé"></label>
@@ -717,6 +733,11 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
       <div class="sw-row">
         <div><b>Partager mon calendrier avec les autres</b><small>Visible dans l’onglet Commun (Oui / Non)</small></div>
         <input type="checkbox" id="shareCalIn">
+      </div>
+      <div class="row" style="align-items:center">
+        <button type="button" class="sec-btn" id="enableFaceIdBtn">🪪 Activer Face ID sur cet appareil</button>
+        <button type="button" class="sec-btn" id="disableFaceIdBtn" style="display:none">Désactiver Face ID</button>
+        <span class="hint" id="faceIdStatus" style="margin:0;min-height:0"></span>
       </div>
       <div class="row">
         <button type="button" class="sec-btn" id="lockNowBtn">🔒 Verrouiller / Changer de profil</button>
@@ -781,18 +802,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
       </div>
       <div id="workDaysEditor" style="margin:6px 0 8px"></div>
 
-      <h3>VA & naissance</h3>
-      <div class="row">
-        <label>Solde VA (jours)<input type="number" step="0.5" inputmode="decimal" id="cfgVaBal"></label>
-        <label>Date solde VA<input type="date" id="cfgVaFrom"></label>
-      </div>
-      <div class="row">
-        <label>Date naissance<input type="date" id="cfgBirth"></label>
-        <label>Total jours naissance<input type="number" step="1" min="1" max="60" id="nbTotal"></label>
-        <label>Jours employeur<input type="number" step="1" min="0" max="20" id="nbEmp"></label>
-      </div>
-
-      <h3>Apparence</h3>
+      <h3>Apparence & alertes</h3>
       <div class="row">
         <label>Thème
           <select id="themeSel">
@@ -810,23 +820,9 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
             <option value="rest">Corail</option>
           </select>
         </label>
-        <label>Espacement
-          <select id="densitySel">
-            <option value="normal">Normal</option>
-            <option value="compact">Compact</option>
-          </select>
-        </label>
       </div>
-
-      <h3>Options</h3>
       <div class="sw-row"><div><b>Mode gros boutons</b><small>Boutons de pointage et de pause agrandis</small></div><input type="checkbox" id="bigButtons"></div>
-      <div class="sw-row"><div><b>Rappel de pause</b><small>Alerte quand la pause ou le repas atteint la durée réglée</small></div><input type="checkbox" id="pauseReminder"></div>
-      <div class="sw-row"><div><b>Vibration de fin de pause</b><small>Vibre à l’expiration du temps de pause / repas</small></div><input type="checkbox" id="pauseVibrate"></div>
-      <div class="sw-row"><div><b>Estimation de paie</b><small>Afficher le brut / net estimé</small></div><input type="checkbox" id="showPay"></div>
-      <div class="sw-row"><div><b>Heure de fin complète</b><small>Afficher l’heure cible du jour</small></div><input type="checkbox" id="showFullEnd"></div>
-      <div class="sw-row"><div><b>Alerte départ oublié</b><small>Proposer la clôture si trop long</small></div><input type="checkbox" id="enableFgt"></div>
-      <div class="sw-row"><div><b>Bouton Annuler</b><small>Annuler la dernière action (60 s)</small></div><input type="checkbox" id="enableUndo"></div>
-      <div class="sw-row"><div><b>Fériés belges</b><small>Afficher les fériés au calendrier</small></div><input type="checkbox" id="showBelHol"></div>
+      <div class="sw-row"><div><b>Rappel & vibration pause</b><small>Alerte à la fin du temps de pause ou repas</small></div><input type="checkbox" id="pauseReminder"></div>
 
       <div class="row" style="margin-top:12px">
         <button class="main-btn" id="cfgSaveAll">Enregistrer les réglages</button>
@@ -1020,6 +1016,8 @@ var FIREBASE_CONFIG = {
 var PROFS_KEY = "pointage-cdf-profiles-v2";
 var DELETED_PROFS_KEY = "pointage-cdf-deleted-profiles-v1";
 var LAST_SESSION_KEY = "pointage-cdf-last-session-v2";
+var FAV_PROF_KEY = "pointage-cdf-fav-profile-v1";
+var PASSKEYS_KEY = "pointage-cdf-passkeys-v1";
 var K_PREFIX = "pointage-cdf-user-";
 var H = 3600000;
 var mv = new Date(), wo = 0, colM = {}, fgIgn = false, fgShown = false, lastSnap = null, curDay = null, comSelDay = null;
@@ -1033,16 +1031,114 @@ var viewProf = null;
 var pendingProf = null;
 var newlyCreatedProf = null;
 var newlyCreatedState = null;
+var othersCollapsed = null;
 mv.setDate(1); mv.setHours(0, 0, 0, 0);
 
+function loadPasskeysMap(){
+  try { return JSON.parse(localStorage.getItem(PASSKEYS_KEY) || "{}") || {}; } catch(e){ return {}; }
+}
+function savePasskeysMap(m){
+  try { localStorage.setItem(PASSKEYS_KEY, JSON.stringify(m || {})); } catch(e){}
+}
+function getProfilePasskeyId(pid){
+  var m = loadPasskeysMap();
+  return m[pid] || "";
+}
+function setProfilePasskeyId(pid, credIdB64u){
+  var m = loadPasskeysMap();
+  if(credIdB64u) m[pid] = credIdB64u;
+  else delete m[pid];
+  savePasskeysMap(m);
+}
+function bytesToB64u(buf){
+  var bytes = new Uint8Array(buf);
+  var bin = "";
+  for(var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64uToBytes(str){
+  var b64 = String(str || "").replace(/-/g, "+").replace(/_/g, "/");
+  while(b64.length % 4) b64 += "=";
+  var bin = atob(b64);
+  var out = new Uint8Array(bin.length);
+  for(var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function supportsPasskey(){
+  return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && navigator.credentials.get);
+}
+function registerPasskeyForProfile(prof){
+  if(!supportsPasskey()){
+    return Promise.reject(new Error("Face ID / Passkey non disponible sur cet appareil ou navigateur."));
+  }
+  var challenge = new Uint8Array(32);
+  crypto.getRandomValues(challenge);
+  var userId = new TextEncoder().encode(String(prof.id || "user"));
+  return navigator.credentials.create({
+    publicKey: {
+      rp: { name: "CDF Pointage" },
+      user: {
+        id: userId,
+        name: (prof.name || "utilisateur") + "@cdf-pointage.local",
+        displayName: prof.name || "Utilisateur"
+      },
+      challenge: challenge,
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+      authenticatorSelection: {
+        authenticatorAttachment: "platform",
+        userVerification: "required",
+        residentKey: "preferred"
+      },
+      timeout: 60000
+    }
+  }).then(function(cred){
+    if(!cred || !cred.rawId) throw new Error("Création annulée.");
+    var idB64u = bytesToB64u(cred.rawId);
+    setProfilePasskeyId(prof.id, idB64u);
+    return idB64u;
+  });
+}
+function authenticatePasskeyForProfile(prof){
+  if(!supportsPasskey()){
+    return Promise.reject(new Error("Face ID non disponible ici."));
+  }
+  var credId = getProfilePasskeyId(prof.id);
+  var challenge = new Uint8Array(32);
+  crypto.getRandomValues(challenge);
+  var opts = {
+    challenge: challenge,
+    userVerification: "required",
+    timeout: 60000
+  };
+  if(credId){
+    opts.allowCredentials = [{ type: "public-key", id: b64uToBytes(credId) }];
+  }
+  return navigator.credentials.get({ publicKey: opts }).then(function(assertion){
+    if(!assertion || !assertion.rawId) throw new Error("Vérification annulée.");
+    var gotId = bytesToB64u(assertion.rawId);
+    if(credId && gotId !== credId) throw new Error("Clé Face ID différente pour ce profil.");
+    return true;
+  });
+}
+
+function getFavProfId(){
+  try { return localStorage.getItem(FAV_PROF_KEY) || ""; } catch(e){ return ""; }
+}
+function setFavProfId(id){
+  try {
+    if(id) localStorage.setItem(FAV_PROF_KEY, id);
+    else localStorage.removeItem(FAV_PROF_KEY);
+  } catch(e){}
+}
+
 function isGreg(p){ return !!(p && (p.owner === true || p.id === "gregory")); }
-function hasAdminRight(p){ return !!isGreg(p); }
+function hasAdminRight(p){ return !!(p && (isGreg(p) || p.admin === true)); }
 function sharesCalendar(p){ return !p || p.shareCal !== false; }
 function canAccessProfile(actor, target){
   if(!actor || !target) return false;
-  if(isGreg(target)) return !!isGreg(actor);
   if(actor.id === target.id) return true;
-  return !!isGreg(actor);
+  if(isGreg(target)) return !!isGreg(actor);
+  return !!hasAdminRight(actor);
 }
 
 function loadDeletedIds(){
@@ -1125,7 +1221,7 @@ function normalizeProfilesList(arr){
       delete item.pin;
     } else {
       item.owner = false;
-      item.admin = false;
+      item.admin = !!item.admin;
       if(!item.pinHash && item.pin && item.pin !== "__LOCKED__"){
         item.pinHash = "fb:" + hashPinSync(String(item.pin), item.pinSalt);
       }
@@ -1156,7 +1252,7 @@ function serializeProfilesForCloud(arr){
       pinSalt: p.pinSalt,
       pinHash: p.pinHash || "",
       owner: isGreg(p),
-      admin: isGreg(p),
+      admin: hasAdminRight(p),
       shareCal: p.shareCal !== false
     };
   });
@@ -1453,29 +1549,111 @@ function refreshSharedStatesFromDb(cb){
   });
 }
 
-function renderGate(){
-  var box = $("#profList");
-  box.innerHTML = "";
-  profiles.forEach(function(p){
-    var div = document.createElement("div");
-    div.className = "prof-item";
-    var lockTag = p.pinHash ? "🔒" : "🔓";
-    div.innerHTML =
-      '<div class="prof-av">' + String(p.name || "?").charAt(0).toUpperCase() + '</div>' +
-      '<div class="prof-meta"><b>' + p.name + '</b></div>' +
-      '<span style="color:var(--mut);font-weight:700">' + lockTag + ' →</span>';
-    div.onclick = function(){
-      $("#pinErr").textContent = "";
-      var latestP = profiles.filter(function(x){ return x.id === p.id; })[0] || p;
-      pendingProf = latestP;
-      $("#pinTitle").textContent = latestP.pinHash ? ("Code PIN · " + latestP.name) : ("Accès · " + latestP.name);
-      $("#pinIn").value = "";
-      $("#pinBox").style.display = "block";
-      $("#pinIn").focus();
+function buildGateProfRow(p, isFav){
+  var div = document.createElement("div");
+  div.className = "prof-item" + (isFav ? " is-fav" : "");
+  var hasBio = !!getProfilePasskeyId(p.id);
+  var lockTag = hasBio ? "🪪" : (p.pinHash ? "🔒" : "🔓");
+  var starBtn = '<button type="button" class="fav-star' + (isFav ? " on" : "") + '" data-favid="' + p.id + '" title="' + (isFav ? "Retirer des favoris" : "Épingler en favori") + '">' + (isFav ? "★" : "☆") + '</button>';
+  var subHtml = isFav ? '<small>★ Profil favori</small>' : '';
+  div.innerHTML =
+    '<div class="prof-av">' + String(p.name || "?").charAt(0).toUpperCase() + '</div>' +
+    '<div class="prof-meta"><b>' + p.name + '</b>' + subHtml + '</div>' +
+    starBtn +
+    '<span style="color:var(--mut);font-weight:700">' + lockTag + ' →</span>';
+
+  var sBtn = div.querySelector("[data-favid]");
+  if(sBtn){
+    sBtn.onclick = function(ev){
+      ev.stopPropagation();
+      var curFav = getFavProfId();
+      if(curFav === p.id){
+        setFavProfId("");
+        othersCollapsed = false;
+      } else {
+        setFavProfId(p.id);
+        othersCollapsed = true;
+      }
+      renderGate();
     };
-    box.appendChild(div);
+  }
+
+  div.onclick = function(){
+    $("#pinErr").textContent = "";
+    var latestP = profiles.filter(function(x){ return x.id === p.id; })[0] || p;
+    pendingProf = latestP;
+    $("#pinTitle").textContent = "Connexion · " + latestP.name;
+    $("#pinIn").value = "";
+    var hasCred = !!getProfilePasskeyId(latestP.id);
+    $("#faceIdRow").style.display = (hasCred && supportsPasskey()) ? "block" : "none";
+    $("#pinBox").style.display = "block";
+    if(hasCred && supportsPasskey()){
+      $("#faceIdLoginBtn").click();
+    } else {
+      $("#pinIn").focus();
+    }
+  };
+  return div;
+}
+
+$("#faceIdLoginBtn").onclick = function(){
+  if(!pendingProf) return;
+  var latestP = profiles.filter(function(x){ return x.id === pendingProf.id; })[0] || pendingProf;
+  $("#pinErr").textContent = "";
+  authenticatePasskeyForProfile(latestP).then(function(){
+    $("#pinBox").style.display = "none";
+    $("#pinErr").textContent = "";
+    enterProfile(latestP);
+  }).catch(function(err){
+    $("#pinErr").textContent = (err && err.message) ? err.message : "Face ID annulé — utilisez votre code PIN.";
+  });
+};
+
+function renderGate(){
+  var favBox = $("#favProfBox");
+  var othersSec = $("#othersSection");
+  var othersLbl = $("#othersLabel");
+  var toggleBtn = $("#toggleOthersBtn");
+  var box = $("#profList");
+  if(!favBox || !box) return;
+
+  favBox.innerHTML = "";
+  box.innerHTML = "";
+
+  var favId = getFavProfId();
+  var favProf = favId ? profiles.filter(function(p){ return p.id === favId; })[0] : null;
+  if(favId && !favProf){
+    setFavProfId("");
+    favId = "";
+  }
+
+  if(favProf){
+    favBox.appendChild(buildGateProfRow(favProf, true));
+    if(othersCollapsed === null) othersCollapsed = true;
+  } else {
+    othersCollapsed = false;
+  }
+
+  var others = profiles.filter(function(p){ return !favProf || p.id !== favProf.id; });
+  if(!others.length){
+    othersSec.style.display = "none";
+    return;
+  }
+
+  othersSec.style.display = "block";
+  othersLbl.textContent = (favProf ? "Autres utilisateurs (" : "Utilisateurs (") + others.length + ")";
+  toggleBtn.textContent = othersCollapsed ? "Afficher" : "Réduire";
+  box.style.display = othersCollapsed ? "none" : "block";
+
+  others.forEach(function(p){
+    box.appendChild(buildGateProfRow(p, false));
   });
 }
+
+$("#toggleOthersBtn").onclick = function(){
+  othersCollapsed = !othersCollapsed;
+  renderGate();
+};
 
 $("#pinOk").onclick = function(){
   if(!pendingProf) return;
@@ -1556,6 +1734,7 @@ function lockToGate(){
   pendingProf = null;
   newlyCreatedProf = null;
   newlyCreatedState = null;
+  othersCollapsed = getFavProfId() ? true : false;
   $("#postCreateSetup").style.display = "none";
   $("#createIdForm").style.display = "block";
   setSavedSession("");
@@ -1626,6 +1805,8 @@ function deleteProfileCompletely(target){
   var id = target.id;
   deletedProfileIds[id] = Date.now();
   saveDeletedIds();
+  setProfilePasskeyId(id, "");
+  if(getFavProfId() === id) setFavProfId("");
   profiles = profiles.filter(function(p){ return p.id !== id; });
   try { localStorage.removeItem(K_PREFIX + id); } catch(err){}
   delete remoteStatesCache[id];
@@ -1722,7 +1903,7 @@ function getProfileLiveSnapshot(p, now){
 
 function renderAdminPanel(){
   if(!authProf || !hasAdminRight(authProf)) return;
-  var actorIsGreg = !!isGreg(authProf);
+  var actorCanManageAdmins = !!hasAdminRight(authProf);
   var now = Date.now();
   var liveCount = 0, totalW = 0, snaps = {};
   profiles.forEach(function(p){
@@ -1741,13 +1922,14 @@ function renderAdminPanel(){
   box.innerHTML = "";
   profiles.forEach(function(p){
     var gregItem = isGreg(p);
+    var adminFlag = hasAdminRight(p);
     var sn = snaps[p.id];
     var isCurrentView = !!(viewProf && viewProf.id === p.id);
     var div = document.createElement("div");
     div.className = "adm-card" + (isCurrentView ? " active-view" : "");
 
     var pinDisplay = p.pinHash ? "🔒 Défini" : "Non défini";
-    var roleLbl = gregItem ? "👑 Propriétaire" : "Membre";
+    var roleLbl = gregItem ? "👑 Propriétaire" : (adminFlag ? "🛡️ Admin" : "Membre");
 
     var rows =
       '<div class="dr"><span>Rôle</span><span>' + roleLbl + '</span></div>' +
@@ -1760,10 +1942,17 @@ function renderAdminPanel(){
     if(sn.openS){
       acts += '<button type="button" class="sec-btn" data-adm="closeOpen" data-id="' + p.id + '">Clôturer pointage</button>';
     }
-    if(actorIsGreg && !gregItem){
+    if(actorCanManageAdmins && !gregItem){
+      if(adminFlag){
+        acts += '<button type="button" class="sec-btn" data-adm="demoteAdmin" data-id="' + p.id + '">Retirer Admin</button>';
+      } else {
+        acts += '<button type="button" class="sec-btn" data-adm="makeAdmin" data-id="' + p.id + '">Mettre Admin</button>';
+      }
+    }
+    if(actorCanManageAdmins && !gregItem){
       acts += '<button type="button" class="sec-btn" data-adm="setPin" data-id="' + p.id + '">Définir / Réinitialiser PIN</button>';
       acts += '<button type="button" class="sec-btn danger-btn" data-adm="delProf" data-id="' + p.id + '">Supprimer</button>';
-    } else if(actorIsGreg && gregItem){
+    } else if(actorCanManageAdmins && gregItem){
       acts += '<button type="button" class="sec-btn" data-adm="setPin" data-id="' + p.id + '">Changer mon PIN</button>';
     }
 
@@ -1786,7 +1975,6 @@ $("#adminProfList").onclick = function(e){
     $("#admMsg").style.color = "var(--bad)";
     return;
   }
-  var actorIsGreg = !!isGreg(authProf);
 
   if(act === "view"){
     loadViewedState(target, false, "pointer");
@@ -1836,9 +2024,27 @@ $("#adminProfList").onclick = function(e){
     return;
   }
 
-  if(!actorIsGreg){
-    $("#admMsg").textContent = "Réservé à Grégory.";
-    $("#admMsg").style.color = "var(--bad)";
+  if(act === "makeAdmin" && !isGreg(target)){
+    target.admin = true;
+    profiles = profiles.map(function(p){ return p.id === target.id ? target : p; });
+    if(authProf && authProf.id === target.id) authProf = target;
+    saveProfilesLocal(); syncProfilesDb(); refreshAdminBar(); renderAdminPanel();
+    $("#admMsg").textContent = target.name + " est maintenant Admin.";
+    $("#admMsg").style.color = "var(--ok)";
+    return;
+  }
+
+  if(act === "demoteAdmin" && !isGreg(target)){
+    target.admin = false;
+    profiles = profiles.map(function(p){ return p.id === target.id ? target : p; });
+    var wasAuthAdmin = !!(authProf && authProf.id === target.id);
+    if(wasAuthAdmin){
+      authProf = target;
+      if(document.body.dataset.page === "admin") go("pointer");
+    }
+    saveProfilesLocal(); syncProfilesDb(); refreshAdminBar(); renderAdminPanel();
+    $("#admMsg").textContent = "Droits Admin retirés pour " + target.name + ".";
+    $("#admMsg").style.color = "var(--ok)";
     return;
   }
 
@@ -1911,7 +2117,7 @@ $("#admImportFile").onchange = function(){
               name: ip.name || mp.name,
               pinHash: ip.pinHash || mp.pinHash,
               pinSalt: ip.pinSalt || mp.pinSalt,
-              admin: isGreg(mp) ? true : false,
+              admin: isGreg(mp) ? true : !!ip.admin,
               shareCal: ip.shareCal !== false
             });
           });
@@ -2276,7 +2482,7 @@ function drawSp(){
   var vk = S.va ? S.days.filter(function(d){ return d.type === "c" && d.date >= S.va.from; }).length : 0, vr = S.va ? S.va.bal - vk : null;
   $("#vaInfo").textContent = S.va ? "VA restants : " + vr + " j (base " + S.va.bal + " j au " + S.va.from + ")" : "";
   $("#spRec").innerHTML = '<div class="dr"><span>Solde récup</span><span>' + bal + ' j</span></div><div class="dr"><span>Solde VA</span><span>' + (vr === null ? "–" : vr + " j") + '</span></div>';
-  drawNb(); drawFp();
+  drawNb();
 }
 
 function drawNb(){
@@ -2295,18 +2501,6 @@ function drawNb(){
   });
 }
 
-function pnum(v){ v = String(v == null ? "" : v).trim(); if(!v) return null; var m = v.match(/^(\d+):(\d{1,2})$/); if(m) return +m[1] + (+m[2]) / 60; var x = parseFloat(v.replace(/\s/g, "").replace(",", ".")); return isNaN(x) ? null : x; }
-function fhm(h){ var m = Math.round(Math.abs(h) * 60); return Math.floor(m / 60) + " h " + pad(m % 60); }
-function fpOut(){
-  var k = mkey(), f = S.fp && S.fp[k], o = $("#fpOut"); if(!f){ o.innerHTML = ""; return; }
-  var c = payCalc(), fh = pnum(f.h), fs = pnum(f.s), fb = pnum(f.b), fn = pnum(f.n), out = "", eu = function(v){ return v.toFixed(2).replace(".", ",") + " €"; };
-  function row(t, a, b, fmt, tol){ if(b == null) return; var d = b - a, ok = Math.abs(d) <= tol; out += '<div class="hl"><b>' + t + '</b> : ' + fmt(a) + ' vs ' + fmt(b) + ' <span class="' + (ok ? "pos" : "neg") + '">' + (ok ? "✓" : (d > 0 ? "+" : "−") + fmt(Math.abs(d))) + '</span></div>'; }
-  row("Normales", c.nh, fh, fhm, 2 / 60); row("Supp.", c.ots, fs, fhm, 2 / 60);
-  row("Brut", c.nh * c.rt, fb, eu, .5); row("Supp. net", c.ots * c.rt * c.mj, fn, eu, .5);
-  o.innerHTML = out;
-}
-function drawFp(){ var k = mkey(), f = (S.fp && S.fp[k]) || {}; $("#fpMonth").textContent = mv.toLocaleDateString("fr-FR", {month: "long", year: "numeric"}); $("#fpH").value = f.h || ""; $("#fpS").value = f.s || ""; $("#fpB").value = f.b || ""; $("#fpN").value = f.n || ""; fpOut(); }
-
 function easter(y){ var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),dy=(h+l-7*m+114)%31+1; return new Date(y,mo-1,dy); }
 function beHol(y){ var e=easter(y),ad=function(n){return new Date(y,e.getMonth(),e.getDate()+n)}; return [[new Date(y,0,1),"Jour de l’An"],[ad(1),"Lundi de Pâques"],[new Date(y,4,1),"Fête du Travail"],[ad(39),"Ascension"],[ad(50),"Lundi de Pentecôte"],[new Date(y,6,21),"Fête nationale"],[new Date(y,7,15),"Assomption"],[new Date(y,10,1),"Toussaint"],[new Date(y,10,11),"Armistice"],[new Date(y,11,25),"Noël"]]; }
 function bel(y){ var o={d:{},e:{}}; if(S.cfg.showBelHol===false) return o; [y-1,y,y+1].forEach(function(Y){ beHol(Y).forEach(function(h){ var dt=h[0],ev=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()-1); o.d[dkey(dt.getTime())]=h[1]; o.e[dkey(ev.getTime())]={n:h[1],w:plan(new Date(ev.getFullYear(),ev.getMonth(),ev.getDate(),12).getTime())>0}; }); }); return o; }
@@ -2319,14 +2513,14 @@ function drawCommunPage(){
   var hintEl = $("#sharedCalHint");
   var legEl = $("#comLegend");
   var detailEl = $("#comDayDetail");
-  var profsBox = $("#sharedProfilesList");
-  if(!grid || !titleEl || !hintEl || !legEl || !detailEl || !profsBox) return;
+  if(!grid || !titleEl || !hintEl || !legEl || !detailEl) return;
 
   var y = mv.getFullYear(), m = mv.getMonth(), n = new Date(y, m + 1, 0).getDate();
   var off = (new Date(y, m, 1).getDay() + 6) % 7;
   var prefix = y + "-" + pad(m + 1);
   var td = dkey(Date.now());
   var now = Date.now();
+  var B = bel(y);
 
   if(!comSelDay || comSelDay.indexOf(prefix) !== 0){
     comSelDay = (td.indexOf(prefix) === 0) ? td : (prefix + "-01");
@@ -2339,13 +2533,13 @@ function drawCommunPage(){
   sharedProfs.forEach(function(p, idx){ colorMap[p.id] = DOT_COLS[idx % DOT_COLS.length]; });
 
   legEl.innerHTML = sharedProfs.map(function(p){
-    return '<span><i style="background:' + colorMap[p.id] + '"></i>' + p.name + ' (Oui)</span>';
-  }).join("");
+    return '<span><i style="background:' + colorMap[p.id] + '"></i>' + p.name + '</span>';
+  }).join("") + '<span><i style="background:#c2409a"></i>Férié BE</span>';
 
   if(!sharedProfs.length){
-    hintEl.textContent = "Aucun profil ne partage son calendrier (Oui / Non).";
+    hintEl.textContent = "Aucun profil ne partage son calendrier.";
   } else {
-    hintEl.textContent = "Calendrier commun · " + sharedProfs.map(function(p){ return p.name; }).join(", ");
+    hintEl.textContent = sharedProfs.map(function(p){ return p.name; }).join(", ");
   }
 
   var byDay = {};
@@ -2387,7 +2581,7 @@ function drawCommunPage(){
     var dots = uniquePids.length ? '<div class="sh-dots">' + uniquePids.map(function(pid){
       return '<span class="sh-dot" style="background:' + colorMap[pid] + '"></span>';
     }).join("") + '</div>' : '';
-    var cls = "cd" + (uniquePids.length ? " kw" : "") + (k === td ? " kt" : "") + (k === comSelDay ? " ksel" : "");
+    var cls = "cd" + (uniquePids.length ? " kw" : "") + (B.d[k] ? " kh" : "") + (k === td ? " kt" : "") + (k === comSelDay ? " ksel" : "");
     gh += '<div class="' + cls + '" data-comk="' + k + '"><span class="dn">' + d + '</span>' + dots + '</div>';
   }
   grid.innerHTML = gh;
@@ -2395,20 +2589,16 @@ function drawCommunPage(){
   var selList = byDay[comSelDay] || [];
   var dtSel = new Date(comSelDay + "T12:00:00");
   var hdTxt = dtSel.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
+  var holTag = B.d[comSelDay] ? '<span class="dpc">🇧🇪 ' + B.d[comSelDay] + '</span>' : '';
   if(!selList.length){
-    detailEl.innerHTML = '<div class="sh-day"><div class="sh-day-hd">' + hdTxt + '</div><span class="hint" style="margin:0;min-height:0">Aucune activité partagée ce jour.</span></div>';
+    detailEl.innerHTML = '<div class="sh-day"><div class="sh-day-hd">' + hdTxt + '</div>' + holTag + '<span class="hint" style="margin:0;min-height:0">Aucune activité partagée ce jour.</span></div>';
   } else {
-    detailEl.innerHTML = '<div class="sh-day"><div class="sh-day-hd">' + hdTxt + '</div><div>' +
+    detailEl.innerHTML = '<div class="sh-day"><div class="sh-day-hd">' + hdTxt + '</div>' + holTag + '<div>' +
       selList.map(function(it){
         return '<span class="sh-chip"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + it.color + '"></i>' + it.text + '</span>';
       }).join("") +
     '</div></div>';
   }
-
-  profsBox.innerHTML = profiles.map(function(p){
-    var sh = sharesCalendar(p);
-    return '<div class="dr"><span>' + p.name + '</span><span>' + (sh ? "Oui" : "Non") + '</span></div>';
-  }).join("");
 }
 
 $("#comCalGrid").onclick = function(e){
@@ -2428,7 +2618,7 @@ function drawCal(){
   S.days.forEach(function(d){ var e=eff(d); if(!hd[d.date]&&(e==="f"||e==="n"||e==="r"||e==="v")) hd[d.date]=plan(new Date(d.date+"T12:00:00").getTime())*H; });
   for(var i=0;i<off;i++) h+='<div></div>';
   for(var d=1;d<=n;d++){
-    var k=y+"-"+pad(m+1)+"-"+pad(d),t=sp[k],c=t?"k"+t:B.e[k]&&B.e[k].w?"kb":w[k]?"kw":plan(new Date(y,m,d,12).getTime())===0?"kx":"";
+    var k=y+"-"+pad(m+1)+"-"+pad(d),t=sp[k],c=t?"k"+t:w[k]?"kw":plan(new Date(y,m,d,12).getTime())===0?"kx":"";
     var hv=hd[k]?'<span class="dh">'+Math.round(hd[k]/H*10)/10+'h</span>':"";
     h+='<div class="cd '+c+(B.d[k]?" kh":"")+(S.nb&&S.nb.birth===k?" kbd":"")+(k===td?" kt":"")+(k===curDay?" ksel":"")+'" data-k="'+k+'"><span class="dn">'+d+'</span>'+hv+'</div>';
   }
@@ -2440,23 +2630,12 @@ function drawCal(){
   var pm=y+"-"+pad(m+1),fm=function(x){return x.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})},lh="";
   Object.keys(B.d).filter(function(k){return k.indexOf(pm)===0}).sort().forEach(function(k){
     var dt=new Date(k+"T12:00:00"),ev=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()-1),ek=dkey(ev.getTime()),e=B.e[ek];
-    lh+='<div class="hl"><b>'+fm(dt)+' · '+B.d[k]+'</b>';
+    lh+='<div class="hl"><b>🇧🇪 '+fm(dt)+' · '+B.d[k]+'</b>';
     if(e&&e.w&&!sp[ek]) lh+='<br><button class="sec-btn bh" data-d="'+ek+'" data-t="f">Travaillé (+1)</button><button class="sec-btn bh" data-d="'+ek+'" data-t="n">Non trav.</button>';
     lh+='</div>';
   });
-  $("#calList").innerHTML=lh||'<p class="hint" style="min-height:0">Aucun ce mois.</p>';
-
-  var n0=new Date(),t0=new Date(n0.getFullYear(),n0.getMonth(),n0.getDate()),up=[],un="";
-  if(S.cfg.showBelHol!==false){ [n0.getFullYear(),n0.getFullYear()+1].forEach(function(Y){ beHol(Y).forEach(function(h){ if(h[0]>=t0)up.push(h); }); }); }
-  up.sort(function(a,b){return a[0]-b[0]});
-  up.slice(0,4).forEach(function(h){
-    var dt=h[0],ev=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()-1),ek=dkey(ev.getTime()),wv=plan(new Date(ev.getFullYear(),ev.getMonth(),ev.getDate(),12).getTime())>0;
-    un+='<div class="hl"><b>'+fm(dt)+' · '+h[1]+'</b>';
-    if(wv&&!sp[ek]) un+='<br><button class="sec-btn bh" data-d="'+ek+'" data-t="f">Travaillé (+1)</button><button class="sec-btn bh" data-d="'+ek+'" data-t="n">Non trav.</button>';
-    un+='</div>';
-  });
-  $("#calNext").innerHTML=un||'<p class="hint" style="min-height:0">Aucun.</p>';
-  $("#calList").onclick=$("#calNext").onclick=function(ev){ var b=ev.target.closest("button[data-d]"); if(!b)return; var d=b.dataset.d; S.days=S.days.filter(function(x){return x.date!==d}); S.days.push({id:Date.now(),date:d,type:b.dataset.t,updatedAt:Date.now()}); save(true); drawCal(); drawSp(); drawMonth(); render(); };
+  $("#calList").innerHTML=lh||'<p class="hint" style="min-height:0">Aucun férié ce mois.</p>';
+  $("#calList").onclick=function(ev){ var b=ev.target.closest("button[data-d]"); if(!b)return; var d=b.dataset.d; S.days=S.days.filter(function(x){return x.date!==d}); S.days.push({id:Date.now(),date:d,type:b.dataset.t,updatedAt:Date.now()}); save(true); drawCal(); drawSp(); drawMonth(); render(); };
 }
 
 function renderSessionPausesHtml(x){
@@ -2474,7 +2653,6 @@ function openDay(k){
   var sp=S.days.filter(function(d){return d.date===k})[0], h="";
   $("#dpT").textContent=dt.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   if(B.d[k]) h+='<span class="dpc">🇧🇪 '+B.d[k]+'</span>';
-  if(B.e[k]&&B.e[k].w) h+='<span class="dpc">Veille : '+B.e[k].n+'</span>';
   if(S.nb&&S.nb.birth===k) h+='<span class="dpc">👶 Naissance</span>';
   if(sp) h+='<div class="dpr"><b>'+lab(sp.type)+'</b><div class="dpa"><button class="sec-btn" data-act="deld" data-id="'+sp.id+'">Retirer</button></div></div>';
   ss.forEach(function(x){
@@ -2606,8 +2784,8 @@ $("#mPrev").onclick=$("#cPrev").onclick=$("#comPrev").onclick=function(){mv.setM
 $("#mNext").onclick=$("#cNext").onclick=$("#comNext").onclick=function(){mv.setMonth(mv.getMonth()+1);drawMonth();drawSp();drawCal();if(document.body.dataset.page==="commun")refreshSharedStatesFromDb(drawCommunPage);else drawCommunPage()};
 $("#spD").value=dkey(Date.now());
 $("#spAdd").onclick=function(){var d=$("#spD").value;if(!d)return;S.days=S.days.filter(function(x){return x.date!==d});S.days.push({id:Date.now(),date:d,type:$("#spT").value,updatedAt:Date.now()});save(true);drawSp();drawMonth();drawCal()};
-$("#vaSave").onclick=function(){var v=parseFloat($("#vaIn").value);if(isNaN(v))return;S.va={bal:v,from:dkey(Date.now())};save(true);$("#vaIn").value="";$("#cfgVaBal").value=v;$("#cfgVaFrom").value=S.va.from;drawSp()};
-$("#nbBirth").onchange=function(){S.nb={birth:this.value};$("#cfgBirth").value=this.value;save(true);drawNb();drawCal()};
+$("#vaSave").onclick=function(){var v=parseFloat($("#vaIn").value);if(isNaN(v))return;S.va={bal:v,from:dkey(Date.now())};save(true);$("#vaIn").value="";drawSp()};
+$("#nbBirth").onchange=function(){S.nb={birth:this.value};save(true);drawNb();drawCal()};
 $("#nbAdd").onclick=function(){
   var s=$("#nbFrom").value,e=$("#nbTo").value||s;if(!s||e<s)return;
   var t=new Date(s+"T12:00:00"),end=new Date(e+"T12:00:00"),cnt=S.days.filter(function(d){return d.type==="p"}).length,capQ=nbTotal(),n=0;
@@ -2619,7 +2797,6 @@ $("#nbAdd").onclick=function(){
   }
   save(true); $("#nbMsg").textContent=n+" jour(s) ajouté(s)"; drawSp(); drawMonth(); drawCal(); render();
 };
-$("#fpSave").onclick=function(){var k=mkey();S.fp=S.fp||{};S.fp[k]={h:$("#fpH").value.trim(),s:$("#fpS").value.trim(),b:$("#fpB").value.trim(),n:$("#fpN").value.trim()};save(true);fpOut()};
 
 function liveIconPreview(){ applyAppIcon($("#iconText").value, $("#iconColor").value); }
 $("#iconText").oninput = liveIconPreview;
@@ -2640,23 +2817,24 @@ function refreshGregTargetSelect(){
   var wrap = $("#gregTargetWrap");
   var sel = $("#cfgTargetSel");
   if(!wrap || !sel) return;
-  if(!(authProf && isGreg(authProf))){
+  if(!(authProf && hasAdminRight(authProf))){
     wrap.style.display = "none";
     return;
   }
   wrap.style.display = "block";
   sel.innerHTML = "";
   profiles.forEach(function(p){
+    if(!canAccessProfile(authProf, p)) return;
     var opt = document.createElement("option");
     opt.value = p.id;
-    opt.textContent = p.name + (isGreg(p) ? " (Mon compte)" : "");
+    opt.textContent = p.name + (isGreg(p) ? " (Propriétaire)" : "");
     if(viewProf && viewProf.id === p.id) opt.selected = true;
     sel.appendChild(opt);
   });
 }
 
 $("#cfgTargetSel").onchange = function(){
-  if(!(authProf && isGreg(authProf))) return;
+  if(!(authProf && hasAdminRight(authProf))) return;
   var target = profiles.filter(function(p){ return p.id === this.value; }, this)[0];
   if(target && canAccessProfile(authProf, target)){
     viewProf = target;
@@ -2672,12 +2850,55 @@ $("#cfgTargetSel").onchange = function(){
   }
 };
 
+function syncFaceIdUi(){
+  var stEl = $("#faceIdStatus");
+  var disBtn = $("#disableFaceIdBtn");
+  var enBtn = $("#enableFaceIdBtn");
+  if(!stEl || !disBtn || !enBtn || !viewProf) return;
+  var hasCred = !!getProfilePasskeyId(viewProf.id);
+  if(!supportsPasskey()){
+    stEl.textContent = "Non disponible ici";
+    disBtn.style.display = "none";
+  } else if(hasCred){
+    stEl.textContent = "🪪 Activé sur cet appareil";
+    disBtn.style.display = "inline-block";
+    enBtn.textContent = "🪪 Renouveler Face ID";
+  } else {
+    stEl.textContent = "Non activé";
+    disBtn.style.display = "none";
+    enBtn.textContent = "🪪 Activer Face ID sur cet appareil";
+  }
+}
+
+$("#enableFaceIdBtn").onclick = function(){
+  if(!viewProf) return;
+  registerPasskeyForProfile(viewProf).then(function(){
+    syncFaceIdUi();
+    renderGate();
+    $("#cfgMsg").textContent = "Face ID activé pour « " + viewProf.name + " » sur cet appareil.";
+    $("#cfgMsg").style.color = "var(--ok)";
+  }).catch(function(err){
+    $("#cfgMsg").textContent = (err && err.message) ? err.message : "Activation Face ID annulée.";
+    $("#cfgMsg").style.color = "var(--bad)";
+  });
+};
+
+$("#disableFaceIdBtn").onclick = function(){
+  if(!viewProf) return;
+  setProfilePasskeyId(viewProf.id, "");
+  syncFaceIdUi();
+  renderGate();
+  $("#cfgMsg").textContent = "Face ID désactivé pour « " + viewProf.name + " » sur cet appareil.";
+  $("#cfgMsg").style.color = "var(--ok)";
+};
+
 function syncInputsFromState(){
   refreshGregTargetSelect();
   if(viewProf){
     $("#profNameIn").value = viewProf.name || "";
     $("#profPinIn").value = "";
     $("#shareCalIn").checked = sharesCalendar(viewProf);
+    syncFaceIdUi();
   }
   $("#rate").value=S.cfg.rate; $("#maj").value=S.cfg.maj;
   $("#nightMaj").value=S.cfg.nightMaj??0; $("#mealMin").value=S.cfg.mealMin??30;
@@ -2686,19 +2907,11 @@ function syncInputsFromState(){
   renderDayScheduleEditor("workDaysEditor", "wde", sched.workDays, sched.dayHours);
   $("#fgtH").value=S.cfg.fgtH??9.5; $("#startPage").value=S.cfg.startPage||"pointer";
   $("#themeSel").value=S.cfg.theme||"auto"; $("#accentSel").value=S.cfg.accent||"vio";
-  $("#densitySel").value=S.cfg.density||"normal";
   $("#iconText").value=S.cfg.iconText||"⏱️";
   $("#iconColor").value=S.cfg.iconColor||"#6d4cf0";
-  $("#nbTotal").value=S.cfg.nbTotal??20; $("#nbEmp").value=S.cfg.nbEmp??3;
   $("#bigButtons").checked=!!S.cfg.bigButtons;
   $("#pauseReminder").checked=S.cfg.pauseReminder!==false;
-  $("#pauseVibrate").checked=S.cfg.pauseVibrate!==false;
-  $("#showPay").checked=S.cfg.showPay!==false; $("#showFullEnd").checked=S.cfg.showFullEnd!==false;
-  $("#enableFgt").checked=S.cfg.enableFgt!==false; $("#enableUndo").checked=S.cfg.enableUndo!==false;
-  $("#showBelHol").checked=S.cfg.showBelHol!==false;
-  $("#cfgBirth").value=(S.nb&&S.nb.birth)||""; $("#nbFrom").value=(S.nb&&S.nb.birth)||"";
-  $("#cfgVaBal").value=(S.va&&typeof S.va.bal==="number")?S.va.bal:0;
-  $("#cfgVaFrom").value=(S.va&&S.va.from)||dkey(Date.now());
+  $("#nbFrom").value=(S.nb&&S.nb.birth)||"";
   applyVisuals();
   $("#bkinfo").textContent=S.bk?"Dernier export : "+new Date(S.bk).toLocaleDateString("fr-FR"):"Prêt (local + Firebase)";
 }
@@ -2748,20 +2961,12 @@ $("#cfgSaveAll").onclick=function(){
   S.cfg.startPage=$("#startPage").value||"pointer";
   S.cfg.theme=$("#themeSel").value||"auto";
   S.cfg.accent=$("#accentSel").value||"vio";
-  S.cfg.density=$("#densitySel").value||"normal";
   S.cfg.iconText=($("#iconText").value||"⏱️").trim().slice(0,8)||"⏱️";
   S.cfg.iconColor=$("#iconColor").value||"#6d4cf0";
-  S.cfg.nbTotal=parseInt($("#nbTotal").value,10)||20;
-  S.cfg.nbEmp=parseInt($("#nbEmp").value,10)||3;
   S.cfg.bigButtons=$("#bigButtons").checked;
   S.cfg.pauseReminder=$("#pauseReminder").checked;
-  S.cfg.pauseVibrate=$("#pauseVibrate").checked;
-  S.cfg.showPay=$("#showPay").checked; S.cfg.showFullEnd=$("#showFullEnd").checked;
-  S.cfg.enableFgt=$("#enableFgt").checked; S.cfg.enableUndo=$("#enableUndo").checked;
-  S.cfg.showBelHol=$("#showBelHol").checked;
-  S.nb={birth:$("#cfgBirth").value||""};
-  var vaB=parseFloat($("#cfgVaBal").value);
-  if(!isNaN(vaB)) S.va={bal:vaB,from:$("#cfgVaFrom").value||dkey(Date.now())};
+  S.cfg.pauseVibrate=$("#pauseReminder").checked;
+  S.cfg.showBelHol=true;
 
   if(pinChanged){
     var salt = viewProf.pinSalt || (viewProf.id + "_" + Math.random().toString(36).slice(2, 7));
@@ -2930,7 +3135,6 @@ function connectProfileDb(p){
   }).catch(function(){});
 
   unsubDoc = dbDoc.onSnapshot(function(snap){
-    if(!ownerFlag && deletedProfileIds[p.id]) return;
     if(!snap.exists){ pushDb(true); return; }
     var remote = normalizeState(snap.data(), ownerFlag);
     var merged = mergeStates(S, remote, ownerFlag);
@@ -3012,6 +3216,9 @@ function applyProfilesSnapshot(incoming){
   if(!authProf) renderGate();
   else {
     refreshAdminBar();
+    if(document.body.dataset.page === "admin" && !(authProf && hasAdminRight(authProf))){
+      go("pointer");
+    }
     if(document.body.dataset.page === "reglages") syncInputsFromState();
     if(document.body.dataset.page === "admin") renderAdminPanel();
     if(document.body.dataset.page === "commun") drawCommunPage();
@@ -3056,4 +3263,4 @@ if(foundSess){
 setInterval(tick, 1000);
 </script>
 </body>
-</html>
+</html>w ne 
