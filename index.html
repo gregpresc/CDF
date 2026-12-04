@@ -280,6 +280,18 @@ body.is-admin #nav button[data-go="admin"]{display:flex}
 .adm-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 .adm-acts .sec-btn{padding:6px 10px;font-size:.77rem;border-radius:9px}
 
+.day-sched-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:6px 8px;border-radius:10px;margin-bottom:5px;
+  background:color-mix(in srgb,var(--bg) 75%,var(--surf));
+  border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
+  font-size:.85rem
+}
+.day-sched-left{display:flex;align-items:center;gap:8px;font-weight:600}
+.day-sched-left input[type="checkbox"]{width:18px;height:18px;accent-color:var(--vio)}
+.day-sched-right{display:flex;align-items:center;gap:6px}
+.day-sched-right input[type="number"]{width:74px;padding:6px;font-size:.84rem}
+
 .sh-day{
   padding:10px 12px;border-radius:13px;margin-top:8px;
   background:color-mix(in srgb,var(--bg) 72%,var(--surf));
@@ -385,6 +397,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
       <label>Prénom / Pseudo<input type="text" id="newProfName" maxlength="24" placeholder="ex. Alex"></label>
       <label>Code PIN (4 à 8 chiffres)<input type="password" inputmode="numeric" maxlength="8" id="newProfPin" placeholder="ex. 1234"></label>
     </div>
+    <div id="newProfDaysBox" style="margin:8px 0"></div>
     <button class="main-btn" id="newProfBtn">Créer mon espace vierge</button>
     <p class="hint" id="gateMsg" style="margin:8px 0 0;min-height:0"></p>
   </div>
@@ -672,7 +685,14 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
   <section class="card" data-pg="reglages">
     <div class="card-hd"><h2>Réglages</h2><button class="fold-btn" data-fold>Réduire</button></div>
     <div class="card-body">
-      <h3>Mon profil & sécurité PIN</h3>
+      <div id="gregTargetWrap" style="display:none;margin-bottom:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--vio) 10%,var(--surf));border:1px solid color-mix(in srgb,var(--vio) 35%,var(--line))">
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:700">
+          <span>👑 Grégory · Régler le profil :</span>
+          <select id="cfgTargetSel"></select>
+        </label>
+      </div>
+
+      <h3>Profil & sécurité PIN</h3>
       <div class="row">
         <label>Nom du profil<input type="text" id="profNameIn" maxlength="24"></label>
         <label>Nouveau code PIN (4–8 chiffres)<input type="password" inputmode="numeric" maxlength="8" id="profPinIn" placeholder="Laisser vide = inchangé"></label>
@@ -726,13 +746,9 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
         <label>Pause repas payée (min)<input type="number" step="1" min="0" max="180" id="mealMin"></label>
       </div>
 
-      <h3>Horaires</h3>
+      <h3>Jours de travail & heures par jour</h3>
       <div class="row">
         <label>Arrivée habituelle<input type="time" id="defStart"></label>
-        <label>Heures dim./lun./jeu.<input type="number" step="0.25" min="0" max="24" id="hStd"></label>
-        <label>Heures mar./mer.<input type="number" step="0.25" min="0" max="24" id="hShort"></label>
-      </div>
-      <div class="row">
         <label>Alerte oubli départ (h)<input type="number" step="0.5" min="1" max="24" id="fgtH"></label>
         <label>Onglet d’ouverture
           <select id="startPage">
@@ -746,6 +762,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
           </select>
         </label>
       </div>
+      <div id="workDaysEditor" style="margin:6px 0 8px"></div>
 
       <h3>VA & naissance</h3>
       <div class="row">
@@ -918,9 +935,15 @@ function applyAppIcon(txt, col){
   } catch(e){}
 }
 
+var DAY_LABELS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+var DEFAULT_WORK_DAYS = [true, true, true, true, true, false, false];
+var DEFAULT_DAY_HOURS = [8, 8, 7, 7, 8, 0, 0];
+
 var DEFAULT_CFG = {
   maj: 0, rate: 15.96, nightMaj: 0, mealMin: 30,
   defStart: "17:00", hStd: 8, hShort: 7, fgtH: 9.5,
+  workDays: DEFAULT_WORK_DAYS.slice(),
+  dayHours: DEFAULT_DAY_HOURS.slice(),
   startPage: "pointer", nbTotal: 20, nbEmp: 3,
   theme: "auto", accent: "vio", density: "normal",
   iconText: "⏱️", iconColor: "#6d4cf0",
@@ -994,6 +1017,12 @@ mv.setDate(1); mv.setHours(0, 0, 0, 0);
 function isGreg(p){ return !!(p && (p.owner === true || p.id === "gregory")); }
 function hasAdminRight(p){ return !!(p && (isGreg(p) || p.admin === true)); }
 function sharesCalendar(p){ return !p || p.shareCal !== false; }
+function canAccessProfile(actor, target){
+  if(!actor || !target) return false;
+  if(actor.id === target.id) return true;
+  if(isGreg(target)) return false;
+  return !!hasAdminRight(actor);
+}
 
 function fastFallbackHash(str){
   var h1 = 0x811c9dc5, h2 = 0x01000193;
@@ -1107,6 +1136,26 @@ function emptyState(){
   };
 }
 
+function normalizeWorkSchedule(cfg, hStdVal, hShortVal){
+  var hs = (typeof hStdVal === "number" && !isNaN(hStdVal)) ? hStdVal : 8;
+  var hsh = (typeof hShortVal === "number" && !isNaN(hShortVal)) ? hShortVal : 7;
+  var fallbackHours = [hs, hs, hsh, hsh, hs, 0, 0];
+  var wd = Array.isArray(cfg && cfg.workDays) && cfg.workDays.length === 7
+    ? cfg.workDays.map(function(v){ return !!v; })
+    : DEFAULT_WORK_DAYS.slice();
+  var dh = Array.isArray(cfg && cfg.dayHours) && cfg.dayHours.length === 7
+    ? cfg.dayHours.map(function(v, idx){
+      var n = parseFloat(v);
+      return isNaN(n) ? fallbackHours[idx] : Math.max(0, Math.min(24, n));
+    })
+    : fallbackHours.slice();
+  for(var i = 0; i < 7; i++){
+    if(!wd[i]) dh[i] = 0;
+    else if(dh[i] <= 0) dh[i] = fallbackHours[i] > 0 ? fallbackHours[i] : 8;
+  }
+  return {workDays: wd, dayHours: dh};
+}
+
 function mergeArrayById(localArr, remoteArr, isSession){
   var map = {};
   (Array.isArray(localArr) ? localArr : []).forEach(function(item){
@@ -1136,9 +1185,13 @@ function normalizeState(raw, isOwner){
   var base = isOwner ? clone(SEED) : emptyState();
   if(!raw || typeof raw !== "object"){
     if(isOwner) base.ts = 1;
+    base.cfg = Object.assign({}, DEFAULT_CFG, base.cfg, normalizeWorkSchedule(base.cfg, base.cfg.hStd, base.cfg.hShort));
     return base;
   }
   var cfg = Object.assign({}, base.cfg, raw.cfg || {});
+  var sched = normalizeWorkSchedule(cfg, cfg.hStd, cfg.hShort);
+  cfg.workDays = sched.workDays;
+  cfg.dayHours = sched.dayHours;
   var resolvedTs = typeof raw.ts === "number" ? raw.ts : (typeof raw.date === "number" ? raw.date : (isOwner ? 1 : 0));
   return {
     app: "pointage", v: 1,
@@ -1181,6 +1234,67 @@ function pad(n){ return String(n).padStart(2, "0"); }
 function hm(t){ var d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
 function dur(ms){ var m = Math.round(Math.abs(ms) / 60000); return Math.floor(m / 60) + " h " + pad(m % 60); }
 function dkey(t){ var d = new Date(t); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+
+function renderDayScheduleEditor(containerId, prefix, workDaysArr, dayHoursArr){
+  var box = document.getElementById(containerId);
+  if(!box) return;
+  var sched = normalizeWorkSchedule({workDays: workDaysArr, dayHours: dayHoursArr}, 8, 7);
+  var html = "";
+  for(var i = 0; i < 7; i++){
+    var active = !!sched.workDays[i];
+    var hrs = active ? sched.dayHours[i] : 0;
+    html +=
+      '<div class="day-sched-row">' +
+        '<label class="day-sched-left" style="flex:1;margin:0;cursor:pointer">' +
+          '<input type="checkbox" id="' + prefix + '_chk_' + i + '"' + (active ? " checked" : "") + '>' +
+          '<span>' + DAY_LABELS[i] + '</span>' +
+        '</label>' +
+        '<div class="day-sched-right">' +
+          '<input type="number" step="0.25" min="0" max="24" id="' + prefix + '_hrs_' + i + '" value="' + hrs + '"' + (active ? "" : " disabled") + '>' +
+          '<span style="font-size:.8rem;color:var(--mut)">h</span>' +
+        '</div>' +
+      '</div>';
+  }
+  box.innerHTML = html;
+  for(var j = 0; j < 7; j++){
+    (function(idx){
+      var chk = document.getElementById(prefix + "_chk_" + idx);
+      var inp = document.getElementById(prefix + "_hrs_" + idx);
+      if(!chk || !inp) return;
+      chk.onchange = function(){
+        if(chk.checked){
+          inp.disabled = false;
+          if((parseFloat(inp.value) || 0) <= 0) inp.value = "8";
+        } else {
+          inp.disabled = true;
+          inp.value = "0";
+        }
+      };
+    })(j);
+  }
+}
+
+function readDayScheduleEditor(prefix){
+  var wd = [], dh = [];
+  for(var i = 0; i < 7; i++){
+    var chk = document.getElementById(prefix + "_chk_" + i);
+    var inp = document.getElementById(prefix + "_hrs_" + i);
+    var active = !!(chk && chk.checked);
+    var v = inp ? parseFloat(String(inp.value).replace(",", ".")) : 0;
+    if(isNaN(v) || v < 0) v = 0;
+    if(v > 24) v = 24;
+    if(!active){
+      wd.push(false);
+      dh.push(0);
+    } else {
+      wd.push(true);
+      dh.push(v > 0 ? v : 8);
+    }
+  }
+  return {workDays: wd, dayHours: dh};
+}
+
+renderDayScheduleEditor("newProfDaysBox", "npd", DEFAULT_WORK_DAYS, DEFAULT_DAY_HOURS);
 
 function loadProfiles(){
   try {
@@ -1355,11 +1469,19 @@ $("#newProfBtn").onclick = function(){
     $("#gateMsg").style.color = "var(--bad)";
     return;
   }
+  var sched = readDayScheduleEditor("npd");
   var tempId = nm.toLowerCase().replace(/[^a-z0-9]/g, "") + "_" + String(Date.now()).slice(-4);
+  if(tempId === "gregory") tempId = "mem_" + String(Date.now()).slice(-4);
   var salt = tempId + "_" + Math.random().toString(36).slice(2, 7);
   hashPinAsync(pin, salt).then(function(h){
     var p = createNewProfileWithHash(nm, h, salt);
     p.id = tempId;
+    var st = emptyState();
+    st.cfg.workDays = sched.workDays;
+    st.cfg.dayHours = sched.dayHours;
+    st.ts = Date.now();
+    remoteStatesCache[p.id] = clone(st);
+    try { localStorage.setItem(K_PREFIX + p.id, JSON.stringify(st)); } catch(e){}
     profiles.push(p);
     saveProfilesLocal();
     syncProfilesDb();
@@ -1398,6 +1520,7 @@ function refreshAdminBar(){
   bar.classList.add("active");
   sel.innerHTML = "";
   profiles.forEach(function(p){
+    if(!canAccessProfile(authProf, p)) return;
     var opt = document.createElement("option");
     opt.value = p.id;
     opt.textContent = p.name;
@@ -1409,10 +1532,11 @@ function refreshAdminBar(){
 $("#adminTargetSel").onchange = function(){
   if(!authProf || !hasAdminRight(authProf)) return;
   var target = profiles.filter(function(p){ return p.id === this.value; }, this)[0];
-  if(target) loadViewedState(target, false, "pointer");
+  if(target && canAccessProfile(authProf, target)) loadViewedState(target, false, "pointer");
 };
 
 function loadViewedState(targetProf, persistSession, forcePage){
+  if(!canAccessProfile(authProf, targetProf)) return;
   viewProf = targetProf;
   if(persistSession && authProf) setSavedSession(authProf.id);
   $("#appTitle").textContent = "Pointage · " + targetProf.name;
@@ -1449,10 +1573,15 @@ $("#admCreateProf").onclick = function(){
     return;
   }
   var tempId = nm.toLowerCase().replace(/[^a-z0-9]/g, "") + "_" + String(Date.now()).slice(-4);
+  if(tempId === "gregory") tempId = "mem_" + String(Date.now()).slice(-4);
   var salt = tempId + "_" + Math.random().toString(36).slice(2, 7);
   hashPinAsync(pin, salt).then(function(h){
     var p = createNewProfileWithHash(nm, h, salt);
     p.id = tempId;
+    var st = emptyState();
+    st.ts = Date.now();
+    remoteStatesCache[p.id] = clone(st);
+    try { localStorage.setItem(K_PREFIX + p.id, JSON.stringify(st)); } catch(e){}
     profiles.push(p);
     saveProfilesLocal();
     syncProfilesDb();
@@ -1523,15 +1652,16 @@ function renderAdminPanel(){
     var div = document.createElement("div");
     div.className = "adm-card" + (isCurrentView ? " active-view" : "");
 
-    var pinDisplay;
     if(gregItem && !actorIsGreg){
-      pinDisplay = "🔒 Confidentiel";
-    } else if(actorIsGreg){
-      pinDisplay = p.pinHash ? "🔒 Défini" : "Non défini";
-    } else {
-      pinDisplay = p.pinHash ? "🔒 Défini" : "Non défini";
+      div.innerHTML =
+        '<div class="adm-top"><b>' + p.name + '</b><span class="adm-st">🔒 Accès restreint</span></div>' +
+        '<div class="dr"><span>Rôle</span><span>👑 Propriétaire</span></div>' +
+        '<div class="dr"><span>Compte</span><span>🔒 Privé (accès réservé à Grégory)</span></div>';
+      box.appendChild(div);
+      return;
     }
 
+    var pinDisplay = p.pinHash ? "🔒 Défini" : "Non défini";
     var roleLbl = gregItem ? "👑 Propriétaire" : (p.admin ? "👑 Admin" : "Membre");
 
     var rows =
@@ -1567,6 +1697,11 @@ $("#adminProfList").onclick = function(e){
   var act = b.dataset.adm, id = b.dataset.id;
   var target = profiles.filter(function(p){ return p.id === id; })[0];
   if(!target) return;
+  if(!canAccessProfile(authProf, target)){
+    $("#admMsg").textContent = "Accès interdit au compte de Grégory.";
+    $("#admMsg").style.color = "var(--bad)";
+    return;
+  }
   var actorIsGreg = !!isGreg(authProf);
 
   if(act === "view"){
@@ -1665,6 +1800,7 @@ $("#admExportAll").onclick = function(){
   if(!authProf || !hasAdminRight(authProf)) return;
   var dump = {app: "pointage-global", v: 2, exportedAt: Date.now(), profiles: serializeProfilesForCloud(profiles), data: {}};
   profiles.forEach(function(p){
+    if(!canAccessProfile(authProf, p)) return;
     try {
       var raw = localStorage.getItem(K_PREFIX + p.id);
       if(raw) dump.data[p.id] = JSON.parse(raw);
@@ -1689,12 +1825,14 @@ $("#admImportFile").onchange = function(){
       var mergedProfs = profiles.slice();
       incomingProfs.forEach(function(ip){
         if(!ip || !ip.id) return;
+        if(ip.id === "gregory" && !isGreg(authProf)) return;
         var exists = mergedProfs.some(function(mp){ return mp.id === ip.id; });
         if(!exists){
           mergedProfs.push(ip);
         } else {
           mergedProfs = mergedProfs.map(function(mp){
             if(mp.id !== ip.id) return mp;
+            if(isGreg(mp) && !isGreg(authProf)) return mp;
             return Object.assign({}, mp, {
               name: ip.name || mp.name,
               pinHash: ip.pinHash || mp.pinHash,
@@ -1709,14 +1847,15 @@ $("#admImportFile").onchange = function(){
       var count = 0;
       Object.keys(parsed.data).forEach(function(pid){
         var pObj = profiles.filter(function(x){ return x.id === pid; })[0];
-        var norm = normalizeState(parsed.data[pid], !!(pObj && isGreg(pObj)));
-        var merged = mergeStates(remoteStatesCache[pid], norm, !!(pObj && isGreg(pObj)));
+        if(!pObj || !canAccessProfile(authProf, pObj)) return;
+        var norm = normalizeState(parsed.data[pid], isGreg(pObj));
+        var merged = mergeStates(remoteStatesCache[pid], norm, isGreg(pObj));
         merged.ts = Date.now();
         remoteStatesCache[pid] = clone(merged);
         try { localStorage.setItem(K_PREFIX + pid, JSON.stringify(merged)); } catch(err){}
         if(viewProf && viewProf.id === pid) S = merged;
         if(db){
-          var docRef = (pObj && isGreg(pObj)) ? db.collection("pointage_cdf").doc("state") : db.collection("pointage_cdf").doc("profile_" + pid);
+          var docRef = isGreg(pObj) ? db.collection("pointage_cdf").doc("state") : db.collection("pointage_cdf").doc("profile_" + pid);
           docRef.set(clone(merged), {merge: false}).catch(function(){});
         }
         count++;
@@ -1753,6 +1892,17 @@ $("#rulesToggle").onclick = function(){
   rc.style.display = rc.style.display === "none" ? "block" : "none";
 };
 
+function describeWorkScheduleText(st){
+  var sched = normalizeWorkSchedule(st.cfg, st.cfg.hStd, st.cfg.hShort);
+  var parts = [];
+  for(var i = 0; i < 7; i++){
+    if(sched.workDays[i] && sched.dayHours[i] > 0){
+      parts.push(DAY_LABELS[i].slice(0, 3) + ". " + nf(sched.dayHours[i]) + "h");
+    }
+  }
+  return parts.length ? parts.join(" · ") : "Aucun jour travaillé";
+}
+
 function applyVisuals(){
   var th = S.cfg.theme || "auto";
   if(th === "dark" || th === "light") document.documentElement.setAttribute("data-theme", th);
@@ -1761,10 +1911,8 @@ function applyVisuals(){
   document.documentElement.setAttribute("data-density", S.cfg.density || "normal");
   document.documentElement.setAttribute("data-bigbtns", S.cfg.bigButtons ? "1" : "0");
   var mm = Math.round(S.cfg.mealMin != null ? S.cfg.mealMin : 30);
-  var hs = S.cfg.hStd != null ? S.cfg.hStd : 8;
-  var hsh = S.cfg.hShort != null ? S.cfg.hShort : 7;
   var st = S.cfg.defStart || "17:00";
-  $("#rulesCard").textContent = "Arrivée : " + st + " · " + hs + " h payées (mar./mer. : " + hsh + " h) · Repas " + mm + " min payé · Dépassement et autres pauses déduits.";
+  $("#rulesCard").textContent = "Arrivée : " + st + " · Jours : " + describeWorkScheduleText(S) + " · Repas " + mm + " min payé · Dépassement et autres pauses déduits.";
   $("#nbDesc").textContent = (S.cfg.nbTotal || 20) + " jours : les " + (S.cfg.nbEmp || 3) + " premiers payés employeur, la suite mutuelle.";
   applyAppIcon(S.cfg.iconText || "⏱️", S.cfg.iconColor || "#6d4cf0");
 }
@@ -1779,7 +1927,8 @@ function save(immediate){
 
 function plan0ForState(st, t){
   var d = new Date(t).getDay();
-  return (d === 0 || d === 1 || d === 4) ? (st.cfg.hStd ?? 8) : (d === 2 || d === 3) ? (st.cfg.hShort ?? 7) : 0;
+  var sched = normalizeWorkSchedule(st.cfg, st.cfg.hStd, st.cfg.hShort);
+  return sched.workDays[d] ? sched.dayHours[d] : 0;
 }
 function planForState(st, t){ var k = dkey(t); return (st.plan && st.plan[k] != null) ? st.plan[k] : plan0ForState(st, t); }
 function mealCapMsForState(st){ return Math.max(0, ((st.cfg && st.cfg.mealMin) ?? 30) * 60000); }
@@ -2413,7 +2562,44 @@ document.querySelectorAll("[data-em]").forEach(function(b){
   };
 });
 
+function refreshGregTargetSelect(){
+  var wrap = $("#gregTargetWrap");
+  var sel = $("#cfgTargetSel");
+  if(!wrap || !sel) return;
+  if(!(authProf && isGreg(authProf))){
+    wrap.style.display = "none";
+    return;
+  }
+  wrap.style.display = "block";
+  sel.innerHTML = "";
+  profiles.forEach(function(p){
+    var opt = document.createElement("option");
+    opt.value = p.id;
+    opt.textContent = p.name + (isGreg(p) ? " (Mon compte)" : "");
+    if(viewProf && viewProf.id === p.id) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+$("#cfgTargetSel").onchange = function(){
+  if(!(authProf && isGreg(authProf))) return;
+  var target = profiles.filter(function(p){ return p.id === this.value; }, this)[0];
+  if(target && canAccessProfile(authProf, target)){
+    viewProf = target;
+    $("#appTitle").textContent = "Pointage · " + target.name;
+    refreshAdminBar();
+    S = readProfileStateById(target.id, isGreg(target));
+    connectProfileDb(target);
+    syncInputsFromState();
+    render();
+    drawSp(); drawMonth(); drawCal(); drawCommunPage();
+    $("#cfgMsg").textContent = "Réglages chargés pour " + target.name + ".";
+    $("#cfgMsg").style.color = "var(--ok)";
+  }
+};
+
 function syncInputsFromState(){
+  refreshGregTargetSelect();
   if(viewProf){
     $("#profNameIn").value = viewProf.name || "";
     $("#profPinIn").value = "";
@@ -2422,7 +2608,8 @@ function syncInputsFromState(){
   $("#rate").value=S.cfg.rate; $("#maj").value=S.cfg.maj;
   $("#nightMaj").value=S.cfg.nightMaj??0; $("#mealMin").value=S.cfg.mealMin??30;
   $("#defStart").value=S.cfg.defStart||"17:00"; $("#ms").value=S.cfg.defStart||"17:00";
-  $("#hStd").value=S.cfg.hStd??8; $("#hShort").value=S.cfg.hShort??7;
+  var sched = normalizeWorkSchedule(S.cfg, S.cfg.hStd, S.cfg.hShort);
+  renderDayScheduleEditor("workDaysEditor", "wde", sched.workDays, sched.dayHours);
   $("#fgtH").value=S.cfg.fgtH??9.5; $("#startPage").value=S.cfg.startPage||"pointer";
   $("#themeSel").value=S.cfg.theme||"auto"; $("#accentSel").value=S.cfg.accent||"vio";
   $("#densitySel").value=S.cfg.density||"normal";
@@ -2443,12 +2630,20 @@ function syncInputsFromState(){
 }
 
 function finishSettingsSave(pinChanged){
+  var targetLabel = viewProf ? viewProf.name : "";
   applyVisuals(); save(true); render(); drawSp(); drawMonth(); drawCal(); drawCommunPage(); syncInputsFromState();
-  $("#cfgMsg").textContent = pinChanged ? "Réglages et nouveau PIN enregistrés." : "Réglages enregistrés.";
+  $("#cfgMsg").textContent = pinChanged
+    ? ("Réglages et nouveau PIN enregistrés pour " + targetLabel + ".")
+    : ("Réglages enregistrés pour " + targetLabel + ".");
   $("#cfgMsg").style.color = "var(--ok)";
 }
 
 $("#cfgSaveAll").onclick=function(){
+  if(viewProf && authProf && !canAccessProfile(authProf, viewProf)){
+    $("#cfgMsg").textContent = "Accès interdit au compte de Grégory.";
+    $("#cfgMsg").style.color = "var(--bad)";
+    return;
+  }
   var npin = $("#profPinIn").value.trim();
   var pinChanged = false;
   if(viewProf){
@@ -2464,13 +2659,17 @@ $("#cfgSaveAll").onclick=function(){
       pinChanged = true;
     }
   }
+  var sched = readDayScheduleEditor("wde");
+  S.cfg.workDays = sched.workDays;
+  S.cfg.dayHours = sched.dayHours;
+  S.cfg.hStd = sched.dayHours[1] > 0 ? sched.dayHours[1] : (sched.dayHours[0] > 0 ? sched.dayHours[0] : 8);
+  S.cfg.hShort = sched.dayHours[2] > 0 ? sched.dayHours[2] : (sched.dayHours[3] > 0 ? sched.dayHours[3] : 7);
+
   S.cfg.rate=parseFloat($("#rate").value); if(isNaN(S.cfg.rate))S.cfg.rate=15.96;
   S.cfg.maj=parseFloat($("#maj").value)||0;
   S.cfg.nightMaj=parseFloat($("#nightMaj").value)||0;
   S.cfg.mealMin=Math.max(0,parseFloat($("#mealMin").value)||0);
   S.cfg.defStart=$("#defStart").value||"17:00";
-  S.cfg.hStd=parseFloat($("#hStd").value); if(isNaN(S.cfg.hStd))S.cfg.hStd=8;
-  S.cfg.hShort=parseFloat($("#hShort").value); if(isNaN(S.cfg.hShort))S.cfg.hShort=7;
   S.cfg.fgtH=parseFloat($("#fgtH").value); if(isNaN(S.cfg.fgtH))S.cfg.fgtH=9.5;
   S.cfg.startPage=$("#startPage").value||"pointer";
   S.cfg.theme=$("#themeSel").value||"auto";
@@ -2543,6 +2742,8 @@ function restore(txt){
     S.sessions=mergeArrayById(S.sessions,incSess,true);
     var n=Math.max(0,S.sessions.length-beforeCount);
     if(o.cfg&&typeof o.cfg.rate==="number")S.cfg=Object.assign({},S.cfg,o.cfg);
+    var sched=normalizeWorkSchedule(S.cfg,S.cfg.hStd,S.cfg.hShort);
+    S.cfg.workDays=sched.workDays; S.cfg.dayHours=sched.dayHours;
     if(Array.isArray(o.days)){
       var incDays=o.days.filter(function(d){return d&&d.date});
       S.days=mergeArrayById(S.days,incDays,false);
@@ -2703,6 +2904,10 @@ function applyProfilesSnapshot(incoming){
     if(freshAuth) authProf = freshAuth;
   }
   if(viewProf){
+    if(authProf && !canAccessProfile(authProf, viewProf)){
+      loadViewedState(authProf, false, "pointer");
+      return;
+    }
     var freshView = profiles.filter(function(p){ return p.id === viewProf.id; })[0];
     if(freshView){
       viewProf = freshView;
