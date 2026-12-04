@@ -1018,6 +1018,7 @@ var FIREBASE_CONFIG = {
 };
 
 var PROFS_KEY = "pointage-cdf-profiles-v2";
+var DELETED_PROFS_KEY = "pointage-cdf-deleted-profiles-v1";
 var LAST_SESSION_KEY = "pointage-cdf-last-session-v2";
 var K_PREFIX = "pointage-cdf-user-";
 var H = 3600000;
@@ -1025,6 +1026,7 @@ var mv = new Date(), wo = 0, colM = {}, fgIgn = false, fgShown = false, lastSnap
 var notifiedPauseKey = "";
 var db = null, dbDoc = null, profsDoc = null, unsubDoc = null, unsubSharedListeners = {}, dbT = null, dbQ = Promise.resolve(), applyingRemote = false;
 var profiles = [];
+var deletedProfileIds = {};
 var remoteStatesCache = {};
 var authProf = null;
 var viewProf = null;
@@ -1034,13 +1036,23 @@ var newlyCreatedState = null;
 mv.setDate(1); mv.setHours(0, 0, 0, 0);
 
 function isGreg(p){ return !!(p && (p.owner === true || p.id === "gregory")); }
-function hasAdminRight(p){ return !!(p && (isGreg(p) || p.admin === true)); }
+function hasAdminRight(p){ return !!isGreg(p); }
 function sharesCalendar(p){ return !p || p.shareCal !== false; }
 function canAccessProfile(actor, target){
   if(!actor || !target) return false;
   if(isGreg(target)) return !!isGreg(actor);
   if(actor.id === target.id) return true;
-  return !!hasAdminRight(actor);
+  return !!isGreg(actor);
+}
+
+function loadDeletedIds(){
+  try {
+    var raw = localStorage.getItem(DELETED_PROFS_KEY);
+    if(raw) deletedProfileIds = JSON.parse(raw) || {};
+  } catch(e){ deletedProfileIds = {}; }
+}
+function saveDeletedIds(){
+  try { localStorage.setItem(DELETED_PROFS_KEY, JSON.stringify(deletedProfileIds)); } catch(e){}
 }
 
 function fastFallbackHash(str){
@@ -1092,7 +1104,11 @@ function verifyPinMatch(pinInput, prof){
 function normalizeProfilesList(arr){
   var list = Array.isArray(arr) ? arr.slice() : [];
   var gregFound = false;
-  list = list.map(function(p){
+  list = list.filter(function(p){
+    if(!p || !p.id) return false;
+    if(isGreg(p)) return true;
+    return !deletedProfileIds[p.id];
+  }).map(function(p){
     var item = Object.assign({}, p);
     item.shareCal = (item.shareCal !== false);
     if(!item.pinSalt) item.pinSalt = item.id || ("salt_" + Math.random().toString(36).slice(2, 8));
@@ -1109,7 +1125,7 @@ function normalizeProfilesList(arr){
       delete item.pin;
     } else {
       item.owner = false;
-      item.admin = !!item.admin;
+      item.admin = false;
       if(!item.pinHash && item.pin && item.pin !== "__LOCKED__"){
         item.pinHash = "fb:" + hashPinSync(String(item.pin), item.pinSalt);
       }
@@ -1140,7 +1156,7 @@ function serializeProfilesForCloud(arr){
       pinSalt: p.pinSalt,
       pinHash: p.pinHash || "",
       owner: isGreg(p),
-      admin: !!(isGreg(p) || p.admin),
+      admin: isGreg(p),
       shareCal: p.shareCal !== false
     };
   });
@@ -1316,6 +1332,7 @@ function readDayScheduleEditor(prefix){
 }
 
 function loadProfiles(){
+  loadDeletedIds();
   try {
     var raw = localStorage.getItem(PROFS_KEY);
     if(raw){
@@ -1334,22 +1351,7 @@ function saveProfilesLocal(){
 }
 function syncProfilesDb(){
   if(!profsDoc) return;
-  profsDoc.get().then(function(snap){
-    var currentList = profiles.slice();
-    if(snap && snap.exists && Array.isArray(snap.data().list)){
-      var remoteList = snap.data().list;
-      remoteList.forEach(function(rp){
-        if(!rp || !rp.id) return;
-        var idx = currentList.findIndex(function(lp){ return lp.id === rp.id; });
-        if(idx < 0) currentList.push(rp);
-      });
-      profiles = normalizeProfilesList(currentList);
-      try { localStorage.setItem(PROFS_KEY, JSON.stringify(profiles)); } catch(e){}
-    }
-    return profsDoc.set({list: serializeProfilesForCloud(profiles), ts: Date.now()}, {merge: false});
-  }).catch(function(){
-    profsDoc.set({list: serializeProfilesForCloud(profiles), ts: Date.now()}, {merge: false}).catch(function(){});
-  });
+  profsDoc.set({list: serializeProfilesForCloud(profiles), ts: Date.now()}, {merge: false}).catch(function(){});
 }
 function setSavedSession(id){
   try {
@@ -1365,6 +1367,8 @@ function createNewProfileWithHash(nm, pinHash, pinSalt){
   var cleanName = String(nm || "").trim();
   var id = cleanName.toLowerCase().replace(/[^a-z0-9]/g, "") + "_" + String(Date.now()).slice(-4);
   if(id === "gregory") id = "mem_" + String(Date.now()).slice(-4);
+  delete deletedProfileIds[id];
+  saveDeletedIds();
   var salt = pinSalt || (id + "_" + Math.random().toString(36).slice(2, 7));
   return {
     id: id,
@@ -1379,6 +1383,7 @@ function createNewProfileWithHash(nm, pinHash, pinSalt){
 
 function readProfileStateById(pid, isOwner){
   var ownerFlag = !!isOwner;
+  if(!ownerFlag && deletedProfileIds[pid]) return emptyState();
   var localSt = null;
   try {
     var saved = localStorage.getItem(K_PREFIX + pid);
@@ -1398,11 +1403,13 @@ function bindLiveAllProfiles(){
   if(!db) return;
   var activeIds = {};
   profiles.forEach(function(p){
+    if(!isGreg(p) && deletedProfileIds[p.id]) return;
     activeIds[p.id] = true;
     if(unsubSharedListeners[p.id]) return;
     var ownerFlag = isGreg(p);
     var docRef = ownerFlag ? db.collection("pointage_cdf").doc("state") : db.collection("pointage_cdf").doc("profile_" + p.id);
     unsubSharedListeners[p.id] = docRef.onSnapshot(function(snap){
+      if(!ownerFlag && deletedProfileIds[p.id]) return;
       if(!snap || !snap.exists) return;
       var norm = normalizeState(snap.data(), ownerFlag);
       var merged = mergeStates(remoteStatesCache[p.id], norm, ownerFlag);
@@ -1425,13 +1432,14 @@ function bindLiveAllProfiles(){
 function refreshSharedStatesFromDb(cb){
   if(!db){ if(cb) cb(); return; }
   bindLiveAllProfiles();
-  var targets = profiles.slice();
+  var targets = profiles.filter(function(p){ return isGreg(p) || !deletedProfileIds[p.id]; });
   if(!targets.length){ if(cb) cb(); return; }
   var pending = targets.length;
   targets.forEach(function(p){
     var ownerFlag = isGreg(p);
     var docRef = ownerFlag ? db.collection("pointage_cdf").doc("state") : db.collection("pointage_cdf").doc("profile_" + p.id);
     docRef.get().then(function(snap){
+      if(!ownerFlag && deletedProfileIds[p.id]) return;
       if(snap && snap.exists){
         var norm = normalizeState(snap.data(), ownerFlag);
         var merged = mergeStates(remoteStatesCache[p.id], norm, ownerFlag);
@@ -1613,6 +1621,34 @@ function enterProfile(p){
   loadViewedState(p, true, "pointer");
 }
 
+function deleteProfileCompletely(target){
+  if(!target || isGreg(target)) return;
+  var id = target.id;
+  deletedProfileIds[id] = Date.now();
+  saveDeletedIds();
+  profiles = profiles.filter(function(p){ return p.id !== id; });
+  try { localStorage.removeItem(K_PREFIX + id); } catch(err){}
+  delete remoteStatesCache[id];
+  if(unsubSharedListeners[id]){
+    try { unsubSharedListeners[id](); } catch(err){}
+    delete unsubSharedListeners[id];
+  }
+  if(getSavedSession() === id) setSavedSession(authProf ? authProf.id : "");
+  if(viewProf && viewProf.id === id){
+    var fallback = authProf || profiles[0];
+    if(fallback) loadViewedState(fallback, false, "admin");
+  }
+  saveProfilesLocal();
+  syncProfilesDb();
+  if(db){
+    db.collection("pointage_cdf").doc("profile_" + id).delete().catch(function(){});
+  }
+  bindLiveAllProfiles();
+  refreshAdminBar();
+  renderAdminPanel();
+  if(document.body.dataset.page === "commun") drawCommunPage();
+}
+
 $("#admCreateProf").onclick = function(){
   if(!authProf || !hasAdminRight(authProf)) return;
   var nm = $("#admNewName").value.trim();
@@ -1710,17 +1746,8 @@ function renderAdminPanel(){
     var div = document.createElement("div");
     div.className = "adm-card" + (isCurrentView ? " active-view" : "");
 
-    if(gregItem && !actorIsGreg){
-      div.innerHTML =
-        '<div class="adm-top"><b>' + p.name + '</b><span class="adm-st">🔒 Accès restreint</span></div>' +
-        '<div class="dr"><span>Rôle</span><span>👑 Propriétaire</span></div>' +
-        '<div class="dr"><span>Compte</span><span>🔒 Privé (accès réservé à Grégory)</span></div>';
-      box.appendChild(div);
-      return;
-    }
-
     var pinDisplay = p.pinHash ? "🔒 Défini" : "Non défini";
-    var roleLbl = gregItem ? "👑 Propriétaire" : (p.admin ? "👑 Admin" : "Membre");
+    var roleLbl = gregItem ? "👑 Propriétaire" : "Membre";
 
     var rows =
       '<div class="dr"><span>Rôle</span><span>' + roleLbl + '</span></div>' +
@@ -1734,7 +1761,6 @@ function renderAdminPanel(){
       acts += '<button type="button" class="sec-btn" data-adm="closeOpen" data-id="' + p.id + '">Clôturer pointage</button>';
     }
     if(actorIsGreg && !gregItem){
-      acts += '<button type="button" class="sec-btn" data-adm="toggleAdmin" data-id="' + p.id + '">' + (p.admin ? "Retirer admin" : "👑 Mettre admin") + '</button>';
       acts += '<button type="button" class="sec-btn" data-adm="setPin" data-id="' + p.id + '">Définir / Réinitialiser PIN</button>';
       acts += '<button type="button" class="sec-btn danger-btn" data-adm="delProf" data-id="' + p.id + '">Supprimer</button>';
     } else if(actorIsGreg && gregItem){
@@ -1816,13 +1842,6 @@ $("#adminProfList").onclick = function(e){
     return;
   }
 
-  if(act === "toggleAdmin" && !isGreg(target)){
-    target.admin = !target.admin;
-    saveProfilesLocal(); syncProfilesDb(); refreshAdminBar(); renderAdminPanel();
-    $("#admMsg").textContent = target.admin ? (target.name + " est maintenant admin.") : ("Droits admin retirés à " + target.name + ".");
-    $("#admMsg").style.color = "var(--ok)";
-    return;
-  }
   if(act === "setPin"){
     var np = prompt("Nouveau code PIN (4 à 8 chiffres) pour " + target.name + " :", "");
     if(np === null) return;
@@ -1843,13 +1862,9 @@ $("#adminProfList").onclick = function(e){
     });
   } else if(act === "delProf" && !isGreg(target)){
     if(!confirm("Supprimer définitivement le profil « " + target.name + " » ?")) return;
-    profiles = profiles.filter(function(p){ return p.id !== id; });
-    try { localStorage.removeItem(K_PREFIX + id); } catch(err){}
-    delete remoteStatesCache[id];
-    if(viewProf && viewProf.id === id) loadViewedState(authProf, false, "admin");
-    saveProfilesLocal(); syncProfilesDb(); bindLiveAllProfiles(); refreshAdminBar(); renderAdminPanel();
-    if(document.body.dataset.page === "commun") drawCommunPage();
-    $("#admMsg").textContent = "Profil « " + target.name + " » supprimé.";
+    var removedName = target.name;
+    deleteProfileCompletely(target);
+    $("#admMsg").textContent = "Profil « " + removedName + " » supprimé.";
     $("#admMsg").style.color = "var(--ok)";
   }
 };
@@ -1884,6 +1899,7 @@ $("#admImportFile").onchange = function(){
       incomingProfs.forEach(function(ip){
         if(!ip || !ip.id) return;
         if(ip.id === "gregory" && !isGreg(authProf)) return;
+        if(!isGreg(ip) && deletedProfileIds[ip.id]) return;
         var exists = mergedProfs.some(function(mp){ return mp.id === ip.id; });
         if(!exists){
           mergedProfs.push(ip);
@@ -1895,7 +1911,7 @@ $("#admImportFile").onchange = function(){
               name: ip.name || mp.name,
               pinHash: ip.pinHash || mp.pinHash,
               pinSalt: ip.pinSalt || mp.pinSalt,
-              admin: isGreg(mp) ? true : (ip.admin != null ? !!ip.admin : !!mp.admin),
+              admin: isGreg(mp) ? true : false,
               shareCal: ip.shareCal !== false
             });
           });
@@ -2897,9 +2913,11 @@ function connectProfileDb(p){
   if(unsubDoc){ unsubDoc(); unsubDoc = null; }
   if(!db) return;
   var ownerFlag = isGreg(p);
+  if(!ownerFlag && deletedProfileIds[p.id]) return;
   dbDoc = ownerFlag ? db.collection("pointage_cdf").doc("state") : db.collection("pointage_cdf").doc("profile_" + p.id);
 
   dbDoc.get().then(function(snap){
+    if(!ownerFlag && deletedProfileIds[p.id]) return;
     if(snap && snap.exists){
       var remote = normalizeState(snap.data(), ownerFlag);
       var merged = mergeStates(S, remote, ownerFlag);
@@ -2912,6 +2930,7 @@ function connectProfileDb(p){
   }).catch(function(){});
 
   unsubDoc = dbDoc.onSnapshot(function(snap){
+    if(!ownerFlag && deletedProfileIds[p.id]) return;
     if(!snap.exists){ pushDb(true); return; }
     var remote = normalizeState(snap.data(), ownerFlag);
     var merged = mergeStates(S, remote, ownerFlag);
@@ -2960,7 +2979,15 @@ window.addEventListener("pageshow", forceSyncNow);
 window.addEventListener("focus", forceSyncNow);
 
 function applyProfilesSnapshot(incoming){
-  profiles = normalizeProfilesList(incoming.map(function(item){
+  var arr = Array.isArray(incoming) ? incoming : [];
+  var incomingIds = {};
+  arr.forEach(function(item){ if(item && item.id) incomingIds[item.id] = true; });
+  profiles.forEach(function(lp){
+    if(!isGreg(lp) && !incomingIds[lp.id] && deletedProfileIds[lp.id]){
+      delete localStorage[K_PREFIX + lp.id];
+    }
+  });
+  profiles = normalizeProfilesList(arr.map(function(item){
     var cleanItem = Object.assign({}, item);
     if(cleanItem.pin === "__LOCKED__") delete cleanItem.pin;
     return cleanItem;
