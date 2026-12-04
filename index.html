@@ -292,6 +292,12 @@ body.is-admin #nav button[data-go="admin"]{display:flex}
 .day-sched-right{display:flex;align-items:center;gap:6px}
 .day-sched-right input[type="number"]{width:74px;padding:6px;font-size:.84rem}
 
+.setup-box{
+  margin-top:12px;padding:12px;border-radius:15px;
+  background:color-mix(in srgb,var(--vio) 9%,var(--surf));
+  border:1px solid color-mix(in srgb,var(--vio) 35%,var(--line))
+}
+
 .sh-day{
   padding:10px 12px;border-radius:13px;margin-top:8px;
   background:color-mix(in srgb,var(--bg) 72%,var(--surf));
@@ -380,7 +386,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
 <div id="gate">
   <div class="card">
     <h1 style="margin-bottom:4px">⏱️ Pointage</h1>
-    <p class="hint" style="margin:0 0 12px;min-height:0">Sélectionnez votre profil et entrez votre code PIN pour accéder à votre espace.</p>
+    <p class="hint" style="margin:0 0 12px;min-height:0">Sélectionnez votre identifiant et entrez votre code PIN pour accéder à votre espace.</p>
     <div id="profList"></div>
 
     <div id="pinBox" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
@@ -392,13 +398,24 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
       <p class="hint" id="pinErr" style="color:var(--bad);margin:6px 0 0;min-height:0"></p>
     </div>
 
-    <h3 style="margin-top:16px">Créer un nouveau profil</h3>
-    <div class="row">
-      <label>Prénom / Pseudo<input type="text" id="newProfName" maxlength="24" placeholder="ex. Alex"></label>
-      <label>Code PIN (4 à 8 chiffres)<input type="password" inputmode="numeric" maxlength="8" id="newProfPin" placeholder="ex. 1234"></label>
+    <h3 style="margin-top:16px">Créer un identifiant</h3>
+    <div id="createIdForm">
+      <div class="row">
+        <label>Identifiant / Prénom<input type="text" id="newProfName" maxlength="24" placeholder="ex. Alex"></label>
+        <label>Code PIN (4 à 8 chiffres)<input type="password" inputmode="numeric" maxlength="8" id="newProfPin" placeholder="ex. 1234"></label>
+      </div>
+      <button class="main-btn" id="newProfBtn">Créer l’identifiant</button>
     </div>
-    <div id="newProfDaysBox" style="margin:8px 0"></div>
-    <button class="main-btn" id="newProfBtn">Créer mon espace vierge</button>
+
+    <div id="postCreateSetup" class="setup-box" style="display:none">
+      <p style="margin:0 0 4px;font-weight:700" id="postCreateTitle">Jours de travail & heures par jour</p>
+      <p class="hint" style="margin:0 0 8px;min-height:0">Choisissez les jours travaillés et le nombre d’heures pour chaque jour.</p>
+      <div id="newProfDaysBox"></div>
+      <div class="row" style="margin-top:10px;margin-bottom:0">
+        <button class="main-btn" id="finishProfSetupBtn">Valider et ouvrir mon espace</button>
+      </div>
+    </div>
+
     <p class="hint" id="gateMsg" style="margin:8px 0 0;min-height:0"></p>
   </div>
 </div>
@@ -1012,6 +1029,8 @@ var remoteStatesCache = {};
 var authProf = null;
 var viewProf = null;
 var pendingProf = null;
+var newlyCreatedProf = null;
+var newlyCreatedState = null;
 mv.setDate(1); mv.setHours(0, 0, 0, 0);
 
 function isGreg(p){ return !!(p && (p.owner === true || p.id === "gregory")); }
@@ -1294,8 +1313,6 @@ function readDayScheduleEditor(prefix){
   return {workDays: wd, dayHours: dh};
 }
 
-renderDayScheduleEditor("newProfDaysBox", "npd", DEFAULT_WORK_DAYS, DEFAULT_DAY_HOURS);
-
 function loadProfiles(){
   try {
     var raw = localStorage.getItem(PROFS_KEY);
@@ -1463,38 +1480,64 @@ $("#pinIn").onkeydown = function(e){ if(e.key === "Enter") $("#pinOk").click(); 
 $("#newProfBtn").onclick = function(){
   var nm = $("#newProfName").value.trim();
   var pin = $("#newProfPin").value.trim();
-  if(!nm){ $("#gateMsg").textContent = "Entrez un prénom ou pseudo."; $("#gateMsg").style.color = "var(--bad)"; return; }
+  if(!nm){ $("#gateMsg").textContent = "Entrez un identifiant ou prénom."; $("#gateMsg").style.color = "var(--bad)"; return; }
   if(!pin || !/^\d{4,8}$/.test(pin)){
     $("#gateMsg").textContent = "Choisissez un code PIN de 4 à 8 chiffres.";
     $("#gateMsg").style.color = "var(--bad)";
     return;
   }
-  var sched = readDayScheduleEditor("npd");
   var tempId = nm.toLowerCase().replace(/[^a-z0-9]/g, "") + "_" + String(Date.now()).slice(-4);
   if(tempId === "gregory") tempId = "mem_" + String(Date.now()).slice(-4);
   var salt = tempId + "_" + Math.random().toString(36).slice(2, 7);
   hashPinAsync(pin, salt).then(function(h){
-    var p = createNewProfileWithHash(nm, h, salt);
-    p.id = tempId;
-    var st = emptyState();
-    st.cfg.workDays = sched.workDays;
-    st.cfg.dayHours = sched.dayHours;
-    st.ts = Date.now();
-    remoteStatesCache[p.id] = clone(st);
-    try { localStorage.setItem(K_PREFIX + p.id, JSON.stringify(st)); } catch(e){}
-    profiles.push(p);
-    saveProfilesLocal();
-    syncProfilesDb();
-    bindLiveAllProfiles();
-    $("#newProfName").value = ""; $("#newProfPin").value = ""; $("#gateMsg").textContent = "";
-    enterProfile(p);
+    newlyCreatedProf = createNewProfileWithHash(nm, h, salt);
+    newlyCreatedProf.id = tempId;
+    newlyCreatedState = emptyState();
+    newlyCreatedState.ts = Date.now();
+    $("#createIdForm").style.display = "none";
+    $("#postCreateTitle").textContent = "Identifiant « " + newlyCreatedProf.name + " » · Jours & heures";
+    renderDayScheduleEditor("newProfDaysBox", "npd", DEFAULT_WORK_DAYS, DEFAULT_DAY_HOURS);
+    $("#postCreateSetup").style.display = "block";
+    $("#gateMsg").textContent = "Identifiant créé. Réglez vos jours de travail et heures par jour.";
+    $("#gateMsg").style.color = "var(--ok)";
   });
+};
+
+$("#finishProfSetupBtn").onclick = function(){
+  if(!newlyCreatedProf || !newlyCreatedState) return;
+  var sched = readDayScheduleEditor("npd");
+  newlyCreatedState.cfg.workDays = sched.workDays;
+  newlyCreatedState.cfg.dayHours = sched.dayHours;
+  newlyCreatedState.cfg.hStd = sched.dayHours[1] > 0 ? sched.dayHours[1] : (sched.dayHours[0] > 0 ? sched.dayHours[0] : 8);
+  newlyCreatedState.cfg.hShort = sched.dayHours[2] > 0 ? sched.dayHours[2] : (sched.dayHours[3] > 0 ? sched.dayHours[3] : 7);
+  newlyCreatedState.ts = Date.now();
+
+  remoteStatesCache[newlyCreatedProf.id] = clone(newlyCreatedState);
+  try { localStorage.setItem(K_PREFIX + newlyCreatedProf.id, JSON.stringify(newlyCreatedState)); } catch(e){}
+  profiles.push(newlyCreatedProf);
+  saveProfilesLocal();
+  syncProfilesDb();
+  bindLiveAllProfiles();
+
+  var createdRef = newlyCreatedProf;
+  newlyCreatedProf = null;
+  newlyCreatedState = null;
+  $("#newProfName").value = "";
+  $("#newProfPin").value = "";
+  $("#postCreateSetup").style.display = "none";
+  $("#createIdForm").style.display = "block";
+  $("#gateMsg").textContent = "";
+  enterProfile(createdRef);
 };
 
 function lockToGate(){
   authProf = null;
   viewProf = null;
   pendingProf = null;
+  newlyCreatedProf = null;
+  newlyCreatedState = null;
+  $("#postCreateSetup").style.display = "none";
+  $("#createIdForm").style.display = "block";
   setSavedSession("");
   if(unsubDoc){ unsubDoc(); unsubDoc = null; }
   dbDoc = null;
@@ -2639,26 +2682,26 @@ function finishSettingsSave(pinChanged){
 }
 
 $("#cfgSaveAll").onclick=function(){
-  if(viewProf && authProf && !canAccessProfile(authProf, viewProf)){
+  if(!viewProf || !authProf) return;
+  if(!canAccessProfile(authProf, viewProf)){
     $("#cfgMsg").textContent = "Accès interdit au compte de Grégory.";
     $("#cfgMsg").style.color = "var(--bad)";
     return;
   }
   var npin = $("#profPinIn").value.trim();
   var pinChanged = false;
-  if(viewProf){
-    var nn = $("#profNameIn").value.trim();
-    if(nn) viewProf.name = nn;
-    viewProf.shareCal = !!$("#shareCalIn").checked;
-    if(npin){
-      if(!/^\d{4,8}$/.test(npin)){
-        $("#cfgMsg").textContent = "Le code PIN doit contenir entre 4 et 8 chiffres.";
-        $("#cfgMsg").style.color = "var(--bad)";
-        return;
-      }
-      pinChanged = true;
+  var nn = $("#profNameIn").value.trim();
+  if(nn) viewProf.name = nn;
+  viewProf.shareCal = !!$("#shareCalIn").checked;
+  if(npin){
+    if(!/^\d{4,8}$/.test(npin)){
+      $("#cfgMsg").textContent = "Le code PIN doit contenir entre 4 et 8 chiffres.";
+      $("#cfgMsg").style.color = "var(--bad)";
+      return;
     }
+    pinChanged = true;
   }
+
   var sched = readDayScheduleEditor("wde");
   S.cfg.workDays = sched.workDays;
   S.cfg.dayHours = sched.dayHours;
@@ -2689,7 +2732,7 @@ $("#cfgSaveAll").onclick=function(){
   var vaB=parseFloat($("#cfgVaBal").value);
   if(!isNaN(vaB)) S.va={bal:vaB,from:$("#cfgVaFrom").value||"2026-11-16"};
 
-  if(viewProf && pinChanged){
+  if(pinChanged){
     var salt = viewProf.pinSalt || (viewProf.id + "_" + Math.random().toString(36).slice(2, 7));
     hashPinAsync(npin, salt).then(function(h){
       viewProf.pinSalt = salt;
@@ -2701,12 +2744,10 @@ $("#cfgSaveAll").onclick=function(){
       finishSettingsSave(true);
     });
   } else {
-    if(viewProf){
-      profiles = profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; });
-      if(authProf && authProf.id === viewProf.id) authProf = viewProf;
-      saveProfilesLocal(); syncProfilesDb(); refreshAdminBar();
-      $("#appTitle").textContent = "Pointage · " + viewProf.name;
-    }
+    profiles = profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; });
+    if(authProf && authProf.id === viewProf.id) authProf = viewProf;
+    saveProfilesLocal(); syncProfilesDb(); refreshAdminBar();
+    $("#appTitle").textContent = "Pointage · " + viewProf.name;
     finishSettingsSave(false);
   }
 };
