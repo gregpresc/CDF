@@ -665,7 +665,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
     </div>
   </section>
 
-  <!-- CALENDRIER UNIQUE ALLÉGÉ : BASCULE PERSO / COMMUN -->
+  <!-- CALENDRIER UNIQUE : BASCULE PERSO / COMMUN -->
   <section class="card" data-pg="graph">
     <div class="card-hd"><h2 id="calCardTitle">Calendrier</h2><button class="fold-btn" data-fold>Réduire</button></div>
     <div class="card-body">
@@ -706,7 +706,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
     </div>
   </section>
 
-  <!-- RÉGLAGES (TOUTES LES RÈGLES & PARAMÈTRES CONSERVÉS) -->
+  <!-- RÉGLAGES -->
   <section class="card" data-pg="reglages">
     <div class="card-hd"><h2>Réglages</h2><button class="fold-btn" data-fold>Réduire</button></div>
     <div class="card-body">
@@ -717,10 +717,14 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
         </label>
       </div>
 
-      <h3>Profil, Face ID & PIN</h3>
+      <h3>Profil, Session, Face ID & PIN</h3>
       <div class="row">
         <label>Nom du profil<input type="text" id="profNameIn" maxlength="24"></label>
         <label>Nouveau code PIN (4–8 chiffres)<input type="password" inputmode="numeric" maxlength="8" id="profPinIn" placeholder="Laisser vide = inchangé"></label>
+      </div>
+      <div class="sw-row">
+        <div><b>Rester connecté sur cet appareil</b><small>Maintient la session ouverte sur l’app et Safari, même après plusieurs jours</small></div>
+        <input type="checkbox" id="keepSessionIn" checked>
       </div>
       <div class="sw-row">
         <div><b>Partager mon calendrier avec les autres</b><small>Visible en mode Commun (Oui / Non)</small></div>
@@ -1019,6 +1023,8 @@ var FIREBASE_CONFIG = {
 var PROFS_KEY = "pointage-cdf-profiles-v2";
 var DELETED_PROFS_KEY = "pointage-cdf-deleted-profiles-v1";
 var LAST_SESSION_KEY = "pointage-cdf-last-session-v2";
+var PERSISTENT_SESSION_KEY = "pointage-cdf-session-v3";
+var KEEP_SESSION_KEY = "pointage-cdf-keep-session-v1";
 var FAV_PROF_KEY = "pointage-cdf-fav-profile-v1";
 var PASSKEYS_KEY = "pointage-cdf-passkeys-v1";
 var K_PREFIX = "pointage-cdf-user-";
@@ -1036,8 +1042,24 @@ var viewProf = null;
 var pendingProf = null;
 var newlyCreatedProf = null;
 var newlyCreatedState = null;
-var othersCollapsed = null;
+var othersCollapsed = false;
 mv.setDate(1); mv.setHours(0, 0, 0, 0);
+
+function getKeepSessionPref(){
+  try {
+    var v = localStorage.getItem(KEEP_SESSION_KEY);
+    if(v === "0" || v === "false") return false;
+    return true;
+  } catch(e){ return true; }
+}
+function setKeepSessionPref(keep){
+  try { localStorage.setItem(KEEP_SESSION_KEY, keep ? "1" : "0"); } catch(e){}
+  if(!keep){
+    setSavedSession("", "");
+  } else if(authProf){
+    setSavedSession(authProf.id, (viewProf && viewProf.id) || authProf.id);
+  }
+}
 
 function loadPasskeysMap(){
   try { return JSON.parse(localStorage.getItem(PASSKEYS_KEY) || "{}") || {}; } catch(e){ return {}; }
@@ -1202,19 +1224,37 @@ function verifyPinMatch(pinInput, prof){
   });
 }
 
+function mergeProfileRecord(a, b){
+  var base = Object.assign({}, b || {}, a || {});
+  var pA = a || {}, pB = b || {};
+  base.id = pA.id || pB.id;
+  base.name = (pA.name && String(pA.name).trim()) || (pB.name && String(pB.name).trim()) || "Profil";
+  base.pinSalt = pA.pinSalt || pB.pinSalt || (base.id + "-salt");
+  base.pinHash = pA.pinHash || pB.pinHash || "";
+  base.shareCal = (pA.shareCal !== false) && (pB.shareCal !== false);
+  if(isGreg(base)){
+    base.id = "gregory";
+    base.owner = true;
+    base.admin = true;
+    base.shareCal = true;
+  } else {
+    base.owner = false;
+    base.admin = !!(pA.admin || pB.admin);
+  }
+  delete base.pin;
+  return base;
+}
+
 function normalizeProfilesList(arr){
   var list = Array.isArray(arr) ? arr.slice() : [];
-  var gregFound = false;
-  list = list.filter(function(p){
-    if(!p || !p.id) return false;
-    if(isGreg(p)) return true;
-    return !deletedProfileIds[p.id];
-  }).map(function(p){
+  var byId = {};
+  list.forEach(function(p){
+    if(!p || !p.id) return;
+    if(!isGreg(p) && deletedProfileIds[p.id]) return;
     var item = Object.assign({}, p);
     item.shareCal = (item.shareCal !== false);
     if(!item.pinSalt) item.pinSalt = item.id || ("salt_" + Math.random().toString(36).slice(2, 8));
     if(isGreg(item)){
-      gregFound = true;
       item.id = "gregory";
       item.owner = true;
       item.admin = true;
@@ -1232,11 +1272,12 @@ function normalizeProfilesList(arr){
       }
       delete item.pin;
     }
-    return item;
+    byId[item.id] = byId[item.id] ? mergeProfileRecord(item, byId[item.id]) : item;
   });
-  if(!gregFound){
+
+  if(!byId["gregory"]){
     var gSalt = "gregory-salt";
-    list.unshift({
+    byId["gregory"] = {
       id: "gregory",
       name: "Grégory",
       pinSalt: gSalt,
@@ -1244,9 +1285,41 @@ function normalizeProfilesList(arr){
       owner: true,
       admin: true,
       shareCal: true
-    });
+    };
   }
-  return list;
+
+  var out = [byId["gregory"]];
+  Object.keys(byId).forEach(function(k){
+    if(k !== "gregory") out.push(byId[k]);
+  });
+  return out;
+}
+
+function recoverLocalProfilesFromStorage(){
+  var recovered = [];
+  try {
+    for(var i = 0; i < localStorage.length; i++){
+      var k = localStorage.key(i);
+      if(!k || k.indexOf(K_PREFIX) !== 0) continue;
+      var pid = k.slice(K_PREFIX.length);
+      if(!pid || pid === "gregory") continue;
+      if(deletedProfileIds[pid]) continue;
+      var exists = profiles.some(function(p){ return p.id === pid; });
+      if(!exists){
+        recovered.push({
+          id: pid,
+          name: pid.replace(/_[0-9]+$/, "") || pid,
+          owner: false,
+          admin: false,
+          shareCal: true
+        });
+      }
+    }
+  } catch(e){}
+  if(recovered.length){
+    profiles = normalizeProfilesList(profiles.concat(recovered));
+    saveProfilesLocal();
+  }
 }
 
 function serializeProfilesForCloud(arr){
@@ -1416,7 +1489,7 @@ function readDayScheduleEditor(prefix){
   var wd = [], dh = [];
   for(var i = 0; i < 7; i++){
     var chk = document.getElementById(prefix + "_chk_" + i);
-    var inp = document.getElementById(prefix + "_hrs_" + idx);
+    var inp = document.getElementById(prefix + "_hrs_" + i);
     var active = !!(chk && chk.checked);
     var v = inp ? parseFloat(String(inp.value).replace(",", ".")) : 0;
     if(isNaN(v) || v < 0) v = 0;
@@ -1443,8 +1516,9 @@ function loadProfiles(){
   } catch(e){}
   if(!profiles.length){
     profiles = normalizeProfilesList([]);
-    saveProfilesLocal();
   }
+  recoverLocalProfilesFromStorage();
+  saveProfilesLocal();
 }
 function saveProfilesLocal(){
   profiles = normalizeProfilesList(profiles);
@@ -1454,14 +1528,59 @@ function syncProfilesDb(){
   if(!profsDoc) return;
   profsDoc.set({list: serializeProfilesForCloud(profiles), ts: Date.now()}, {merge: false}).catch(function(){});
 }
-function setSavedSession(id){
+
+function setSavedSession(authId, viewId){
   try {
-    if(id) localStorage.setItem(LAST_SESSION_KEY, id);
-    else localStorage.removeItem(LAST_SESSION_KEY);
+    if(!authId){
+      localStorage.removeItem(LAST_SESSION_KEY);
+      localStorage.removeItem(PERSISTENT_SESSION_KEY);
+      return;
+    }
+    localStorage.setItem(LAST_SESSION_KEY, authId);
+    if(getKeepSessionPref()){
+      var rec = {
+        authId: authId,
+        viewId: viewId || authId,
+        savedAt: Date.now(),
+        persistent: true
+      };
+      localStorage.setItem(PERSISTENT_SESSION_KEY, JSON.stringify(rec));
+    } else {
+      localStorage.removeItem(PERSISTENT_SESSION_KEY);
+    }
   } catch(e){}
 }
+
 function getSavedSession(){
-  try { return localStorage.getItem(LAST_SESSION_KEY) || ""; } catch(e){ return ""; }
+  try {
+    if(!getKeepSessionPref()) return null;
+    var raw = localStorage.getItem(PERSISTENT_SESSION_KEY);
+    if(raw){
+      var parsed = JSON.parse(raw);
+      if(parsed && parsed.authId){
+        return { authId: String(parsed.authId), viewId: String(parsed.viewId || parsed.authId) };
+      }
+    }
+    var legacy = localStorage.getItem(LAST_SESSION_KEY);
+    if(legacy){
+      return { authId: String(legacy), viewId: String(legacy) };
+    }
+  } catch(e){}
+  return null;
+}
+
+function tryRestoreSavedSession(){
+  if(authProf) return true;
+  var saved = getSavedSession();
+  if(!saved || !saved.authId) return false;
+  var aProf = profiles.filter(function(p){ return p.id === saved.authId; })[0];
+  if(!aProf) return false;
+  document.body.classList.remove("locked");
+  var tProf = profiles.filter(function(p){ return p.id === saved.viewId; })[0] || aProf;
+  authProf = aProf;
+  if(!canAccessProfile(aProf, tProf)) tProf = aProf;
+  loadViewedState(tProf, true, document.body.dataset.page || (tProf.cfg && tProf.cfg.startPage) || "pointer");
+  return true;
 }
 
 function createNewProfileWithHash(nm, pinHash, pinSalt){
@@ -1484,7 +1603,6 @@ function createNewProfileWithHash(nm, pinHash, pinSalt){
 
 function readProfileStateById(pid, isOwner){
   var ownerFlag = !!isOwner;
-  if(!ownerFlag && deletedProfileIds[pid]) return emptyState();
   var localSt = null;
   try {
     var saved = localStorage.getItem(K_PREFIX + pid);
@@ -1504,14 +1622,17 @@ function bindLiveAllProfiles(){
   if(!db) return;
   var activeIds = {};
   profiles.forEach(function(p){
-    if(!isGreg(p) && deletedProfileIds[p.id]) return;
+    if(!p || !p.id) return;
     activeIds[p.id] = true;
     if(unsubSharedListeners[p.id]) return;
     var ownerFlag = isGreg(p);
     var docRef = ownerFlag ? db.collection("pointage_cdf").doc("state") : db.collection("pointage_cdf").doc("profile_" + p.id);
     unsubSharedListeners[p.id] = docRef.onSnapshot(function(snap){
-      if(!ownerFlag && deletedProfileIds[p.id]) return;
       if(!snap || !snap.exists) return;
+      if(!ownerFlag && deletedProfileIds[p.id]){
+        delete deletedProfileIds[p.id];
+        saveDeletedIds();
+      }
       var norm = normalizeState(snap.data(), ownerFlag);
       var merged = mergeStates(remoteStatesCache[p.id], norm, ownerFlag);
       remoteStatesCache[p.id] = merged;
@@ -1533,15 +1654,18 @@ function bindLiveAllProfiles(){
 function refreshSharedStatesFromDb(cb){
   if(!db){ if(cb) cb(); return; }
   bindLiveAllProfiles();
-  var targets = profiles.filter(function(p){ return isGreg(p) || !deletedProfileIds[p.id]; });
+  var targets = profiles.filter(function(p){ return !!(p && p.id); });
   if(!targets.length){ if(cb) cb(); return; }
   var pending = targets.length;
   targets.forEach(function(p){
     var ownerFlag = isGreg(p);
     var docRef = ownerFlag ? db.collection("pointage_cdf").doc("state") : db.collection("pointage_cdf").doc("profile_" + p.id);
     docRef.get().then(function(snap){
-      if(!ownerFlag && deletedProfileIds[p.id]) return;
       if(snap && snap.exists){
+        if(!ownerFlag && deletedProfileIds[p.id]){
+          delete deletedProfileIds[p.id];
+          saveDeletedIds();
+        }
         var norm = normalizeState(snap.data(), ownerFlag);
         var merged = mergeStates(remoteStatesCache[p.id], norm, ownerFlag);
         remoteStatesCache[p.id] = merged;
@@ -1577,7 +1701,7 @@ function buildGateProfRow(p, isFav){
         othersCollapsed = false;
       } else {
         setFavProfId(p.id);
-        othersCollapsed = true;
+        othersCollapsed = false;
       }
       renderGate();
     };
@@ -1634,9 +1758,6 @@ function renderGate(){
 
   if(favProf){
     favBox.appendChild(buildGateProfRow(favProf, true));
-    if(othersCollapsed === null) othersCollapsed = true;
-  } else {
-    othersCollapsed = false;
   }
 
   var others = profiles.filter(function(p){ return !favProf || p.id !== favProf.id; });
@@ -1712,6 +1833,8 @@ $("#finishProfSetupBtn").onclick = function(){
   freshBlank.cfg.hShort = sched.dayHours[2] > 0 ? sched.dayHours[2] : (sched.dayHours[3] > 0 ? sched.dayHours[3] : 7);
   freshBlank.ts = Date.now();
 
+  delete deletedProfileIds[newlyCreatedProf.id];
+  saveDeletedIds();
   delete remoteStatesCache[newlyCreatedProf.id];
   try { localStorage.setItem(K_PREFIX + newlyCreatedProf.id, JSON.stringify(freshBlank)); } catch(e){}
   profiles.push(newlyCreatedProf);
@@ -1739,10 +1862,10 @@ function lockToGate(){
   pendingProf = null;
   newlyCreatedProf = null;
   newlyCreatedState = null;
-  othersCollapsed = getFavProfId() ? true : false;
+  othersCollapsed = false;
   $("#postCreateSetup").style.display = "none";
   $("#createIdForm").style.display = "block";
-  setSavedSession("");
+  setSavedSession("", "");
   if(unsubDoc){ unsubDoc(); unsubDoc = null; }
   dbDoc = null;
   closeDay();
@@ -1779,13 +1902,13 @@ function refreshAdminBar(){
 $("#adminTargetSel").onchange = function(){
   if(!authProf || !hasAdminRight(authProf)) return;
   var target = profiles.filter(function(p){ return p.id === this.value; }, this)[0];
-  if(target && canAccessProfile(authProf, target)) loadViewedState(target, false, "pointer");
+  if(target && canAccessProfile(authProf, target)) loadViewedState(target, true, "pointer");
 };
 
 function loadViewedState(targetProf, persistSession, forcePage){
   if(!canAccessProfile(authProf, targetProf)) return;
   viewProf = targetProf;
-  if(persistSession && authProf) setSavedSession(authProf.id);
+  if(persistSession && authProf) setSavedSession(authProf.id, targetProf.id);
   $("#appTitle").textContent = "Pointage · " + targetProf.name;
   refreshAdminBar();
 
@@ -1819,10 +1942,14 @@ function deleteProfileCompletely(target){
     try { unsubSharedListeners[id](); } catch(err){}
     delete unsubSharedListeners[id];
   }
-  if(getSavedSession() === id) setSavedSession(authProf ? authProf.id : "");
+  var saved = getSavedSession();
+  if(saved && (saved.authId === id || saved.viewId === id)){
+    if(authProf && authProf.id !== id) setSavedSession(authProf.id, authProf.id);
+    else setSavedSession("", "");
+  }
   if(viewProf && viewProf.id === id){
     var fallback = authProf || profiles[0];
-    if(fallback) loadViewedState(fallback, false, "admin");
+    if(fallback) loadViewedState(fallback, true, "admin");
   }
   saveProfilesLocal();
   syncProfilesDb();
@@ -1982,7 +2109,7 @@ $("#adminProfList").onclick = function(e){
   }
 
   if(act === "view"){
-    loadViewedState(target, false, "pointer");
+    loadViewedState(target, true, "pointer");
     return;
   }
   if(act === "closeOpen"){
@@ -2110,7 +2237,7 @@ $("#admImportFile").onchange = function(){
       incomingProfs.forEach(function(ip){
         if(!ip || !ip.id) return;
         if(ip.id === "gregory" && !isGreg(authProf)) return;
-        if(!isGreg(ip) && deletedProfileIds[ip.id]) return;
+        delete deletedProfileIds[ip.id];
         var exists = mergedProfs.some(function(mp){ return mp.id === ip.id; });
         if(!exists){
           mergedProfs.push(ip);
@@ -2118,16 +2245,11 @@ $("#admImportFile").onchange = function(){
           mergedProfs = mergedProfs.map(function(mp){
             if(mp.id !== ip.id) return mp;
             if(isGreg(mp) && !isGreg(authProf)) return mp;
-            return Object.assign({}, mp, {
-              name: ip.name || mp.name,
-              pinHash: ip.pinHash || mp.pinHash,
-              pinSalt: ip.pinSalt || mp.pinSalt,
-              admin: isGreg(mp) ? true : !!ip.admin,
-              shareCal: ip.shareCal !== false
-            });
+            return mergeProfileRecord(ip, mp);
           });
         }
       });
+      saveDeletedIds();
       profiles = normalizeProfilesList(mergedProfs);
       var count = 0;
       Object.keys(parsed.data).forEach(function(pid){
@@ -2284,1006 +2406,4 @@ function vH(){ var p = mkey(), t = 0; S.days.forEach(function(d){ if(d.date.inde
 function vaH(){ var p = mkey(), t = 0; S.days.forEach(function(d){ if(d.date.indexOf(p) === 0 && eff(d) === "c") t += plan(new Date(d.date + "T12:00:00").getTime()); }); return t; }
 function fcred(){ var p = mkey(), w = {}, r = []; S.sessions.forEach(function(x){ w[dkey(x.start)] = 1; }); S.days.forEach(function(d){ if(d.type === "f" && d.date.indexOf(p) === 0 && !w[d.date]) r.push({date: d.date, h: plan(new Date(d.date + "T12:00:00").getTime())}); }); return r; }
 function mplan(){ var n = new Date(mv.getFullYear(), mv.getMonth() + 1, 0).getDate(), t = 0; for(var i = 1; i <= n; i++){ var kk = dkey(new Date(mv.getFullYear(), mv.getMonth(), i).getTime()), sd = S.days.filter(function(d){ return d.date === kk; })[0]; if(sd && eff(sd) === "c") continue; t += plan(new Date(mv.getFullYear(), mv.getMonth(), i, 12).getTime()); } return t; }
-function payCalc(){ var now = Date.now(), tot = 0, ots = 0; msess().forEach(function(x){ tot += work(x, now); ots += ot(x, now); }); var cr = fcred().reduce(function(s, c){ return s + c.h; }, 0) + nH(); return {nh: Math.max(0, tot - ots) / H + cr, ots: ots / H, va: vH(), rt: S.cfg.rate || 0, mj: 1 + (S.cfg.maj || 0) / 100}; }
-function wsum(ws, now){ var d = new Date(ws), we = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7).getTime(), t = 0, o = 0; S.sessions.forEach(function(x){ if(x.start >= ws && x.start < we){ t += work(x, now); o += ot(x, now); } }); var c = wcred(ws); t += (c.f + c.n + c.v) * H; return {n: Math.max(0, t - o) / H, o: o / H}; }
-
-function drawSum(now){
-  var n = new Date(now), sd = new Date(n.getFullYear(), n.getMonth(), n.getDate() - (n.getHours() < 12 ? 1 : 0)), kd = dkey(sd.getTime()), td = 0;
-  S.sessions.forEach(function(x){ if(dkey(x.start) === kd) td += work(x, now); });
-  var wc = wsum(wact(), now), sv = mv; mv = new Date(n.getFullYear(), n.getMonth(), 1); var pc = payCalc(); mv = sv;
-  $("#sD").textContent = dur(td);
-  $("#sW").textContent = dur(wc.n * H);
-  $("#sWs").textContent = wc.o * H >= 60000 ? "+" + dur(wc.o * H) + " supp." : "normales";
-  $("#sM").textContent = dur((pc.nh + pc.ots + pc.va) * H);
-}
-
-function tick(){
-  if(!viewProf) return;
-  var o = openSess(), now = Date.now(), cap = mealCapMs(), capMin = Math.round(cap / 60000);
-  var pRow = $("#pauseRow");
-  if(o){
-    var el = work(o, now), s = Math.floor(el / 1000);
-    $("#timer").textContent = Math.floor(s / 3600) + ":" + pad(Math.floor(s / 60) % 60) + ":" + pad(s % 60);
-    var bk = onBreak(o);
-    $("#state").textContent = bk ? (bk.t === "m" ? "Pause repas · " + hm(bk.s) : "Pause · " + hm(bk.s)) : "En poste · " + hm(o.start);
-    var mt = pk(o, now, "m"), ov = Math.max(0, mt - cap), mm = !!bk && bk.t === "m";
-    document.body.dataset.st = bk ? (mm ? "meal" : "break") : "work";
-
-    if(bk){
-      var curDur = now - bk.s;
-      var targetMs = mm ? Math.max(60000, cap) : 15 * 60000;
-      var remMs = targetMs - curDur;
-      var pKey = o.id + "_" + bk.s;
-      if(remMs <= 0 && notifiedPauseKey !== pKey){
-        notifiedPauseKey = pKey;
-        triggerPauseEndFeedback(mm ? "Temps de repas écoulé — vous pouvez reprendre." : "Fin de pause atteinte — vous pouvez reprendre.");
-      }
-      $("#pzLbl").textContent = mm ? "Repas en cours (quota " + capMin + "m)" : "Pause en cours";
-      $("#pzMain").textContent = mm ? (ov > 0 ? hms(mt) + " (+" + hms(ov) + ")" : hms(mt)) : hms(curDur);
-      $("#repLbl").textContent = remMs > 0 ? "Fin prévue" : "Dépassement";
-      $("#repMain").textContent = remMs > 0 ? hm(now + remMs) : ("+" + hms(-remMs));
-    } else {
-      notifiedPauseKey = "";
-      var totalPauses = pk(o, now, "c") + mt;
-      var lastClosed = null;
-      (o.pauses || []).forEach(function(p){ if(p.e) lastClosed = p; });
-      $("#pzLbl").textContent = "Pauses du service";
-      $("#pzMain").textContent = totalPauses >= 1000 ? hms(totalPauses) + (ov > 0 ? " (dép. " + hms(ov) + ")" : "") : "0:00:00";
-      $("#repLbl").textContent = "Dernière reprise";
-      $("#repMain").textContent = lastClosed ? hm(lastClosed.e) : "Début " + hm(o.start);
-    }
-
-    var pe = planEnd(o.start), p = plan(o.start);
-    if(p && pe > o.start){
-      $("#bar").style.width = Math.min(100, Math.max(0, work(o, now) / (p * H) * 100)) + "%";
-      if(work(o, now) < p * H){
-        $("#kpi1L").textContent = "Reste à faire";
-        $("#hint").textContent = dur(p * H - work(o, now));
-      } else {
-        $("#kpi1L").textContent = "Heures supp.";
-        $("#hint").textContent = "+" + dur(work(o, now) - p * H);
-      }
-    } else {
-      $("#bar").style.width = "0";
-      $("#kpi1L").textContent = "Objectif";
-      $("#hint").textContent = "Libre";
-    }
-    $("#toggle").textContent = bk ? "Reprendre avant de partir" : "⏹ Pointer le départ";
-    $("#toggle").disabled = !!bk;
-    $("#brk").style.display = "block"; $("#brk").textContent = bk ? "▶ Reprendre" : "⏸ Pause";
-    $("#brm").style.display = bk ? "none" : "block"; $("#brm").textContent = "🍽️ Repas (" + capMin + "m)";
-    if(pRow) pRow.classList.toggle("single", !!bk);
-    var need = p * H - work(o, now), fe = $("#fullEnd");
-    $("#kpi2L").textContent = "Fin complète";
-    fe.textContent = (S.cfg.showFullEnd !== false && p) ? (need > 0 ? hm(now + need) : "Atteinte ✓") : "—";
-    var fgtLimit = (S.cfg.fgtH ?? 9.5) * H;
-    if(S.cfg.enableFgt !== false && (p ? need < -90 * 60000 : (now - o.start) > fgtLimit) && !fgIgn){
-      if(!fgShown){ $("#fgIn").value = toL(p ? now + need : o.start + 8 * H); fgShown = true; }
-      $("#fgTxt").textContent = "Ouvert depuis " + dur(now - o.start) + ". Départ oublié ?";
-      $("#fgt").style.display = "block";
-    } else $("#fgt").style.display = "none";
-  } else {
-    notifiedPauseKey = "";
-    $("#timer").textContent = "0:00:00"; $("#state").textContent = "Hors service";
-    $("#pzLbl").textContent = "Pause / Repas"; $("#pzMain").textContent = "0:00:00";
-    $("#repLbl").textContent = "Reprise"; $("#repMain").textContent = "—";
-    $("#bar").style.width = "0";
-    $("#toggle").textContent = "▶ Pointer l’arrivée"; $("#toggle").disabled = false;
-    $("#brk").style.display = "none"; $("#brm").style.display = "none";
-    document.body.dataset.st = "off"; $("#fgt").style.display = "none"; fgShown = false; fgIgn = false;
-    var pn = plan(now);
-    $("#kpi1L").textContent = "Service prévu";
-    $("#hint").textContent = pn > 0 ? nf(pn) + " h" : "Repos";
-    $("#kpi2L").textContent = "Fin si départ now";
-    $("#fullEnd").textContent = (S.cfg.showFullEnd !== false && new Date(now).getHours() >= 12 && pn > 0) ? hm(now + pn * H) : "—";
-  }
-
-  var ws = wsel(), wd = new Date(ws), we = new Date(wd.getFullYear(), wd.getMonth(), wd.getDate() + 7).getTime(), tot = 0, ots = 0;
-  S.sessions.forEach(function(x){ if(x.start >= ws && x.start < we){ tot += work(x, now); ots += ot(x, now); } });
-  var wc = wcred(ws), wpl = wplan(ws) - wc.va;
-  tot += (wc.f + wc.n + wc.v) * H;
-  $("#wk").textContent = dur(Math.max(0, tot - ots)) + " / " + nf(wpl) + " h";
-  $("#wkS").textContent = dur(ots);
-  $("#wkbar").style.width = Math.min(100, wpl > 0 ? Math.max(0, tot - ots) / (wpl * H) * 100 : 0) + "%";
-  var wi = [];
-  if(wc.f + wc.n > 0) wi.push("Fériés/récups : " + dur((wc.f + wc.n) * H));
-  if(wc.v > 0) wi.push("VA : " + dur(wc.v * H));
-  if(wc.va > 0) wi.push("Mutuelle : " + dur(wc.va * H));
-  $("#wkot").textContent = wi.join(" · ");
-  var rt = S.cfg.rate || 0, bn = Math.max(0, Math.max(0, tot - ots) / H - wc.v) * rt, on = ots / H * rt * (1 + (S.cfg.maj || 0) / 100);
-  $("#pay").style.display = S.cfg.showPay !== false ? "block" : "none";
-  $("#pay").textContent = "Estimation : " + bn.toFixed(2).replace(".", ",") + " € brut + " + on.toFixed(2).replace(".", ",") + " € supp.";
-  var diff = tot - ots - wpl * H;
-  $("#wkhint").textContent = diff >= 0 ? "Objectif atteint" : "Reste " + dur(-diff);
-  var fm2 = function(t){ return new Date(t).toLocaleDateString("fr-FR", {day: "numeric", month: "short"}); };
-  $("#wTitle").textContent = wo === 0 ? "Cette semaine" : wo < 0 ? "Semaine passée" : "Semaine suivante";
-  $("#wSub").textContent = fm2(ws) + " → " + fm2(new Date(wd.getFullYear(), wd.getMonth(), wd.getDate() + 4).getTime());
-  $("#undoBtn").style.display = (S.cfg.enableUndo !== false && lastSnap && now - lastSnap.t < 60000) ? "block" : "none";
-
-  var pg = document.body.dataset.page;
-  if(pg === "pointer") drawSum(now);
-  if(pg === "semaine") drawWk(ws, now);
-  if(pg === "mois") drawMonth();
-}
-
-function drawWk(ws, now){
-  var d0 = new Date(ws), td = dkey(now), h = "";
-  for(var i = 0; i < 7; i++){
-    var dt = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i), k = dkey(dt.getTime()), pl = plan(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), 12).getTime());
-    var ss = S.sessions.filter(function(x){ return dkey(x.start) === k; }), sp = S.days.filter(function(d){ return d.date === k; })[0];
-    if(pl === 0 && !ss.length && !sp) continue;
-    var v = "";
-    if(ss.length){ var w = 0, o = 0; ss.forEach(function(x){ w += work(x, now); o += ot(x, now); }); v = dur(w) + (o >= 60000 ? " · +" + dur(o) + " supp." : ""); }
-    else if(sp){ v = lab(sp.type) + (eff(sp) === "c" ? " (à part)" : " · " + dur(pl * H)); }
-    else v = k <= td ? "Non pointé" : nf(pl) + " h prévu";
-    h += '<div class="dr" data-k="' + k + '" style="cursor:pointer"><span>' + dt.toLocaleDateString("fr-FR", {weekday: "short", day: "numeric"}) + '</span><span>' + v + '</span></div>';
-  }
-  $("#wkDays").innerHTML = h;
-}
-
-function drawPlan(){
-  var d0 = new Date(wsel()), h = "";
-  for(var i = 0; i < 7; i++){
-    var dt = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i), k = dkey(dt.getTime()), pl = plan(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), 12).getTime());
-    h += '<div class="dr"><span>' + dt.toLocaleDateString("fr-FR", {weekday: "short", day: "numeric"}) + '</span><span><input type="number" class="pli" data-k="' + k + '" step="0.25" min="0" max="24" value="' + pl + '" style="width:72px"> h · <b class="ple">' + (pl > 0 ? endT(pl) : "—") + '</b></span></div>';
-  }
-  $("#plRows").innerHTML = h;
-  plTot();
-}
-function plTot(){
-  var t = 0, t0 = 0;
-  document.querySelectorAll("#plRows .pli").forEach(function(i){
-    var v = parseFloat(String(i.value).replace(",", "."));
-    if(!isNaN(v)) t += v;
-    t0 += plan0(new Date(i.dataset.k + "T12:00:00").getTime());
-    var e = i.parentNode.querySelector(".ple");
-    if(e) e.textContent = (!isNaN(v) && v > 0) ? endT(v) : "—";
-  });
-  $("#plTot").textContent = "Total : " + nf(t) + " h (habituel : " + nf(t0) + " h)";
-}
-function plVals(){ var r = [], ok = true; document.querySelectorAll("#plRows .pli").forEach(function(i){ var v = parseFloat(String(i.value).replace(",", ".")); if(isNaN(v) || v < 0 || v > 24) ok = false; r.push({k: i.dataset.k, v: v}); }); return ok ? r : null; }
-function plApply(r, off){ S.plan = S.plan || {}; r.forEach(function(x){ var d = new Date(x.k + "T12:00:00"); d.setDate(d.getDate() + off); var k = dkey(d.getTime()); if(Math.abs(x.v - plan0(d.getTime())) < 0.001) delete S.plan[k]; else S.plan[k] = x.v; }); }
-
-function drawMonth(){
-  var now = Date.now(), tot = 0, ots = 0, pzs = 0, dd = {};
-  msess().forEach(function(x){ tot += work(x, now); ots += ot(x, now); pzs += pz(x, now); dd[new Date(x.start).getDate()] = 1; });
-  var nd = Object.keys(dd).length, rt = S.cfg.rate || 0, mj = 1 + (S.cfg.maj || 0) / 100, nh = Math.max(0, tot - ots), pl = mplan(), fh = fcred().reduce(function(s, c){ return s + c.h; }, 0), va = vaH(), fv = vH(), fn = nH();
-  tot += (fh + fn + fv) * H; nh += (fh + fn + fv) * H; nd += fcred().length;
-  $("#mTitle").textContent = mv.toLocaleDateString("fr-FR", {month: "long", year: "numeric"});
-  $("#mTot").textContent = dur(tot);
-  $("#mBar").style.width = Math.min(100, pl ? tot / (pl * H) * 100 : 0) + "%";
-  $("#mHint").textContent = tot >= pl * H ? "Prévu atteint (" + pl + " h)" : "Reste " + dur(pl * H - tot) + " sur " + pl + " h";
-  var rows = [
-    ["Heures normales", dur(nh)],
-    ["Heures supp.", dur(ots)],
-    ["Pauses déduites", dur(pzs)],
-    ["Jours travaillés", nd],
-    ["Fériés/récups/maladie", fn ? dur(fn * H) : "aucun"],
-    ["VA (ONVA)", fv ? dur(fv * H) : "aucun"],
-    ["Mutuelle", va ? dur(va * H) : "aucun"]
-  ];
-  if(S.cfg.showPay !== false){
-    rows.push(["Normal brut", eur((nh / H - fv) * rt)]);
-    rows.push(["Supp. net", eur(ots / H * rt * mj)]);
-  }
-  $("#mRows").innerHTML = rows.map(function(r){ return '<div class="dr"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>'; }).join("");
-}
-
-function drawSp(){
-  var earned = 0, used = 0;
-  S.days.forEach(function(d){ if(d.type === "f") earned++; if(d.type === "r") used++; });
-  var bal = earned - used;
-  $("#rcBal").textContent = "Récupérations : " + bal + " j (" + earned + " gagnés, " + used + " pris)";
-  var p = mkey(), ul = $("#spList"); ul.innerHTML = "";
-  S.days.filter(function(d){ return d.date.indexOf(p) === 0; }).sort(function(a, b){ return a.date < b.date ? -1 : 1; }).forEach(function(d){
-    var li = document.createElement("li"); li.className = "dr";
-    var dt = new Date(d.date + "T12:00:00");
-    var s1 = document.createElement("span"); s1.textContent = dt.toLocaleDateString("fr-FR", {weekday: "short", day: "numeric"}) + " · " + lab(d.type);
-    var b = document.createElement("button"); b.className = "x"; b.textContent = "×";
-    b.onclick = function(){ S.days = S.days.filter(function(x){ return x.id !== d.id; }); save(true); drawSp(); drawMonth(); drawCal(); render(); };
-    li.appendChild(s1); li.appendChild(b); ul.appendChild(li);
-  });
-  var vk = S.va ? S.days.filter(function(d){ return d.type === "c" && d.date >= S.va.from; }).length : 0, vr = S.va ? S.va.bal - vk : null;
-  $("#vaInfo").textContent = S.va ? "VA restants : " + vr + " j (base " + S.va.bal + " j au " + S.va.from + ")" : "";
-  $("#spRec").innerHTML = '<div class="dr"><span>Solde récup</span><span>' + bal + ' j</span></div><div class="dr"><span>Solde VA</span><span>' + (vr === null ? "–" : vr + " j") + '</span></div>';
-  drawNb();
-}
-
-function drawNb(){
-  var L = S.days.filter(function(d){ return d.type === "p"; }).sort(function(a, b){ return a.date < b.date ? -1 : 1; });
-  var totQ = nbTotal(), empQ = nbEmp();
-  $("#nbBirth").value = (S.nb && S.nb.birth) || "";
-  $("#nbBar").style.width = Math.min(100, totQ > 0 ? L.length / totQ * 100 : 0) + "%";
-  $("#nbStat").innerHTML = '<div class="dr"><span>Pris</span><span>' + L.length + ' / ' + totQ + '</span></div><div class="dr"><span>Employeur / Mutuelle</span><span>' + Math.min(empQ, L.length) + ' / ' + Math.max(0, L.length - empQ) + '</span></div>';
-  var ul = $("#nbList"); ul.innerHTML = "";
-  L.forEach(function(d, i){
-    var li = document.createElement("li"); li.className = "dr";
-    var s1 = document.createElement("span"); s1.textContent = d.date + " · " + (i < empQ ? "employeur" : "mutuelle");
-    var b = document.createElement("button"); b.className = "x"; b.textContent = "×";
-    b.onclick = function(){ S.days = S.days.filter(function(x){ return x.id !== d.id; }); save(true); drawSp(); drawMonth(); drawCal(); render(); };
-    li.appendChild(s1); li.appendChild(b); ul.appendChild(li);
-  });
-}
-
-function easter(y){ var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),dy=(h+l-7*m+114)%31+1; return new Date(y,mo-1,dy); }
-function beHol(y){ var e=easter(y),ad=function(n){return new Date(y,e.getMonth(),e.getDate()+n)}; return [[new Date(y,0,1),"Jour de l’An"],[ad(1),"Lundi de Pâques"],[new Date(y,4,1),"Fête du Travail"],[ad(39),"Ascension"],[ad(50),"Lundi de Pentecôte"],[new Date(y,6,21),"Fête nationale"],[new Date(y,7,15),"Assomption"],[new Date(y,10,1),"Toussaint"],[new Date(y,10,11),"Armistice"],[new Date(y,11,25),"Noël"]]; }
-function bel(y){ var o={d:{},e:{}}; if(S.cfg.showBelHol===false) return o; [y-1,y,y+1].forEach(function(Y){ beHol(Y).forEach(function(h){ var dt=h[0],ev=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()-1); o.d[dkey(dt.getTime())]=h[1]; o.e[dkey(ev.getTime())]={n:h[1],w:plan(new Date(ev.getFullYear(),ev.getMonth(),ev.getDate(),12).getTime())>0}; }); }); return o; }
-
-var DOT_COLS = ["#6d4cf0", "#17895a", "#3a74f0", "#d98206", "#c2409a", "#1596a8"];
-
-function setCalMode(nextMode){
-  calMode = (nextMode === "commun") ? "commun" : "perso";
-  $("#modePersoBtn").classList.toggle("active", calMode === "perso");
-  $("#modeCommunBtn").classList.toggle("active", calMode === "commun");
-  closeDay();
-  drawCal();
-  if(calMode === "commun") refreshSharedStatesFromDb(drawCal);
-}
-$("#modePersoBtn").onclick = function(){ setCalMode("perso"); };
-$("#modeCommunBtn").onclick = function(){ setCalMode("commun"); };
-
-function drawCal(){
-  var y = mv.getFullYear(), m = mv.getMonth(), n = new Date(y, m + 1, 0).getDate();
-  var off = (new Date(y, m, 1).getDay() + 6) % 7;
-  var td = dkey(Date.now()), now = Date.now(), B = bel(y), prefix = y + "-" + pad(m + 1);
-  $("#cTitle").textContent = mv.toLocaleDateString("fr-FR", {month: "long", year: "numeric"});
-
-  if(calMode === "commun"){
-    if(!comSelDay || comSelDay.indexOf(prefix) !== 0){
-      comSelDay = (td.indexOf(prefix) === 0) ? td : (prefix + "-01");
-    }
-    var sharedProfs = profiles.filter(function(p){ return sharesCalendar(p); });
-    var colorMap = {};
-    sharedProfs.forEach(function(p, idx){ colorMap[p.id] = DOT_COLS[idx % DOT_COLS.length]; });
-
-    $("#calSum").textContent = sharedProfs.length
-      ? ("Commun · " + sharedProfs.map(function(p){ return p.name; }).join(", "))
-      : "Commun · Aucun calendrier partagé";
-
-    $("#calLegend").innerHTML = sharedProfs.map(function(p){
-      return '<span><i style="background:' + colorMap[p.id] + '"></i>' + p.name + '</span>';
-    }).join("") + '<span><i style="background:#c2409a"></i>Férié BE</span>';
-
-    var byDay = {};
-    sharedProfs.forEach(function(p){
-      var st = (viewProf && viewProf.id === p.id) ? S : readProfileStateById(p.id, isGreg(p));
-      (st.sessions || []).forEach(function(x){
-        var dk = dkey(x.start);
-        if(dk.indexOf(prefix) !== 0) return;
-        byDay[dk] = byDay[dk] || [];
-        byDay[dk].push({
-          pid: p.id,
-          color: colorMap[p.id],
-          text: p.name + " · " + hm(x.start) + "→" + (x.end ? hm(x.end) : "en cours") + " (" + dur(workForState(st, x, now)) + ")"
-        });
-      });
-      (st.days || []).forEach(function(d){
-        if(!d || !d.date || d.date.indexOf(prefix) !== 0) return;
-        var hasSess = (st.sessions || []).some(function(x){ return dkey(x.start) === d.date; });
-        if(hasSess) return;
-        byDay[d.date] = byDay[d.date] || [];
-        byDay[d.date].push({
-          pid: p.id,
-          color: colorMap[p.id],
-          text: p.name + " · " + lab(d.type)
-        });
-      });
-    });
-
-    var gh = "";
-    ["L","M","M","J","V","S","D"].forEach(function(l){ gh += '<div class="cl">' + l + '</div>'; });
-    for(var i = 0; i < off; i++) gh += '<div></div>';
-    for(var d = 1; d <= n; d++){
-      var k = prefix + "-" + pad(d);
-      var entries = byDay[k] || [];
-      var uniquePids = [];
-      entries.forEach(function(it){ if(uniquePids.indexOf(it.pid) < 0) uniquePids.push(it.pid); });
-      var dots = uniquePids.length ? '<div class="sh-dots">' + uniquePids.map(function(pid){
-        return '<span class="sh-dot" style="background:' + colorMap[pid] + '"></span>';
-      }).join("") + '</div>' : '';
-      var cls = "cd" + (uniquePids.length ? " kw" : "") + (B.d[k] ? " kh" : "") + (k === td ? " kt" : "") + (k === comSelDay ? " ksel" : "");
-      gh += '<div class="' + cls + '" data-comk="' + k + '"><span class="dn">' + d + '</span>' + dots + '</div>';
-    }
-    $("#cal").innerHTML = gh;
-
-    var selList = byDay[comSelDay] || [];
-    var dtSel = new Date(comSelDay + "T12:00:00");
-    var hdTxt = dtSel.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
-    var holTag = B.d[comSelDay] ? '<span class="dpc">🇧🇪 ' + B.d[comSelDay] + '</span>' : '';
-    $("#calDetail").innerHTML = '<div class="sh-day"><div class="sh-day-hd">' + hdTxt + '</div>' + holTag + (
-      selList.length
-        ? '<div>' + selList.map(function(it){
-            return '<span class="sh-chip"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + it.color + '"></i>' + it.text + '</span>';
-          }).join("") + '</div>'
-        : '<span class="hint" style="margin:0;min-height:0">Rien ce jour.</span>'
-    ) + '</div>';
-    return;
-  }
-
-  var w = {}, sp = {}, h = "";
-  S.sessions.forEach(function(x){ w[dkey(x.start)] = 1; });
-  S.days.forEach(function(d){ sp[d.date] = d.type === "p" ? (eff(d) === "n" ? "p1" : "p2") : d.type; });
-  ["L","M","M","J","V","S","D"].forEach(function(l){ h += '<div class="cl">' + l + '</div>'; });
-  var hd = {};
-  S.sessions.forEach(function(x){ var kk = dkey(x.start); hd[kk] = (hd[kk] || 0) + work(x, now); });
-  S.days.forEach(function(d){ var e = eff(d); if(!hd[d.date] && (e === "f" || e === "n" || e === "r" || e === "v")) hd[d.date] = plan(new Date(d.date + "T12:00:00").getTime()) * H; });
-  for(var i = 0; i < off; i++) h += '<div></div>';
-  for(var d = 1; d <= n; d++){
-    var k = prefix + "-" + pad(d), t = sp[k], c = t ? "k" + t : w[k] ? "kw" : plan(new Date(y, m, d, 12).getTime()) === 0 ? "kx" : "";
-    var hv = hd[k] ? '<span class="dh">' + Math.round(hd[k] / H * 10) / 10 + 'h</span>' : "";
-    h += '<div class="cd ' + c + (B.d[k] ? " kh" : "") + (S.nb && S.nb.birth === k ? " kbd" : "") + (k === td ? " kt" : "") + (k === curDay ? " ksel" : "") + '" data-k="' + k + '"><span class="dn">' + d + '</span>' + hv + '</div>';
-  }
-  $("#cal").innerHTML = h;
-
-  $("#calLegend").innerHTML =
-    '<span><i style="background:var(--vio)"></i>Pointé</span>' +
-    '<span><i style="background:var(--work)"></i>Férié trav.</span>' +
-    '<span><i style="background:var(--meal)"></i>Férié non trav.</span>' +
-    '<span><i style="background:#1596a8"></i>Récup</span>' +
-    '<span><i style="background:#e3a008"></i>VA</span>' +
-    '<span><i style="background:#dc2626"></i>Maladie</span>' +
-    '<span><i style="background:#f97316"></i>Naissance</span>' +
-    (S.cfg.showBelHol !== false ? '<span><i style="background:#c2409a"></i>Férié BE</span>' : '');
-
-  var pcx = payCalc();
-  $("#calSum").textContent = dur((pcx.nh + pcx.ots + pcx.va) * H) + " · " + Object.keys(w).filter(function(k){ return k.indexOf(prefix) === 0; }).length + " j pointés";
-
-  var fm = function(x){ return x.toLocaleDateString("fr-FR", {weekday: "short", day: "numeric", month: "short"}); }, lh = "";
-  Object.keys(B.d).filter(function(k){ return k.indexOf(prefix) === 0; }).sort().forEach(function(k){
-    var dt = new Date(k + "T12:00:00"), ev = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - 1), ek = dkey(ev.getTime()), e = B.e[ek];
-    lh += '<div class="hl"><b>🇧🇪 ' + fm(dt) + ' · ' + B.d[k] + '</b>';
-    if(e && e.w && !sp[ek]) lh += '<br><button class="sec-btn bh" data-d="' + ek + '" data-t="f">Travaillé (+1)</button><button class="sec-btn bh" data-d="' + ek + '" data-t="n">Non trav.</button>';
-    lh += '</div>';
-  });
-  $("#calDetail").innerHTML = lh || '<p class="hint" style="min-height:0">Aucun férié ce mois.</p>';
-  $("#calDetail").onclick = function(ev){
-    var b = ev.target.closest("button[data-d]");
-    if(!b) return;
-    var d = b.dataset.d;
-    S.days = S.days.filter(function(x){ return x.date !== d; });
-    S.days.push({id: Date.now(), date: d, type: b.dataset.t, updatedAt: Date.now()});
-    save(true); drawCal(); drawSp(); drawMonth(); render();
-  };
-}
-
-function renderSessionPausesHtml(x){
-  var ps = x.pauses || [];
-  if(!ps.length) return '<div class="hint" style="margin:4px 0 0;min-height:0">Aucune pause sur ce service.</div>';
-  return ps.map(function(p, idx){
-    var lbl = (p.t === "m" ? "🍽️ Repas" : "⏸ Pause") + " · " + hm(p.s) + " → " + (p.e ? hm(p.e) : "en cours");
-    return '<div class="pz-chip"><span>' + lbl + '</span><button type="button" class="x" data-act="delpz" data-id="' + x.id + '" data-pidx="' + idx + '" title="Supprimer">×</button></div>';
-  }).join("");
-}
-
-function openDay(k){
-  curDay=k; var dt=new Date(k+"T12:00:00"), now=Date.now(), B=bel(dt.getFullYear());
-  var ss=S.sessions.filter(function(x){return dkey(x.start)===k}).sort(function(a,b){return a.start-b.start});
-  var sp=S.days.filter(function(d){return d.date===k})[0], h="";
-  $("#dpT").textContent=dt.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
-  if(B.d[k]) h+='<span class="dpc">🇧🇪 '+B.d[k]+'</span>';
-  if(S.nb&&S.nb.birth===k) h+='<span class="dpc">👶 Naissance</span>';
-  if(sp) h+='<div class="dpr"><b>'+lab(sp.type)+'</b><div class="dpa"><button class="sec-btn" data-act="deld" data-id="'+sp.id+'">Retirer</button></div></div>';
-  ss.forEach(function(x){
-    h+='<div class="dpr">' +
-      '<div class="dr"><span>Service</span><span>'+hm(x.start)+' → '+(x.end?hm(x.end):'en cours')+'</span></div>' +
-      '<div class="dr"><span>Payées</span><span>'+dur(work(x,now))+'</span></div>' +
-      '<div class="row" style="margin:6px 0">' +
-        '<label>Arrivée<input type="datetime-local" id="es_'+x.id+'" value="'+toL(x.start)+'"></label>' +
-        '<label>Départ (vide = en cours)<input type="datetime-local" id="ee_'+x.id+'" value="'+(x.end?toL(x.end):"")+'"></label>' +
-      '</div>' +
-      renderSessionPausesHtml(x) +
-      '<div class="dpa">' +
-        '<button class="sec-btn" data-act="savesvc" data-id="'+x.id+'">Enregistrer service</button>' +
-        '<button class="sec-btn" data-act="addpz" data-id="'+x.id+'" data-pt="c">+ Pause</button>' +
-        '<button class="sec-btn" data-act="addpz" data-id="'+x.id+'" data-pt="m">+ Repas</button>' +
-        '<button class="sec-btn danger-btn" data-act="dels" data-id="'+x.id+'">Supprimer</button>' +
-      '</div>' +
-    '</div>';
-  });
-  h+='<div class="dpa2"><div class="dpb">'+[["s","+ Service"],["f","Férié trav."],["n","Férié non trav."],["r","Récup"],["c","VA"],["m","Maladie"],["p","Naissance"]].map(function(a){return '<button class="sec-btn" data-act="add" data-t="'+a[0]+'">'+a[1]+'</button>'}).join("")+'</div><label class="dpto">Jusqu’au<input type="date" id="dpTo" min="'+k+'"></label><div id="dpSv"></div><p id="dpMsg" class="hint" style="margin:6px 0 0;min-height:0"></p></div>';
-  $("#dpB").innerHTML=h; $("#dayPop").style.display="block"; drawCal();
-}
-function closeDay(){ curDay=null; var P=$("#dayPop"); if(P) P.style.display="none"; if(viewProf && document.body.dataset.page==="graph") drawCal(); }
-$("#dpX").onclick=closeDay;
-$("#editTodayBtn").onclick=function(){ openDay(dkey(Date.now())); };
-$("#cal").onclick=function(e){
-  var cCom = e.target.closest(".cd[data-comk]");
-  if(cCom){ comSelDay = cCom.dataset.comk; drawCal(); return; }
-  var c = e.target.closest(".cd[data-k]");
-  if(c) openDay(c.dataset.k);
-};
-$("#wkDays").onclick=function(e){ var r=e.target.closest("[data-k]"); if(r) openDay(r.dataset.k); };
-$("#dpB").onclick=function(ev){
-  var b=ev.target.closest("button[data-act]"); if(!b)return;
-  var a=b.dataset.act, k=curDay, id=+b.dataset.id;
-  if(a==="savesvc"){
-    var sObj=S.sessions.filter(function(y){return y.id===id})[0];
-    if(!sObj)return;
-    var stVal=fromL($("#es_"+id).value), enVal=fromL($("#ee_"+id).value);
-    if(!stVal || (enVal && enVal<=stVal))return;
-    snap();
-    sObj.start=stVal;
-    sObj.end=enVal||null;
-    sObj.updatedAt=Date.now();
-    save(true); render(); drawCal(); openDay(k); return;
-  }
-  if(a==="addpz"){
-    var sObj2=S.sessions.filter(function(y){return y.id===id})[0];
-    if(!sObj2)return;
-    var pType=b.dataset.pt||"c";
-    var minStr=prompt("Durée en minutes (ex. 15 ou 30) :", pType==="m"?"30":"15");
-    if(minStr===null)return;
-    var mins=parseFloat(String(minStr).replace(",","."));
-    if(isNaN(mins)||mins<=0)return;
-    snap();
-    sObj2.pauses=sObj2.pauses||[];
-    var pStart=sObj2.start+3600000;
-    var maxEnd=(sObj2.end||Date.now());
-    if(pStart>=maxEnd) pStart=sObj2.start+Math.max(60000,Math.floor((maxEnd-sObj2.start)/3));
-    var pEnd=Math.min(maxEnd,pStart+Math.round(mins*60000));
-    sObj2.pauses.push({s:pStart,e:pEnd,t:pType});
-    sObj2.updatedAt=Date.now();
-    save(true); render(); drawCal(); openDay(k); return;
-  }
-  if(a==="delpz"){
-    var sObj3=S.sessions.filter(function(y){return y.id===id})[0];
-    var pIdx=+b.dataset.pidx;
-    if(!sObj3||!Array.isArray(sObj3.pauses))return;
-    snap();
-    sObj3.pauses.splice(pIdx,1);
-    sObj3.updatedAt=Date.now();
-    save(true); render(); drawCal(); openDay(k); return;
-  }
-  if(a==="dels"){ snap(); S.sessions=S.sessions.filter(function(y){return y.id!==id}); save(true); render(); drawCal(); openDay(k); return; }
-  if(a==="deld"){ S.days=S.days.filter(function(y){return y.id!==id}); save(true); render(); drawSp(); drawMonth(); drawCal(); openDay(k); return; }
-  if(a==="add"){
-    var t=b.dataset.t;
-    if(t==="s"){ var d7=plan(new Date(k+"T12:00:00").getTime()); $("#dpSv").innerHTML='<div class="row"><label>Arrivée<input type="time" id="dsA" value="'+(S.cfg.defStart||"17:00")+'"></label><label>Départ<input type="time" id="dsB" value="'+(d7>0?endT(d7):"01:00")+'"></label></div><button class="sec-btn" data-act="svcok">Valider</button>'; return; }
-    var to=$("#dpTo").value||k, cur=new Date(k+"T12:00:00"), end=new Date(to+"T12:00:00"), n=0, multi=to>k, cnt=S.days.filter(function(d){return d.type==="p"}).length, capQ=nbTotal();
-    for(var g=0;cur<=end&&g<150;g++,cur.setDate(cur.getDate()+1)){
-      var kk=dkey(cur.getTime()); if(multi&&plan(cur.getTime())===0)continue;
-      if(t==="p"){ if(S.days.some(function(d){return d.date===kk&&d.type==="p"}))continue; if(cnt>=capQ)break; cnt++; }
-      S.days=S.days.filter(function(d){return d.date!==kk}); S.days.push({id:Date.now()+g,date:kk,type:t,updatedAt:Date.now()}); n++;
-    }
-    save(true); render(); drawSp(); drawMonth(); drawCal(); $("#dpMsg").textContent=n+" ajouté(s)"; return;
-  }
-  if(a==="svcok"){ var A=$("#dsA").value,Bb=$("#dsB").value; if(!A||!Bb)return; var st=new Date(k+"T"+A).getTime(),en=new Date(k+"T"+Bb).getTime(); if(en<=st)en+=86400000; snap(); S.sessions.push({id:Date.now(),start:st,end:en,pauses:[],updatedAt:Date.now()}); save(true); render(); drawCal(); openDay(k); }
-};
-
-function render(){
-  if(!viewProf) return;
-  var ul=$("#list"); ul.innerHTML="";
-  var wsd={}; S.sessions.forEach(function(x){ wsd[dkey(x.start)]=1; });
-  var arr=S.sessions.concat(S.days.filter(function(d){return !wsd[d.date]}).map(function(d){return {day:1,id:d.id,type:d.type,date:d.date,start:new Date(d.date+"T12:00:00").getTime()}})).sort(function(a,b){return b.start-a.start}).slice(0,500);
-  $("#empty").style.display=arr.length?"none":"block";
-  var nw0=Date.now(), mt={}, lm="", mk=function(x){var d=new Date(x.start);return d.getFullYear()+"-"+pad(d.getMonth()+1)}, hrs=function(x){return x.day?(eff(x)==="c"?0:plan(x.start)*H):work(x,nw0)};
-  arr.forEach(function(x){ var m=mk(x); mt[m]=(mt[m]||0)+hrs(x); });
-  arr.forEach(function(x){
-    var m0=mk(x);
-    if(m0!==lm){
-      lm=m0; var hmo=document.createElement("li"); hmo.className="gm"; hmo.dataset.k=m0;
-      hmo.innerHTML="<span>"+(colM[m0]?"▸ ":"▾ ")+new Date(x.start).toLocaleDateString("fr-FR",{month:"long",year:"numeric"})+"</span><span>"+dur(mt[m0])+"</span>";
-      hmo.onclick=function(){ colM[m0]=!colM[m0]; render(); }; ul.appendChild(hmo);
-    }
-    var k=x.day?x.date:dkey(x.start), dt=new Date(k+"T12:00:00"), sp=x.day?x:spOf(x.start), tp=sp?sp.type:"";
-    var col=!sp?"var(--vio)":tp==="f"?"var(--work)":tp==="p"?"#f97316":tp==="c"?"#e3a008":tp==="m"?"#dc2626":"var(--meal)";
-    var li=document.createElement("li"); li.className="hr"; li.style.setProperty("--c",col);
-    var main=x.day?lab(tp):(hm(x.start)+" → "+(x.end?hm(x.end):"en cours"));
-    var val=x.day?(eff(x)==="c"?"à part":dur(plan(x.start)*H)):dur(work(x,nw0));
-    var o=!x.day?ot(x,nw0):0;
-    li.innerHTML='<div class="hb"><b>'+dt.getDate()+'</b><small>'+dt.toLocaleDateString("fr-FR",{weekday:"short"})+'</small></div><div class="hm"><div class="h1">'+main+'</div><div class="hc">'+(o>=60000?'<span class="sp">+'+dur(o)+' supp.</span>':'')+(sp&&!x.day?'<span>'+lab(tp)+'</span>':'')+'</div></div><div class="hv"><b>'+val+'</b><small>'+(x.day?'jour':'payées')+'</small></div>';
-    li.onclick=function(){ openDay(k); }; ul.appendChild(li);
-  });
-  var cur=""; Array.prototype.forEach.call(ul.children,function(e){if(e.className==="gm")cur=e.dataset.k;e.style.display=(colM[cur]&&e.className!=="gm")?"none":""});
-  tick();
-}
-
-$("#toggle").onclick=function(){var o0=openSess();if(o0&&onBreak(o0))return;snap();var o=openSess();if(o){var n=Date.now(),bk=onBreak(o);if(bk)bk.e=n;o.end=n;o.updatedAt=n}else S.sessions.push({id:Date.now(),start:Date.now(),end:null,pauses:[],updatedAt:Date.now()});save(true);render()};
-$("#brk").onclick=function(){snap();var o=openSess();if(!o)return;var n=Date.now(),bk=onBreak(o);if(bk){bk.e=n;notifiedPauseKey="";$("#pzAlert").classList.remove("show");}else{o.pauses=o.pauses||[];o.pauses.push({s:n,e:null})}o.updatedAt=n;save(true);render()};
-$("#brm").onclick=function(){snap();var o=openSess();if(!o||onBreak(o))return;var n=Date.now();o.pauses=o.pauses||[];o.pauses.push({s:n,e:null,t:"m"});o.updatedAt=n;save(true);render()};
-$("#undoBtn").onclick=function(){if(!lastSnap)return;S.sessions=JSON.parse(lastSnap.s);lastSnap=null;save(true);render()};
-$("#fgNo").onclick=function(){fgIgn=true;$("#fgt").style.display="none"};
-$("#fgOk").onclick=function(){var o=openSess();if(!o)return;var e=fromL($("#fgIn").value);if(!e||e<=o.start||e>Date.now())return;var ps=o.pauses||[];if(ps.length&&!ps[ps.length-1].e){var lp=ps[ps.length-1];if(lp.s>=e)ps.pop();else lp.e=e}o.end=e;o.updatedAt=Date.now();save(true);render()};
-
-$("#md").value=dkey(Date.now());
-$("#add").onclick=function(){var d=$("#md").value,s=$("#ms").value,e=$("#me").value;if(!d||!s||!e)return;var a=new Date(d+"T"+s).getTime(),z=new Date(d+"T"+e).getTime();if(z<=a)z+=24*H;snap();S.sessions.push({id:Date.now(),start:a,end:z,pauses:[],updatedAt:Date.now()});save(true);render()};
-$("#wPrev").onclick=function(){wo--;tick();drawPlan()};
-$("#wNext").onclick=function(){if(wo<1){wo++;tick();drawPlan()}};
-$("#plRows").oninput=plTot;
-$("#plSave").onclick=function(){var r=plVals();if(!r)return;plApply(r,0);save(true);drawPlan();tick();$("#plMsg").textContent="Enregistré."};
-$("#plNext").onclick=function(){var r=plVals();if(!r)return;plApply(r,0);plApply(r,7);save(true);drawPlan();tick();$("#plMsg").textContent="Copié sur semaine +1."};
-$("#plRes").onclick=function(){var r=plVals()||[];S.plan=S.plan||{};r.forEach(function(x){delete S.plan[x.k]});save(true);drawPlan();tick();$("#plMsg").textContent="Défaut."};
-$("#mPrev").onclick=$("#cPrev").onclick=function(){mv.setMonth(mv.getMonth()-1);drawMonth();drawSp();drawCal();if(document.body.dataset.page==="graph"&&calMode==="commun")refreshSharedStatesFromDb(drawCal)};
-$("#mNext").onclick=$("#cNext").onclick=function(){mv.setMonth(mv.getMonth()+1);drawMonth();drawSp();drawCal();if(document.body.dataset.page==="graph"&&calMode==="commun")refreshSharedStatesFromDb(drawCal)};
-$("#spD").value=dkey(Date.now());
-$("#spAdd").onclick=function(){var d=$("#spD").value;if(!d)return;S.days=S.days.filter(function(x){return x.date!==d});S.days.push({id:Date.now(),date:d,type:$("#spT").value,updatedAt:Date.now()});save(true);drawSp();drawMonth();drawCal()};
-$("#vaSave").onclick=function(){var v=parseFloat($("#vaIn").value);if(isNaN(v))return;S.va={bal:v,from:dkey(Date.now())};save(true);$("#vaIn").value="";drawSp()};
-$("#nbBirth").onchange=function(){S.nb={birth:this.value};save(true);drawNb();drawCal()};
-$("#nbAdd").onclick=function(){
-  var s=$("#nbFrom").value,e=$("#nbTo").value||s;if(!s||e<s)return;
-  var t=new Date(s+"T12:00:00"),end=new Date(e+"T12:00:00"),cnt=S.days.filter(function(d){return d.type==="p"}).length,capQ=nbTotal(),n=0;
-  for(var g=0;t<=end&&g<150;g++,t.setDate(t.getDate()+1)){
-    if(plan(t.getTime())===0)continue; var k=dkey(t.getTime());
-    if(S.days.some(function(d){return d.date===k&&d.type==="p"}))continue;
-    if(cnt>=capQ)break;
-    S.days=S.days.filter(function(d){return d.date!==k}); S.days.push({id:Date.now()+g,date:k,type:"p",updatedAt:Date.now()}); cnt++; n++;
-  }
-  save(true); $("#nbMsg").textContent=n+" jour(s) ajouté(s)"; drawSp(); drawMonth(); drawCal(); render();
-};
-
-function liveIconPreview(){ applyAppIcon($("#iconText").value, $("#iconColor").value); }
-$("#iconText").oninput = liveIconPreview;
-$("#iconColor").oninput = liveIconPreview;
-document.querySelectorAll("[data-iccol]").forEach(function(b){
-  b.onclick = function(){ $("#iconColor").value = b.dataset.iccol; liveIconPreview(); };
-});
-document.querySelectorAll("[data-em]").forEach(function(b){
-  b.onclick = function(){
-    var cur = $("#iconText").value || "";
-    var next = (cur + b.dataset.em).slice(0, 8);
-    $("#iconText").value = next;
-    liveIconPreview();
-  };
-});
-
-function refreshGregTargetSelect(){
-  var wrap = $("#gregTargetWrap");
-  var sel = $("#cfgTargetSel");
-  if(!wrap || !sel) return;
-  if(!(authProf && hasAdminRight(authProf))){
-    wrap.style.display = "none";
-    return;
-  }
-  wrap.style.display = "block";
-  sel.innerHTML = "";
-  profiles.forEach(function(p){
-    if(!canAccessProfile(authProf, p)) return;
-    var opt = document.createElement("option");
-    opt.value = p.id;
-    opt.textContent = p.name + (isGreg(p) ? " (Propriétaire)" : "");
-    if(viewProf && viewProf.id === p.id) opt.selected = true;
-    sel.appendChild(opt);
-  });
-}
-
-$("#cfgTargetSel").onchange = function(){
-  if(!(authProf && hasAdminRight(authProf))) return;
-  var target = profiles.filter(function(p){ return p.id === this.value; }, this)[0];
-  if(target && canAccessProfile(authProf, target)){
-    viewProf = target;
-    $("#appTitle").textContent = "Pointage · " + target.name;
-    refreshAdminBar();
-    S = readProfileStateById(target.id, isGreg(target));
-    connectProfileDb(target);
-    syncInputsFromState();
-    render();
-    drawSp(); drawMonth(); drawCal();
-    $("#cfgMsg").textContent = "Réglages chargés pour " + target.name + ".";
-    $("#cfgMsg").style.color = "var(--ok)";
-  }
-};
-
-function syncFaceIdUi(){
-  var stEl = $("#faceIdStatus");
-  var disBtn = $("#disableFaceIdBtn");
-  var enBtn = $("#enableFaceIdBtn");
-  if(!stEl || !disBtn || !enBtn || !viewProf) return;
-  var hasCred = !!getProfilePasskeyId(viewProf.id);
-  if(!supportsPasskey()){
-    stEl.textContent = "Non disponible ici";
-    disBtn.style.display = "none";
-  } else if(hasCred){
-    stEl.textContent = "🪪 Activé sur cet appareil";
-    disBtn.style.display = "inline-block";
-    enBtn.textContent = "🪪 Renouveler Face ID";
-  } else {
-    stEl.textContent = "Non activé";
-    disBtn.style.display = "none";
-    enBtn.textContent = "🪪 Activer Face ID sur cet appareil";
-  }
-}
-
-$("#enableFaceIdBtn").onclick = function(){
-  if(!viewProf) return;
-  registerPasskeyForProfile(viewProf).then(function(){
-    syncFaceIdUi();
-    renderGate();
-    $("#cfgMsg").textContent = "Face ID activé pour « " + viewProf.name + " » sur cet appareil.";
-    $("#cfgMsg").style.color = "var(--ok)";
-  }).catch(function(err){
-    $("#cfgMsg").textContent = (err && err.message) ? err.message : "Activation Face ID annulée.";
-    $("#cfgMsg").style.color = "var(--bad)";
-  });
-};
-
-$("#disableFaceIdBtn").onclick = function(){
-  if(!viewProf) return;
-  setProfilePasskeyId(viewProf.id, "");
-  syncFaceIdUi();
-  renderGate();
-  $("#cfgMsg").textContent = "Face ID désactivé pour « " + viewProf.name + " » sur cet appareil.";
-  $("#cfgMsg").style.color = "var(--ok)";
-};
-
-function syncInputsFromState(){
-  refreshGregTargetSelect();
-  if(viewProf){
-    $("#profNameIn").value = viewProf.name || "";
-    $("#profPinIn").value = "";
-    $("#shareCalIn").checked = sharesCalendar(viewProf);
-    syncFaceIdUi();
-  }
-  $("#rate").value=S.cfg.rate; $("#maj").value=S.cfg.maj;
-  $("#nightMaj").value=S.cfg.nightMaj??0; $("#mealMin").value=S.cfg.mealMin??30;
-  $("#defStart").value=S.cfg.defStart||"17:00"; $("#ms").value=S.cfg.defStart||"17:00";
-  var sched = normalizeWorkSchedule(S.cfg, S.cfg.hStd, S.cfg.hShort);
-  renderDayScheduleEditor("workDaysEditor", "wde", sched.workDays, sched.dayHours);
-  $("#fgtH").value=S.cfg.fgtH??9.5; $("#startPage").value=S.cfg.startPage||"pointer";
-  $("#themeSel").value=S.cfg.theme||"auto"; $("#accentSel").value=S.cfg.accent||"vio";
-  $("#densitySel").value=S.cfg.density||"normal";
-  $("#iconText").value=S.cfg.iconText||"⏱️";
-  $("#iconColor").value=S.cfg.iconColor||"#6d4cf0";
-  $("#bigButtons").checked=!!S.cfg.bigButtons;
-  $("#pauseReminder").checked=S.cfg.pauseReminder!==false;
-  $("#pauseVibrate").checked=S.cfg.pauseVibrate!==false;
-  $("#showPayIn").checked=S.cfg.showPay!==false;
-  $("#showFullEndIn").checked=S.cfg.showFullEnd!==false;
-  $("#enableFgtIn").checked=S.cfg.enableFgt!==false;
-  $("#enableUndoIn").checked=S.cfg.enableUndo!==false;
-  $("#showBelHolIn").checked=S.cfg.showBelHol!==false;
-  $("#nbFrom").value=(S.nb&&S.nb.birth)||"";
-  applyVisuals();
-  $("#bkinfo").textContent=S.bk?"Dernier export : "+new Date(S.bk).toLocaleDateString("fr-FR"):"Prêt (local + Firebase)";
-}
-
-function finishSettingsSave(pinChanged){
-  var targetLabel = viewProf ? viewProf.name : "";
-  applyVisuals(); save(true); render(); drawSp(); drawMonth(); drawCal(); syncInputsFromState();
-  $("#cfgMsg").textContent = pinChanged
-    ? ("Réglages et nouveau PIN enregistrés pour " + targetLabel + ".")
-    : ("Réglages enregistrés pour " + targetLabel + ".");
-  $("#cfgMsg").style.color = "var(--ok)";
-}
-
-$("#cfgSaveAll").onclick=function(){
-  if(!viewProf || !authProf) return;
-  if(!canAccessProfile(authProf, viewProf)){
-    $("#cfgMsg").textContent = "Accès interdit au compte de Grégory.";
-    $("#cfgMsg").style.color = "var(--bad)";
-    return;
-  }
-  var npin = $("#profPinIn").value.trim();
-  var pinChanged = false;
-  var nn = $("#profNameIn").value.trim();
-  if(nn) viewProf.name = nn;
-  viewProf.shareCal = !!$("#shareCalIn").checked;
-  if(npin){
-    if(!/^\d{4,8}$/.test(npin)){
-      $("#cfgMsg").textContent = "Le code PIN doit contenir entre 4 et 8 chiffres.";
-      $("#cfgMsg").style.color = "var(--bad)";
-      return;
-    }
-    pinChanged = true;
-  }
-
-  var sched = readDayScheduleEditor("wde");
-  S.cfg.workDays = sched.workDays;
-  S.cfg.dayHours = sched.dayHours;
-  S.cfg.hStd = sched.dayHours[1] > 0 ? sched.dayHours[1] : (sched.dayHours[0] > 0 ? sched.dayHours[0] : 8);
-  S.cfg.hShort = sched.dayHours[2] > 0 ? sched.dayHours[2] : (sched.dayHours[3] > 0 ? sched.dayHours[3] : 7);
-
-  S.cfg.rate=parseFloat($("#rate").value); if(isNaN(S.cfg.rate))S.cfg.rate=15.96;
-  S.cfg.maj=parseFloat($("#maj").value)||0;
-  S.cfg.nightMaj=parseFloat($("#nightMaj").value)||0;
-  S.cfg.mealMin=Math.max(0,parseFloat($("#mealMin").value)||0);
-  S.cfg.defStart=$("#defStart").value||"17:00";
-  S.cfg.fgtH=parseFloat($("#fgtH").value); if(isNaN(S.cfg.fgtH))S.cfg.fgtH=9.5;
-  S.cfg.startPage=$("#startPage").value||"pointer";
-  S.cfg.theme=$("#themeSel").value||"auto";
-  S.cfg.accent=$("#accentSel").value||"vio";
-  S.cfg.density=$("#densitySel").value||"normal";
-  S.cfg.iconText=($("#iconText").value||"⏱️").trim().slice(0,8)||"⏱️";
-  S.cfg.iconColor=$("#iconColor").value||"#6d4cf0";
-  S.cfg.bigButtons=$("#bigButtons").checked;
-  S.cfg.pauseReminder=$("#pauseReminder").checked;
-  S.cfg.pauseVibrate=$("#pauseVibrate").checked;
-  S.cfg.showPay=$("#showPayIn").checked;
-  S.cfg.showFullEnd=$("#showFullEndIn").checked;
-  S.cfg.enableFgt=$("#enableFgtIn").checked;
-  S.cfg.enableUndo=$("#enableUndoIn").checked;
-  S.cfg.showBelHol=$("#showBelHolIn").checked;
-
-  if(pinChanged){
-    var salt = viewProf.pinSalt || (viewProf.id + "_" + Math.random().toString(36).slice(2, 7));
-    hashPinAsync(npin, salt).then(function(h){
-      viewProf.pinSalt = salt;
-      viewProf.pinHash = h;
-      profiles = profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; });
-      if(authProf && authProf.id === viewProf.id) authProf = viewProf;
-      saveProfilesLocal(); syncProfilesDb(); refreshAdminBar();
-      $("#appTitle").textContent = "Pointage · " + viewProf.name;
-      finishSettingsSave(true);
-    });
-  } else {
-    profiles = profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; });
-    if(authProf && authProf.id === viewProf.id) authProf = viewProf;
-    saveProfilesLocal(); syncProfilesDb(); refreshAdminBar();
-    $("#appTitle").textContent = "Pointage · " + viewProf.name;
-    finishSettingsSave(false);
-  }
-};
-
-function dlFile(name,data,mime,done){
-  try{
-    var b=new Blob([data],{type:mime}),u=URL.createObjectURL(b),a=document.createElement("a");
-    a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
-    setTimeout(function(){URL.revokeObjectURL(u)},1000);
-    $("#bkmsg").textContent="Exporté : "+name; $("#bkmsg").style.color="var(--ok)";
-    if(done)done();
-  }catch(e){ $("#bkTxt").value=data; }
-}
-$("#bkSave").onclick=function(){
-  var t=JSON.stringify({app:"pointage",v:2,ts:S.ts||Date.now(),date:Date.now(),sessions:S.sessions,cfg:S.cfg,days:S.days,va:S.va,nb:S.nb,fp:S.fp,plan:S.plan},null,2);
-  var d=new Date();
-  dlFile("pointage-"+(viewProf?viewProf.id:"export")+"-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".json",t,"application/json;charset=utf-8",function(){S.bk=Date.now();save(true);syncInputsFromState()});
-};
-$("#bkCsv").onclick=function(){
-  var rt=S.cfg.rate||0,mj=1+(S.cfg.maj||0)/100,nw=Date.now(),n2=function(v){return String(Math.round(v*100)/100).replace(".",",")};
-  var rows=[["Date","Arrivée","Départ","Heures payées","Heures supp.","Brut (€)","Supp. net (€)"]];
-  S.sessions.filter(function(x){return x.end}).sort(function(a,b){return a.start-b.start}).forEach(function(x){
-    var w=work(x,nw),o=ot(x,nw);
-    rows.push([dkey(x.start),hm(x.start),hm(x.end),n2(w/H),n2(o/H),n2(Math.max(0,w-o)/H*rt),n2(o/H*rt*mj)]);
-  });
-  dlFile("pointage-heures.csv","\ufeff"+rows.map(function(r){return r.join(";")}).join("\r\n"),"text/csv;charset=utf-8");
-};
-function restore(txt){
-  try{
-    var o=JSON.parse(txt); if(!o||!Array.isArray(o.sessions))throw 0;
-    var incSess=o.sessions.filter(function(x){return x&&typeof x.start==="number"});
-    var beforeCount=S.sessions.length;
-    S.sessions=mergeArrayById(S.sessions,incSess,true);
-    var n=Math.max(0,S.sessions.length-beforeCount);
-    if(o.cfg&&typeof o.cfg.rate==="number")S.cfg=Object.assign({},S.cfg,o.cfg);
-    var sched=normalizeWorkSchedule(S.cfg,S.cfg.hStd,S.cfg.hShort);
-    S.cfg.workDays=sched.workDays; S.cfg.dayHours=sched.dayHours;
-    if(Array.isArray(o.days)){
-      var incDays=o.days.filter(function(d){return d&&d.date});
-      S.days=mergeArrayById(S.days,incDays,false);
-    }
-    if(o.va&&typeof o.va.bal==="number")S.va=o.va;
-    if(o.nb&&o.nb.birth)S.nb=o.nb;
-    if(o.fp)S.fp=Object.assign({},S.fp||{},o.fp);
-    if(o.plan)S.plan=Object.assign({},S.plan||{},o.plan);
-    save(true); syncInputsFromState(); render(); drawSp(); drawMonth(); drawCal();
-    $("#bkmsg").textContent="Restauré ("+n+" nouveau(x) ajouté(s))."; $("#bkmsg").style.color="var(--ok)";
-  }catch(e){ $("#bkmsg").textContent="JSON invalide."; $("#bkmsg").style.color="var(--bad)"; }
-}
-$("#bkRestore").onclick=function(){restore($("#bkTxt").value.trim())};
-$("#bkFile").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){restore(r.result)};r.readAsText(f)};
-$("#cfgResetSeed").onclick=function(){
-  if(!(viewProf && isGreg(viewProf))){
-    $("#bkmsg").textContent="Réservé au compte de Grégory.";
-    $("#bkmsg").style.color="var(--bad)";
-    return;
-  }
-  S=normalizeState(SEED,true);save(true);syncInputsFromState();render();drawSp();drawMonth();drawCal();$("#bkmsg").textContent="Sauvegarde 3 déc. rechargée.";$("#bkmsg").style.color="var(--ok)";
-};
-
-function go(p){
-  var valid=["pointer","semaine","mois","graph","historique","reglages"];
-  if(authProf && hasAdminRight(authProf)) valid.push("admin");
-  if(valid.indexOf(p)<0) p="pointer";
-  document.body.dataset.page=p; closeDay();
-  document.querySelectorAll("#nav button").forEach(function(b){
-    if(b.dataset.go===p)b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
-  });
-  window.scrollTo(0,0);
-  if(p==="mois"){drawMonth();drawSp()}
-  if(p==="pointer"||p==="semaine")tick();
-  if(p==="semaine")drawPlan();
-  if(p==="graph"){drawCal();if(calMode==="commun")refreshSharedStatesFromDb(drawCal)}
-  if(p==="reglages")syncInputsFromState();
-  if(p==="admin"){refreshSharedStatesFromDb(renderAdminPanel);renderAdminPanel()}
-}
-document.querySelectorAll("#nav button").forEach(function(b){b.onclick=function(){go(b.dataset.go);try{location.hash=b.dataset.go}catch(e){}}});
-
-function syncMsg(t,bad,warn){
-  var e=$("#syncInfo");if(!e)return;
-  e.textContent=t;
-  e.style.color=bad?"var(--bad)":(warn?"var(--mut)":"var(--ok)");
-}
-function pushDb(immediate){
-  if(!dbDoc||applyingRemote||!viewProf)return;
-  clearTimeout(dbT);
-  var runPush = function(){
-    syncMsg("☁️ Envoi en cours… ("+viewProf.name+")",false,true);
-    var payload=clone(S);
-    dbQ=dbQ.then(function(){return dbDoc.set(payload,{merge:false})}).then(function(){
-      syncMsg("☁️ Synchronisé ("+viewProf.name+")",false,false);
-    },function(e){
-      syncMsg("☁️ Hors ligne / en attente ("+((e&&(e.code||e.message))||"réseau")+")",true,false);
-    });
-  };
-  if(immediate) runPush();
-  else dbT=setTimeout(runPush,250);
-}
-$("#cfgForcePush").onclick=function(){save(true);syncMsg("☁️ Envoi en cours…",false,true)};
-$("#cfgForcePull").onclick=function(){
-  if(!dbDoc||!viewProf)return;
-  syncMsg("☁️ Lecture Firebase…",false,true);
-  var ownerFlag = isGreg(viewProf);
-  dbDoc.get().then(function(snap){
-    if(snap.exists){
-      var remote=normalizeState(snap.data(),ownerFlag);
-      var merged=mergeStates(S,remote,ownerFlag);
-      applyRemoteStateToActive(merged,viewProf);
-    }
-  },function(){
-    syncMsg("☁️ Hors ligne / en attente",true,false);
-  });
-};
-
-function applyRemoteStateToActive(merged, p){
-  applyingRemote = true;
-  S = merged;
-  remoteStatesCache[p.id] = clone(S);
-  try { localStorage.setItem(K_PREFIX + p.id, JSON.stringify(S)); } catch(e){}
-  syncInputsFromState();
-  render();
-  if(document.body.dataset.page === "mois"){ drawMonth(); drawSp(); }
-  if(document.body.dataset.page === "graph") drawCal();
-  if(document.body.dataset.page === "admin") renderAdminPanel();
-  applyingRemote = false;
-  syncMsg("☁️ Synchronisé (" + p.name + ")", false, false);
-}
-
-function connectProfileDb(p){
-  if(unsubDoc){ unsubDoc(); unsubDoc = null; }
-  if(!db) return;
-  var ownerFlag = isGreg(p);
-  if(!ownerFlag && deletedProfileIds[p.id]) return;
-  dbDoc = ownerFlag ? db.collection("pointage_cdf").doc("state") : db.collection("pointage_cdf").doc("profile_" + p.id);
-
-  dbDoc.get().then(function(snap){
-    if(!ownerFlag && deletedProfileIds[p.id]) return;
-    if(snap && snap.exists){
-      var remote = normalizeState(snap.data(), ownerFlag);
-      var merged = mergeStates(S, remote, ownerFlag);
-      if((remote.ts || 0) > (S.ts || 0) || merged.sessions.length !== S.sessions.length || merged.days.length !== S.days.length){
-        applyRemoteStateToActive(merged, p);
-      } else if((S.ts || 0) > (remote.ts || 0)){
-        pushDb(true);
-      }
-    }
-  }).catch(function(){});
-
-  unsubDoc = dbDoc.onSnapshot(function(snap){
-    if(!snap.exists){ pushDb(true); return; }
-    var remote = normalizeState(snap.data(), ownerFlag);
-    var merged = mergeStates(S, remote, ownerFlag);
-    remoteStatesCache[p.id] = clone(merged);
-    if((remote.ts || 0) > (S.ts || 0)){
-      applyRemoteStateToActive(merged, p);
-    } else if((S.ts || 0) > (remote.ts || 0)){
-      pushDb(true);
-    } else {
-      syncMsg("☁️ Synchronisé (" + p.name + ")", false, false);
-    }
-  }, function(err){ syncMsg("☁️ Hors ligne / en attente (" + ((err && err.code) || "réseau") + ")", true, false); });
-}
-
-function forceSyncNow(){
-  if(!db) return;
-  if(profsDoc){
-    profsDoc.get().then(function(snap){
-      if(snap && snap.exists && Array.isArray(snap.data().list) && snap.data().list.length){
-        applyProfilesSnapshot(snap.data().list);
-      }
-    }).catch(function(){});
-  }
-  if(dbDoc && viewProf){
-    var ownerFlag = isGreg(viewProf);
-    dbDoc.get().then(function(snap){
-      if(snap && snap.exists){
-        var remote = normalizeState(snap.data(), ownerFlag);
-        var merged = mergeStates(S, remote, ownerFlag);
-        if((remote.ts || 0) > (S.ts || 0)){
-          applyRemoteStateToActive(merged, viewProf);
-        }
-      }
-    }).catch(function(){});
-  }
-  refreshSharedStatesFromDb(function(){
-    if(document.body.dataset.page === "graph" && calMode === "commun") drawCal();
-    if(document.body.dataset.page === "admin") renderAdminPanel();
-  });
-}
-
-document.addEventListener("visibilitychange", function(){
-  if(!document.hidden) forceSyncNow();
-});
-window.addEventListener("pageshow", forceSyncNow);
-window.addEventListener("focus", forceSyncNow);
-
-function applyProfilesSnapshot(incoming){
-  var arr = Array.isArray(incoming) ? incoming : [];
-  var incomingIds = {};
-  arr.forEach(function(item){ if(item && item.id) incomingIds[item.id] = true; });
-  profiles.forEach(function(lp){
-    if(!isGreg(lp) && !incomingIds[lp.id] && deletedProfileIds[lp.id]){
-      delete localStorage[K_PREFIX + lp.id];
-    }
-  });
-  profiles = normalizeProfilesList(arr.map(function(item){
-    var cleanItem = Object.assign({}, item);
-    if(cleanItem.pin === "__LOCKED__") delete cleanItem.pin;
-    return cleanItem;
-  }));
-  if(authProf){
-    var freshAuth = profiles.filter(function(p){ return p.id === authProf.id; })[0];
-    if(freshAuth) authProf = freshAuth;
-  }
-  if(viewProf){
-    if(authProf && !canAccessProfile(authProf, viewProf)){
-      loadViewedState(authProf, false, "pointer");
-      return;
-    }
-    var freshView = profiles.filter(function(p){ return p.id === viewProf.id; })[0];
-    if(freshView){
-      viewProf = freshView;
-      $("#appTitle").textContent = "Pointage · " + viewProf.name;
-    }
-  }
-  saveProfilesLocal();
-  bindLiveAllProfiles();
-  if(!authProf) renderGate();
-  else {
-    refreshAdminBar();
-    if(document.body.dataset.page === "admin" && !(authProf && hasAdminRight(authProf))){
-      go("pointer");
-    }
-    if(document.body.dataset.page === "reglages") syncInputsFromState();
-    if(document.body.dataset.page === "admin") renderAdminPanel();
-    if(document.body.dataset.page === "graph" && calMode === "commun") drawCal();
-  }
-}
-
-function initFirebase(){
-  try{
-    if(!window.firebase||!FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey)return;
-    var app=firebase.apps.length?firebase.app():firebase.initializeApp(FIREBASE_CONFIG);
-    db=firebase.firestore(app);
-    profsDoc=db.collection("pointage_cdf").doc("profiles_index");
-    profsDoc.onSnapshot(function(snap){
-      if(snap.exists && Array.isArray(snap.data().list) && snap.data().list.length){
-        var incoming = snap.data().list;
-        var hasLegacyPlainOrMask = incoming.some(function(x){ return x && (x.pin === "__LOCKED__" || typeof x.pin === "string"); });
-        applyProfilesSnapshot(incoming);
-        if(hasLegacyPlainOrMask) syncProfilesDb();
-      } else {
-        syncProfilesDb();
-      }
-    });
-    bindLiveAllProfiles();
-    refreshSharedStatesFromDb(function(){
-      if(document.body.dataset.page === "graph" && calMode === "commun") drawCal();
-      if(document.body.dataset.page === "admin") renderAdminPanel();
-    });
-  }catch(e){}
-}
-
-loadProfiles();
-applyAppIcon("⏱️", "#6d4cf0");
-initFirebase();
-
-var savedSessId = getSavedSession();
-var foundSess = savedSessId ? profiles.filter(function(p){ return p.id === savedSessId; })[0] : null;
-if(foundSess){
-  enterProfile(foundSess);
-} else {
-  renderGate();
-}
-setInterval(tick, 1000);
-</script>
-</body>
-</html>
+function payCalc(){ var now = Date.now(), tot =
