@@ -1476,7 +1476,7 @@ function readDayScheduleEditor(prefix){
   var wd = [], dh = [];
   for(var i = 0; i < 7; i++){
     var chk = document.getElementById(prefix + "_chk_" + i);
-    var inp = document.getElementById(prefix + "_hrs_" + idx);
+    var inp = document.getElementById(prefix + "_hrs_" + i);
     var active = !!(chk && chk.checked);
     var v = inp ? parseFloat(String(inp.value).replace(",", ".")) : 0;
     if(isNaN(v) || v < 0) v = 0;
@@ -2323,7 +2323,6 @@ function plan(t){ return planForState(S, t); }
 function nf(v){ return String(Math.round(v * 100) / 100).replace(".", ","); }
 function startParts(){ var p = String(S.cfg.defStart || "17:00").split(":"); return {h: parseInt(p[0], 10) || 17, m: parseInt(p[1], 10) || 0}; }
 function endT(v){ var sp = startParts(), tot = ((sp.h * 60 + sp.m + Math.round(v * 60)) % 1440 + 1440) % 1440; return pad(Math.floor(tot / 60)) + ":" + pad(tot % 60); }
-function planEnd(t){ var d = new Date(t), sp = startParts(); d.setHours(sp.h, sp.m, 0, 0); return d.getTime() + plan(t) * H; }
 function hms(ms){ var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600); return (h ? h + ":" + pad(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ":" + pad(s % 60); }
 function mealCapMs(){ return mealCapMsForState(S); }
 function pz(x, now){ return pzForState(S, x, now); }
@@ -2341,6 +2340,14 @@ function eff(d){ return d.type === "m" ? "n" : d.type === "c" ? "v" : d.type !==
 function eur(v){ return v.toFixed(2).replace(".", ",") + " €"; }
 function toL(t){ if(!t) return ""; var d = new Date(t); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
 function fromL(v){ return v ? new Date(v).getTime() : null; }
+function applyHhMmToBase(baseTs, hhmmStr){
+  if(!hhmmStr) return null;
+  var p = String(hhmmStr).trim().split(":");
+  var hh = parseInt(p[0], 10), mm = parseInt(p[1] || "0", 10);
+  if(isNaN(hh) || isNaN(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+  var d = new Date(baseTs);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), hh, mm, 0, 0).getTime();
+}
 function snap(){ lastSnap = {t: Date.now(), s: JSON.stringify(S.sessions)}; }
 
 function triggerPauseEndFeedback(label){
@@ -2422,32 +2429,35 @@ function tick(){
       $("#repMain").textContent = lastClosed ? hm(lastClosed.e) : "Début " + hm(o.start);
     }
 
-    var pe = planEnd(o.start), p = plan(o.start);
-    if(p && pe > o.start){
+    var p = plan(o.start);
+    var targetH = p > 0 ? p : (S.cfg.hStd || 8);
+    var expectedEnd = o.start + targetH * H + pz(o, now);
+    $("#kpi1L").textContent = p > 0 ? "Objectif (" + nf(p) + " h)" : "Objectif (base " + nf(targetH) + " h)";
+    if(p > 0){
       $("#bar").style.width = Math.min(100, Math.max(0, work(o, now) / (p * H) * 100)) + "%";
       if(work(o, now) < p * H){
-        $("#kpi1L").textContent = "Reste à faire";
-        $("#hint").textContent = dur(p * H - work(o, now));
+        $("#hint").textContent = "Reste " + dur(p * H - work(o, now));
       } else {
-        $("#kpi1L").textContent = "Heures supp.";
-        $("#hint").textContent = "+" + dur(work(o, now) - p * H);
+        $("#hint").textContent = "+" + dur(work(o, now) - p * H) + " supp.";
       }
     } else {
-      $("#bar").style.width = "0";
-      $("#kpi1L").textContent = "Objectif";
-      $("#hint").textContent = "Libre";
+      $("#bar").style.width = Math.min(100, Math.max(0, work(o, now) / (targetH * H) * 100)) + "%";
+      $("#hint").textContent = work(o, now) < targetH * H ? ("Reste " + dur(targetH * H - work(o, now))) : ("+" + dur(work(o, now) - targetH * H));
     }
+
     $("#toggle").textContent = bk ? "Reprendre avant de partir" : "⏹ Pointer le départ";
     $("#toggle").disabled = !!bk;
     $("#brk").style.display = "block"; $("#brk").textContent = bk ? "▶ Reprendre" : "⏸ Pause";
     $("#brm").style.display = bk ? "none" : "block"; $("#brm").textContent = "🍽️ Repas (" + capMin + "m)";
     if(pRow) pRow.classList.toggle("single", !!bk);
-    var need = p * H - work(o, now), fe = $("#fullEnd");
+
+    var need = targetH * H - work(o, now), fe = $("#fullEnd");
     $("#kpi2L").textContent = "Fin complète";
-    fe.textContent = (S.cfg.showFullEnd !== false && p) ? (need > 0 ? hm(now + need) : "Atteinte ✓") : "—";
+    fe.textContent = (S.cfg.showFullEnd !== false) ? (need > 0 ? hm(expectedEnd) : "Atteinte ✓") : "—";
+
     var fgtLimit = (S.cfg.fgtH ?? 9.5) * H;
     if(S.cfg.enableFgt !== false && (p ? need < -90 * 60000 : (now - o.start) > fgtLimit) && !fgIgn){
-      if(!fgShown){ $("#fgIn").value = toL(p ? now + need : o.start + 8 * H); fgShown = true; }
+      if(!fgShown){ $("#fgIn").value = toL(expectedEnd); fgShown = true; }
       $("#fgTxt").textContent = "Ouvert depuis " + dur(now - o.start) + ". Départ oublié ?";
       $("#fgt").style.display = "block";
     } else $("#fgt").style.display = "none";
@@ -2758,12 +2768,16 @@ function openDay(k){
       '<div class="dr"><span>Service</span><span>'+hm(x.start)+' → '+(x.end?hm(x.end):'en cours')+'</span></div>' +
       '<div class="dr"><span>Payées</span><span>'+dur(work(x,now))+'</span></div>' +
       '<div class="row" style="margin:6px 0">' +
-        '<label>Arrivée<input type="datetime-local" id="es_'+x.id+'" value="'+toL(x.start)+'"></label>' +
-        '<label>Départ (vide = en cours)<input type="datetime-local" id="ee_'+x.id+'" value="'+(x.end?toL(x.end):"")+'"></label>' +
+        '<label>Heure début<input type="time" id="sh_'+x.id+'" value="'+hm(x.start)+'"></label>' +
+        '<label>Heure fin (vide = en cours)<input type="time" id="eh_'+x.id+'" value="'+(x.end?hm(x.end):"")+'"></label>' +
+      '</div>' +
+      '<div class="row" style="margin:6px 0">' +
+        '<label>Date/heure début<input type="datetime-local" id="es_'+x.id+'" value="'+toL(x.start)+'"></label>' +
+        '<label>Date/heure fin<input type="datetime-local" id="ee_'+x.id+'" value="'+(x.end?toL(x.end):"")+'"></label>' +
       '</div>' +
       renderSessionPausesHtml(x) +
       '<div class="dpa">' +
-        '<button class="sec-btn" data-act="savesvc" data-id="'+x.id+'">Enregistrer service</button>' +
+        '<button class="sec-btn" data-act="savesvc" data-id="'+x.id+'">Enregistrer heures</button>' +
         '<button class="sec-btn" data-act="addpz" data-id="'+x.id+'" data-pt="c">+ Pause</button>' +
         '<button class="sec-btn" data-act="addpz" data-id="'+x.id+'" data-pt="m">+ Repas</button>' +
         '<button class="sec-btn danger-btn" data-act="dels" data-id="'+x.id+'">Supprimer</button>' +
@@ -2789,13 +2803,41 @@ $("#dpB").onclick=function(ev){
   if(a==="savesvc"){
     var sObj=S.sessions.filter(function(y){return y.id===id})[0];
     if(!sObj)return;
-    var stVal=fromL($("#es_"+id).value), enVal=fromL($("#ee_"+id).value);
-    if(!stVal || (enVal && enVal<=stVal))return;
+    var msgEl=$("#dpMsg");
+    var dtInput=$("#es_"+id), deInput=$("#ee_"+id);
+    var shInput=$("#sh_"+id), ehInput=$("#eh_"+id);
+    var stVal=null, enVal=null;
+
+    if(shInput && shInput.value){
+      stVal=applyHhMmToBase(dtInput && dtInput.value ? fromL(dtInput.value) : sObj.start, shInput.value);
+    } else if(dtInput && dtInput.value){
+      stVal=fromL(dtInput.value);
+    }
+    if(!stVal){
+      if(msgEl){ msgEl.textContent="Heure de début invalide."; msgEl.style.color="var(--bad)"; }
+      return;
+    }
+
+    var endStr = ehInput ? ehInput.value.trim() : "";
+    if(endStr){
+      enVal=applyHhMmToBase(stVal, endStr);
+      if(enVal && enVal<=stVal) enVal+=86400000;
+    } else if(deInput && deInput.value){
+      enVal=fromL(deInput.value);
+    }
+
+    if(enVal && enVal<=stVal){
+      if(msgEl){ msgEl.textContent="L'heure de fin doit être après l'heure de début."; msgEl.style.color="var(--bad)"; }
+      return;
+    }
     snap();
     sObj.start=stVal;
     sObj.end=enVal||null;
     sObj.updatedAt=Date.now();
-    save(true); render(); drawCal(); openDay(k); return;
+    save(true); render(); drawCal(); openDay(k);
+    var mAfter=$("#dpMsg");
+    if(mAfter){ mAfter.textContent="Heures enregistrées ("+hm(stVal)+" → "+(enVal?hm(enVal):"en cours")+")."; mAfter.style.color="var(--ok)"; }
+    return;
   }
   if(a==="addpz"){
     var sObj2=S.sessions.filter(function(y){return y.id===id})[0];
@@ -3042,64 +3084,69 @@ $("#cfgSaveAll").onclick=function(){
     $("#cfgMsg").style.color = "var(--bad)";
     return;
   }
-  var npin = $("#profPinIn").value.trim();
-  var pinChanged = false;
-  var nn = $("#profNameIn").value.trim();
-  if(nn) viewProf.name = nn;
-  viewProf.shareCal = !!$("#shareCalIn").checked;
-  if(npin){
-    if(!/^\d{4,8}$/.test(npin)){
-      $("#cfgMsg").textContent = "Le code PIN doit contenir entre 4 et 8 chiffres.";
-      $("#cfgMsg").style.color = "var(--bad)";
-      return;
+  try {
+    var npin = $("#profPinIn").value.trim();
+    var pinChanged = false;
+    var nn = $("#profNameIn").value.trim();
+    if(nn) viewProf.name = nn;
+    viewProf.shareCal = !!$("#shareCalIn").checked;
+    if(npin){
+      if(!/^\d{4,8}$/.test(npin)){
+        $("#cfgMsg").textContent = "Le code PIN doit contenir entre 4 et 8 chiffres.";
+        $("#cfgMsg").style.color = "var(--bad)";
+        return;
+      }
+      pinChanged = true;
     }
-    pinChanged = true;
-  }
 
-  var sched = readDayScheduleEditor("wde");
-  S.cfg.workDays = sched.workDays;
-  S.cfg.dayHours = sched.dayHours;
-  S.cfg.hStd = sched.dayHours[1] > 0 ? sched.dayHours[1] : (sched.dayHours[0] > 0 ? sched.dayHours[0] : 8);
-  S.cfg.hShort = sched.dayHours[2] > 0 ? sched.dayHours[2] : (sched.dayHours[3] > 0 ? sched.dayHours[3] : 7);
+    var sched = readDayScheduleEditor("wde");
+    S.cfg.workDays = sched.workDays;
+    S.cfg.dayHours = sched.dayHours;
+    S.cfg.hStd = sched.dayHours[1] > 0 ? sched.dayHours[1] : (sched.dayHours[0] > 0 ? sched.dayHours[0] : 8);
+    S.cfg.hShort = sched.dayHours[2] > 0 ? sched.dayHours[2] : (sched.dayHours[3] > 0 ? sched.dayHours[3] : 7);
 
-  S.cfg.rate=parseFloat($("#rate").value); if(isNaN(S.cfg.rate))S.cfg.rate=15.96;
-  S.cfg.maj=parseFloat($("#maj").value)||0;
-  S.cfg.nightMaj=parseFloat($("#nightMaj").value)||0;
-  S.cfg.mealMin=Math.max(0,parseFloat($("#mealMin").value)||0);
-  S.cfg.defStart=$("#defStart").value||"17:00";
-  S.cfg.fgtH=parseFloat($("#fgtH").value); if(isNaN(S.cfg.fgtH))S.cfg.fgtH=9.5;
-  S.cfg.startPage=$("#startPage").value||"pointer";
-  S.cfg.theme=$("#themeSel").value||"auto";
-  S.cfg.accent=$("#accentSel").value||"vio";
-  S.cfg.density=$("#densitySel").value||"normal";
-  S.cfg.iconText=($("#iconText").value||"⏱️").trim().slice(0,8)||"⏱️";
-  S.cfg.iconColor=$("#iconColor").value||"#6d4cf0";
-  S.cfg.bigButtons=$("#bigButtons").checked;
-  S.cfg.pauseReminder=$("#pauseReminder").checked;
-  S.cfg.pauseVibrate=$("#pauseVibrate").checked;
-  S.cfg.showPay=$("#showPayIn").checked;
-  S.cfg.showFullEnd=$("#showFullEndIn").checked;
-  S.cfg.enableFgt=$("#enableFgtIn").checked;
-  S.cfg.enableUndo=$("#enableUndoIn").checked;
-  S.cfg.showBelHol=$("#showBelHolIn").checked;
+    S.cfg.rate=parseFloat($("#rate").value); if(isNaN(S.cfg.rate))S.cfg.rate=15.96;
+    S.cfg.maj=parseFloat($("#maj").value)||0;
+    S.cfg.nightMaj=parseFloat($("#nightMaj").value)||0;
+    S.cfg.mealMin=Math.max(0,parseFloat($("#mealMin").value)||0);
+    S.cfg.defStart=$("#defStart").value||"17:00";
+    S.cfg.fgtH=parseFloat($("#fgtH").value); if(isNaN(S.cfg.fgtH))S.cfg.fgtH=9.5;
+    S.cfg.startPage=$("#startPage").value||"pointer";
+    S.cfg.theme=$("#themeSel").value||"auto";
+    S.cfg.accent=$("#accentSel").value||"vio";
+    S.cfg.density=$("#densitySel").value||"normal";
+    S.cfg.iconText=($("#iconText").value||"⏱️").trim().slice(0,8)||"⏱️";
+    S.cfg.iconColor=$("#iconColor").value||"#6d4cf0";
+    S.cfg.bigButtons=$("#bigButtons").checked;
+    S.cfg.pauseReminder=$("#pauseReminder").checked;
+    S.cfg.pauseVibrate=$("#pauseVibrate").checked;
+    S.cfg.showPay=$("#showPayIn").checked;
+    S.cfg.showFullEnd=$("#showFullEndIn").checked;
+    S.cfg.enableFgt=$("#enableFgtIn").checked;
+    S.cfg.enableUndo=$("#enableUndoIn").checked;
+    S.cfg.showBelHol=$("#showBelHolIn").checked;
 
-  if(pinChanged){
-    var salt = viewProf.pinSalt || (viewProf.id + "_" + Math.random().toString(36).slice(2, 7));
-    hashPinAsync(npin, salt).then(function(h){
-      viewProf.pinSalt = salt;
-      viewProf.pinHash = h;
+    if(pinChanged){
+      var salt = viewProf.pinSalt || (viewProf.id + "_" + Math.random().toString(36).slice(2, 7));
+      hashPinAsync(npin, salt).then(function(h){
+        viewProf.pinSalt = salt;
+        viewProf.pinHash = h;
+        profiles = normalizeProfilesList(profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; }));
+        if(authProf && authProf.id === viewProf.id) authProf = viewProf;
+        saveProfilesLocal(); syncProfilesDb(); refreshAdminBar();
+        $("#appTitle").textContent = "Pointage · " + viewProf.name;
+        finishSettingsSave(true);
+      });
+    } else {
       profiles = normalizeProfilesList(profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; }));
       if(authProf && authProf.id === viewProf.id) authProf = viewProf;
       saveProfilesLocal(); syncProfilesDb(); refreshAdminBar();
       $("#appTitle").textContent = "Pointage · " + viewProf.name;
-      finishSettingsSave(true);
-    });
-  } else {
-    profiles = normalizeProfilesList(profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; }));
-    if(authProf && authProf.id === viewProf.id) authProf = viewProf;
-    saveProfilesLocal(); syncProfilesDb(); refreshAdminBar();
-    $("#appTitle").textContent = "Pointage · " + viewProf.name;
-    finishSettingsSave(false);
+      finishSettingsSave(false);
+    }
+  } catch(err){
+    $("#cfgMsg").textContent = "Erreur lors de l'enregistrement : " + ((err && err.message) || "vérifiez les champs.");
+    $("#cfgMsg").style.color = "var(--bad)";
   }
 };
 
