@@ -159,8 +159,6 @@ body[data-st="work"] .status-pill{background:color-mix(in srgb,var(--work) 16%,t
 body[data-st="work"] .status-dot{background:var(--work);box-shadow:0 0 0 4px color-mix(in srgb,var(--work) 24%,transparent)}
 body[data-st="break"] .status-pill{background:color-mix(in srgb,var(--rest) 16%,transparent);color:var(--rest)}
 body[data-st="break"] .status-dot{background:var(--rest);box-shadow:0 0 0 4px color-mix(in srgb,var(--rest) 24%,transparent)}
-body[data-st="meal"] .status-pill{background:color-mix(in srgb,var(--meal) 16%,transparent);color:var(--meal)}
-body[data-st="meal"] .status-dot{background:var(--meal);box-shadow:0 0 0 4px color-mix(in srgb,var(--meal) 24%,transparent)}
 
 .timer-box{text-align:center;padding:8px 4px 4px}
 .timer{
@@ -178,10 +176,6 @@ body[data-st="break"] .pause-box{
   background:color-mix(in srgb,var(--rest) 12%,var(--surf));
   border-color:color-mix(in srgb,var(--rest) 45%,transparent)
 }
-body[data-st="meal"] .pause-box{
-  background:color-mix(in srgb,var(--meal) 12%,var(--surf));
-  border-color:color-mix(in srgb,var(--meal) 45%,transparent)
-}
 .pause-box small{display:block;font-size:.72rem;color:var(--mut)}
 .pause-box b{display:block;font-size:1.05rem;font-variant-numeric:tabular-nums}
 .pause-box .r-col{text-align:right}
@@ -189,8 +183,8 @@ body[data-st="meal"] .pause-box{
 .pz-alert{
   display:none;align-items:center;justify-content:space-between;gap:10px;
   padding:9px 12px;margin:0 0 10px;border-radius:12px;
-  background:color-mix(in srgb,var(--meal) 15%,var(--surf));
-  border:1px solid color-mix(in srgb,var(--meal) 50%,var(--line));
+  background:color-mix(in srgb,var(--rest) 15%,var(--surf));
+  border:1px solid color-mix(in srgb,var(--rest) 50%,var(--line));
   font-size:.83rem;font-weight:600
 }
 .pz-alert.show{display:flex}
@@ -199,15 +193,15 @@ body[data-st="meal"] .pause-box{
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--vio),var(--work));border-radius:999px;transition:width .5s}
 
 .ptr-kpis{
-  display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px
 }
 .kpi-tile{
   background:color-mix(in srgb,var(--bg) 75%,var(--surf));
   border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
-  border-radius:12px;padding:9px 11px
+  border-radius:12px;padding:9px 10px
 }
-.kpi-tile small{display:block;font-size:.72rem;color:var(--mut);margin-bottom:2px}
-.kpi-tile b{display:block;font-size:.94rem;font-variant-numeric:tabular-nums;color:var(--ink)}
+.kpi-tile small{display:block;font-size:.7rem;color:var(--mut);margin-bottom:2px}
+.kpi-tile b{display:block;font-size:.92rem;font-variant-numeric:tabular-nums;color:var(--ink)}
 
 .hint{color:var(--mut);font-size:.83rem;margin:0 0 12px;min-height:1.1em}
 
@@ -229,8 +223,7 @@ body[data-st="off"] .main-btn{
 .sec-btn{border:1px solid var(--line);background:color-mix(in srgb,var(--surf) 70%,var(--bg));color:var(--ink);border-radius:11px;padding:10px 12px;font-size:.88rem;font-weight:600}
 .sec-btn:hover{background:color-mix(in srgb,var(--vio) 10%,transparent)}
 .danger-btn{border-color:color-mix(in srgb,var(--bad) 55%,transparent);color:var(--bad)}
-.pause-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.pause-row.single{grid-template-columns:1fr}
+.pause-row{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
 
 .mode-switch{
   display:grid;grid-template-columns:1fr 1fr;gap:6px;
@@ -319,7 +312,7 @@ body.is-admin #nav button[data-go="admin"]{display:flex}
 .adm-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .adm-st{font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--mut) 14%,transparent);color:var(--mut)}
 .adm-st.live{background:color-mix(in srgb,var(--work) 16%,transparent);color:var(--work)}
-.adm-st.pz{background:color-mix(in srgb,var(--meal) 16%,transparent);color:var(--meal)}
+.adm-st.pz{background:color-mix(in srgb,var(--rest) 16%,transparent);color:var(--rest)}
 .adm-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 .adm-acts .sec-btn{padding:6px 10px;font-size:.77rem;border-radius:9px}
 
@@ -521,17 +514,17 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
 
       <div class="pause-box" id="pauseBox">
         <div>
-          <small id="pzLbl">Pause en cours</small>
-          <b id="pzMain">0:00:00</b>
+          <small id="pzLbl">Quota pause (30m payés)</small>
+          <b id="pzMain">0:00:00 / 30m</b>
         </div>
         <div class="r-col">
-          <small id="repLbl">Reprise</small>
-          <b id="repMain">—</b>
+          <small id="repLbl">État quota</small>
+          <b id="repMain">30:00 restants</b>
         </div>
       </div>
 
       <div class="pz-alert" id="pzAlert">
-        <span id="pzAlertTxt">Fin de pause atteinte</span>
+        <span id="pzAlertTxt">Quota pause dépassé</span>
         <button type="button" class="sec-btn" id="pzAlertDismiss" style="padding:4px 9px;font-size:.76rem">OK</button>
       </div>
 
@@ -539,14 +532,20 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
 
       <div class="ptr-kpis">
         <div class="kpi-tile">
-          <small id="kpi1L">Progression</small>
-          <b id="hint">—</b>
+          <small id="kpi1L">Arrivée</small>
+          <b id="startTimeVal">—</b>
         </div>
         <div class="kpi-tile">
-          <small id="kpi2L">Fin prévue</small>
+          <small id="kpi2L">Sortie (j. norm.)</small>
           <b id="fullEnd">—</b>
         </div>
+        <div class="kpi-tile">
+          <small id="kpi3L">H. supp (après fin)</small>
+          <b id="otVal">0:00:00</b>
+        </div>
       </div>
+
+      <p class="hint" id="hint">—</p>
 
       <div id="fgt" class="fgt" style="display:none">
         <p style="margin:0 0 6px;font-weight:600" id="fgTxt"></p>
@@ -558,7 +557,6 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
       <button type="button" class="main-btn" id="toggle"></button>
       <div class="pause-row" id="pauseRow">
         <button type="button" class="sec-btn" id="brk" style="display:none"></button>
-        <button type="button" class="sec-btn" id="brm" style="display:none"></button>
       </div>
       <button type="button" class="sec-btn" id="editTodayBtn" style="width:100%;margin-top:8px">✏️ Modifier le jour même</button>
       <button type="button" class="sec-btn" id="undoBtn" style="width:100%;margin-top:8px;display:none">↩︎ Annuler la dernière action</button>
@@ -767,7 +765,7 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
       </div>
       <div class="row">
         <label>Majoration nuit (%)<input type="number" step="1" id="nightMaj"></label>
-        <label>Pause repas payée (min)<input type="number" step="1" min="0" max="180" id="mealMin"></label>
+        <label>Quota pause payée (min)<input type="number" step="1" min="0" max="180" id="mealMin"></label>
       </div>
 
       <h3>Jours de travail & heures par jour</h3>
@@ -813,10 +811,10 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
         </label>
       </div>
       <div class="sw-row"><div><b>Mode gros boutons</b><small>Boutons de pointage et de pause agrandis</small></div><input type="checkbox" id="bigButtons"></div>
-      <div class="sw-row"><div><b>Rappel fin de pause</b><small>Alerte à la fin du temps de pause ou repas</small></div><input type="checkbox" id="pauseReminder"></div>
-      <div class="sw-row"><div><b>Vibration fin de pause</b><small>Vibre à la fin de la pause ou du repas</small></div><input type="checkbox" id="pauseVibrate"></div>
+      <div class="sw-row"><div><b>Rappel fin de pause</b><small>Alerte au dépassement du quota de pause</small></div><input type="checkbox" id="pauseReminder"></div>
+      <div class="sw-row"><div><b>Vibration fin de pause</b><small>Vibre au dépassement du quota de pause</small></div><input type="checkbox" id="pauseVibrate"></div>
       <div class="sw-row"><div><b>Estimation paie</b><small>Affiche les montants estimés en semaine et mois</small></div><input type="checkbox" id="showPayIn"></div>
-      <div class="sw-row"><div><b>Heure de fin complète</b><small>Affiche l’heure estimée de fin de journée</small></div><input type="checkbox" id="showFullEndIn"></div>
+      <div class="sw-row"><div><b>Heure de sortie calculée</b><small>Affiche la sortie après journée normale + pauses/retard</small></div><input type="checkbox" id="showFullEndIn"></div>
       <div class="sw-row"><div><b>Alerte départ oublié</b><small>Propose de renseigner un départ si la durée dépasse le seuil</small></div><input type="checkbox" id="enableFgtIn"></div>
       <div class="sw-row"><div><b>Bouton annuler</b><small>Permet d’annuler la dernière action pendant 60 s</small></div><input type="checkbox" id="enableUndoIn"></div>
       <div class="sw-row"><div><b>Jours fériés légaux belges</b><small>Affiche les 10 jours fériés légaux belges au calendrier</small></div><input type="checkbox" id="showBelHolIn"></div>
@@ -1980,7 +1978,7 @@ function getProfileLiveSnapshot(p, now){
     var ps = openS.pauses || [];
     var lastP = ps.length && !ps[ps.length - 1].e ? ps[ps.length - 1] : null;
     if(lastP){
-      statusTxt = lastP.t === "m" ? "En repas" : "En pause";
+      statusTxt = "En pause";
       statusCls = "pz";
     } else {
       statusTxt = "En poste (" + hm(openS.start) + ")";
@@ -2285,7 +2283,7 @@ function applyVisuals(){
   document.documentElement.setAttribute("data-bigbtns", S.cfg.bigButtons ? "1" : "0");
   var mm = Math.round(S.cfg.mealMin != null ? S.cfg.mealMin : 30);
   var st = S.cfg.defStart || "17:00";
-  $("#rulesCard").textContent = "Arrivée : " + st + " · Jours : " + describeWorkScheduleText(S) + " · Repas " + mm + " min payé · Dépassement et autres pauses déduits.";
+  $("#rulesCard").textContent = "Arrivée prévue : " + st + " · Jours : " + describeWorkScheduleText(S) + " · Quota pause payée : " + mm + " min · Au-delà : excès pause & recul sortie · H. supp. après journée normale.";
   $("#nbDesc").textContent = (S.cfg.nbTotal || 20) + " jours : les " + (S.cfg.nbEmp || 3) + " premiers payés employeur, la suite mutuelle.";
   applyAppIcon(S.cfg.iconText || "⏱️", S.cfg.iconColor || "#6d4cf0");
 }
@@ -2304,19 +2302,60 @@ function plan0ForState(st, t){
   return sched.workDays[d] ? sched.dayHours[d] : 0;
 }
 function planForState(st, t){ var k = dkey(t); return (st.plan && st.plan[k] != null) ? st.plan[k] : plan0ForState(st, t); }
-function mealCapMsForState(st){ return Math.max(0, ((st.cfg && st.cfg.mealMin) ?? 30) * 60000); }
-function ivsForState(st, x, now){
-  var f = x.end || now, left = mealCapMsForState(st), r = [];
+function paidBreakQuotaMsForState(st){ return Math.max(0, ((st.cfg && st.cfg.mealMin) ?? 30) * 60000); }
+
+// Calcule le retard d'arrivée par rapport à l'heure d'arrivée habituelle du même jour
+function lateArrivalMsForState(st, startTs){
+  var defStr = (st.cfg && st.cfg.defStart) || "17:00";
+  var p = String(defStr).split(":");
+  var hh = parseInt(p[0], 10);
+  var mm = parseInt(p[1] || "0", 10);
+  if(isNaN(hh) || isNaN(mm)) return 0;
+  var d = new Date(startTs);
+  var schedStart = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hh, mm, 0, 0).getTime();
+  return Math.max(0, startTs - schedStart);
+}
+
+// Retourne le temps de pause total, la pause payée (<= quota) et l'excès sur quota (> quota)
+function breakStatsForState(st, x, now){
+  var f = x.end || now;
+  var total = 0;
   (x.pauses || []).forEach(function(p){
     var a = p.s, b = Math.min(p.e || now, f);
-    if(b <= a) return;
-    if(p.t === "m"){ var d = b - a; if(d <= left) left -= d; else { r.push([a + left, b]); left = 0; } }
-    else r.push([a, b]);
+    if(b > a) total += (b - a);
   });
-  return r;
+  var cap = paidBreakQuotaMsForState(st);
+  var paid = Math.min(total, cap);
+  var excess = Math.max(0, total - cap);
+  var remPaid = Math.max(0, cap - total);
+  return {total: total, cap: cap, paid: paid, excess: excess, remPaid: remPaid};
 }
-function pzForState(st, x, now){ var t = 0; ivsForState(st, x, now).forEach(function(i){ t += i[1] - i[0]; }); return t; }
-function workForState(st, x, now){ return (x.end || now) - x.start - pzForState(st, x, now); }
+
+// Temps effectif/payé : durée totale moins les pauses dépassant le quota payé
+function workForState(st, x, now){
+  var f = x.end || now;
+  var bs = breakStatsForState(st, x, now);
+  return Math.max(0, (f - x.start) - bs.excess);
+}
+
+// Heure de sortie après journée normale + décompte pauses (excès au-delà du quota) et retard
+// Note : si l'utilisateur arrive en retard de R et part à (arrivée + objectif + excès pause),
+// la sortie réelle est décalée de R par rapport à l'heure théorique (début théorique + objectif).
+// Ici, la sortie calculée depuis l'arrivée effective est : arrivée + objectif du jour + excès de pause,
+// tout en exposant explicitement le retard (lateMs) et l'excès de pause (excess).
+function expectedEndForState(st, x, now){
+  var p = planForState(st, x.start);
+  var targetH = p > 0 ? p : (st.cfg && st.cfg.hStd ? st.cfg.hStd : 8);
+  var bs = breakStatsForState(st, x, now);
+  return x.start + targetH * H + bs.excess;
+}
+
+// Heures supplémentaires : uniquement après la journée normale (en comptant pauses au-delà du quota et retard)
+function otForState(st, x, now){
+  var f = x.end || now;
+  var expEnd = expectedEndForState(st, x, now);
+  return f > expEnd ? (f - expEnd) : 0;
+}
 
 function plan0(t){ return plan0ForState(S, t); }
 function plan(t){ return planForState(S, t); }
@@ -2324,11 +2363,11 @@ function nf(v){ return String(Math.round(v * 100) / 100).replace(".", ","); }
 function startParts(){ var p = String(S.cfg.defStart || "17:00").split(":"); return {h: parseInt(p[0], 10) || 17, m: parseInt(p[1], 10) || 0}; }
 function endT(v){ var sp = startParts(), tot = ((sp.h * 60 + sp.m + Math.round(v * 60)) % 1440 + 1440) % 1440; return pad(Math.floor(tot / 60)) + ":" + pad(tot % 60); }
 function hms(ms){ var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600); return (h ? h + ":" + pad(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ":" + pad(s % 60); }
-function mealCapMs(){ return mealCapMsForState(S); }
-function pz(x, now){ return pzForState(S, x, now); }
-function pk(x, now, ty){ var t = 0, f = x.end || now; (x.pauses || []).forEach(function(p){ if((p.t === "m") === (ty === "m")){ var b = Math.min(p.e || now, f); if(b > p.s) t += b - p.s; } }); return t; }
+function breakStats(x, now){ return breakStatsForState(S, x, now); }
+function pz(x, now){ return breakStats(x, now).total; }
 function work(x, now){ return workForState(S, x, now); }
-function ot(x, now){ return Math.max(0, work(x, now) - plan(x.start) * H); }
+function expectedEnd(x, now){ return expectedEndForState(S, x, now); }
+function ot(x, now){ return otForState(S, x, now); }
 function onBreak(o){ var p = o && o.pauses; return p && p.length && !p[p.length - 1].e ? p[p.length - 1] : null; }
 function wstart(t){ var d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - d.getDay()); return d.getTime(); }
 function openSess(){ for(var i = 0; i < S.sessions.length; i++) if(!S.sessions[i].end) return S.sessions[i]; return null; }
@@ -2395,86 +2434,106 @@ function drawSum(now){
 
 function tick(){
   if(!viewProf) return;
-  var o = openSess(), now = Date.now(), cap = mealCapMs(), capMin = Math.round(cap / 60000);
-  var pRow = $("#pauseRow");
+  var o = openSess(), now = Date.now(), cap = paidBreakQuotaMsForState(S), capMin = Math.round(cap / 60000);
   if(o){
     var el = work(o, now), s = Math.floor(el / 1000);
     $("#timer").textContent = Math.floor(s / 3600) + ":" + pad(Math.floor(s / 60) % 60) + ":" + pad(s % 60);
     var bk = onBreak(o);
-    $("#state").textContent = bk ? (bk.t === "m" ? "Pause repas · " + hm(bk.s) : "Pause · " + hm(bk.s)) : "En poste · " + hm(o.start);
-    var mt = pk(o, now, "m"), ov = Math.max(0, mt - cap), mm = !!bk && bk.t === "m";
-    document.body.dataset.st = bk ? (mm ? "meal" : "break") : "work";
+    var bs = breakStats(o, now);
+    var lateMs = lateArrivalMsForState(S, o.start);
+    var expEnd = expectedEnd(o, now);
+    var curOt = ot(o, now);
+
+    $("#state").textContent = bk ? ("En pause · " + hm(bk.s)) : ("En poste · Arrivée " + hm(o.start));
+    document.body.dataset.st = bk ? "break" : "work";
+
+    $("#kpi1L").textContent = "Arrivée";
+    $("#startTimeVal").textContent = hm(o.start);
+    $("#kpi2L").textContent = "Sortie (j. norm.)";
+    $("#fullEnd").textContent = (S.cfg.showFullEnd !== false) ? hm(expEnd) : "—";
+    $("#kpi3L").textContent = "H. supp (après j.)";
+    $("#otVal").textContent = (curOt >= 1000 ? "+" : "") + hms(curOt);
 
     if(bk){
       var curDur = now - bk.s;
-      var targetMs = mm ? Math.max(60000, cap) : 15 * 60000;
-      var remMs = targetMs - curDur;
       var pKey = o.id + "_" + bk.s;
-      if(remMs <= 0 && notifiedPauseKey !== pKey){
+      if(cap > 0 && bs.total >= cap && notifiedPauseKey !== pKey){
         notifiedPauseKey = pKey;
-        triggerPauseEndFeedback(mm ? "Temps de repas écoulé — vous pouvez reprendre." : "Fin de pause atteinte — vous pouvez reprendre.");
+        triggerPauseEndFeedback("Quota pause (" + capMin + "m) dépassé — sortie reculée.");
       }
-      $("#pzLbl").textContent = mm ? "Repas en cours (quota " + capMin + "m)" : "Pause en cours";
-      $("#pzMain").textContent = mm ? (ov > 0 ? hms(mt) + " (+" + hms(ov) + ")" : hms(mt)) : hms(curDur);
-      $("#repLbl").textContent = remMs > 0 ? "Fin prévue" : "Dépassement";
-      $("#repMain").textContent = remMs > 0 ? hm(now + remMs) : ("+" + hms(-remMs));
+      $("#pzLbl").textContent = "Pause en cours (" + hms(curDur) + ")";
+      $("#pzMain").textContent = hms(bs.total) + " / " + capMin + "m";
+      if(cap <= 0){
+        $("#repLbl").textContent = "Dépasse quota";
+        $("#repMain").textContent = "+" + hms(bs.excess);
+      } else if(bs.remPaid > 0){
+        $("#repLbl").textContent = "Quota restant";
+        $("#repMain").textContent = hms(bs.remPaid);
+      } else {
+        $("#repLbl").textContent = "Dépasse quota";
+        $("#repMain").textContent = "+" + hms(bs.excess);
+      }
     } else {
       notifiedPauseKey = "";
-      var totalPauses = pk(o, now, "c") + mt;
-      var lastClosed = null;
-      (o.pauses || []).forEach(function(p){ if(p.e) lastClosed = p; });
-      $("#pzLbl").textContent = "Pauses du service";
-      $("#pzMain").textContent = totalPauses >= 1000 ? hms(totalPauses) + (ov > 0 ? " (dép. " + hms(ov) + ")" : "") : "0:00:00";
-      $("#repLbl").textContent = "Dernière reprise";
-      $("#repMain").textContent = lastClosed ? hm(lastClosed.e) : "Début " + hm(o.start);
+      $("#pzLbl").textContent = "Quota pause (" + capMin + "m payés)";
+      $("#pzMain").textContent = hms(bs.total) + " / " + capMin + "m";
+      if(cap <= 0){
+        $("#repLbl").textContent = "Dépasse quota";
+        $("#repMain").textContent = "+" + hms(bs.excess);
+      } else if(bs.remPaid > 0){
+        $("#repLbl").textContent = "Quota restant";
+        $("#repMain").textContent = hms(bs.remPaid);
+      } else {
+        $("#repLbl").textContent = "Dépasse quota";
+        $("#repMain").textContent = "+" + hms(bs.excess);
+      }
     }
 
-    var p = plan(o.start);
-    var targetH = p > 0 ? p : (S.cfg.hStd || 8);
-    var expectedEnd = o.start + targetH * H + pz(o, now);
-    $("#kpi1L").textContent = p > 0 ? "Objectif (" + nf(p) + " h)" : "Objectif (base " + nf(targetH) + " h)";
-    if(p > 0){
-      $("#bar").style.width = Math.min(100, Math.max(0, work(o, now) / (p * H) * 100)) + "%";
-      if(work(o, now) < p * H){
-        $("#hint").textContent = "Reste " + dur(p * H - work(o, now));
-      } else {
-        $("#hint").textContent = "+" + dur(work(o, now) - p * H) + " supp.";
-      }
+    var totalSpanMs = Math.max(60000, expEnd - o.start);
+    var elapsedMs = Math.max(0, now - o.start);
+    $("#bar").style.width = Math.min(100, (elapsedMs / totalSpanMs) * 100) + "%";
+
+    var adjParts = [];
+    if(lateMs >= 60000) adjParts.push("retard " + dur(lateMs));
+    if(bs.excess >= 1000) adjParts.push("excès pause +" + hms(bs.excess));
+    var adjTxt = adjParts.length ? " (" + adjParts.join(", ") + ")" : "";
+
+    if(now < expEnd){
+      $("#hint").textContent = "Sortie j. normale : " + hm(expEnd) + adjTxt + " · H. supp. : 0 h 00";
     } else {
-      $("#bar").style.width = Math.min(100, Math.max(0, work(o, now) / (targetH * H) * 100)) + "%";
-      $("#hint").textContent = work(o, now) < targetH * H ? ("Reste " + dur(targetH * H - work(o, now))) : ("+" + dur(work(o, now) - targetH * H));
+      $("#hint").textContent = "J. normale terminée à " + hm(expEnd) + adjTxt + " · H. supp. : +" + dur(curOt);
     }
 
     $("#toggle").textContent = bk ? "Reprendre avant de partir" : "⏹ Pointer le départ";
     $("#toggle").disabled = !!bk;
-    $("#brk").style.display = "block"; $("#brk").textContent = bk ? "▶ Reprendre" : "⏸ Pause";
-    $("#brm").style.display = bk ? "none" : "block"; $("#brm").textContent = "🍽️ Repas (" + capMin + "m)";
-    if(pRow) pRow.classList.toggle("single", !!bk);
-
-    var need = targetH * H - work(o, now), fe = $("#fullEnd");
-    $("#kpi2L").textContent = "Fin complète";
-    fe.textContent = (S.cfg.showFullEnd !== false) ? (need > 0 ? hm(expectedEnd) : "Atteinte ✓") : "—";
+    $("#brk").style.display = "block";
+    $("#brk").textContent = bk ? "▶ Reprendre" : "⏸ Pause";
 
     var fgtLimit = (S.cfg.fgtH ?? 9.5) * H;
-    if(S.cfg.enableFgt !== false && (p ? need < -90 * 60000 : (now - o.start) > fgtLimit) && !fgIgn){
-      if(!fgShown){ $("#fgIn").value = toL(expectedEnd); fgShown = true; }
+    if(S.cfg.enableFgt !== false && ((now - expEnd) > 90 * 60000 || (now - o.start) > fgtLimit) && !fgIgn){
+      if(!fgShown){ $("#fgIn").value = toL(expEnd); fgShown = true; }
       $("#fgTxt").textContent = "Ouvert depuis " + dur(now - o.start) + ". Départ oublié ?";
       $("#fgt").style.display = "block";
     } else $("#fgt").style.display = "none";
   } else {
     notifiedPauseKey = "";
     $("#timer").textContent = "0:00:00"; $("#state").textContent = "Hors service";
-    $("#pzLbl").textContent = "Pause / Repas"; $("#pzMain").textContent = "0:00:00";
-    $("#repLbl").textContent = "Reprise"; $("#repMain").textContent = "—";
+    $("#kpi1L").textContent = "Arrivée";
+    $("#startTimeVal").textContent = "—";
+    $("#kpi2L").textContent = "Sortie (j. norm.)";
+    $("#fullEnd").textContent = "—";
+    $("#kpi3L").textContent = "H. supp (après j.)";
+    $("#otVal").textContent = "0:00:00";
+    $("#pzLbl").textContent = "Quota pause (" + capMin + "m payés)";
+    $("#pzMain").textContent = "0:00:00 / " + capMin + "m";
+    $("#repLbl").textContent = "Quota restant";
+    $("#repMain").textContent = capMin + ":00";
     $("#bar").style.width = "0";
     $("#toggle").textContent = "▶ Pointer l’arrivée"; $("#toggle").disabled = false;
-    $("#brk").style.display = "none"; $("#brm").style.display = "none";
+    $("#brk").style.display = "none";
     document.body.dataset.st = "off"; $("#fgt").style.display = "none"; fgShown = false; fgIgn = false;
     var pn = plan(now);
-    $("#kpi1L").textContent = "Service prévu";
-    $("#hint").textContent = pn > 0 ? nf(pn) + " h" : "Repos";
-    $("#kpi2L").textContent = "Fin si départ now";
-    $("#fullEnd").textContent = (S.cfg.showFullEnd !== false && new Date(now).getHours() >= 12 && pn > 0) ? hm(now + pn * H) : "—";
+    $("#hint").textContent = pn > 0 ? ("Objectif jour : " + nf(pn) + " h · H. supp. après journée normale") : "Repos";
   }
 
   var ws = wsel(), wd = new Date(ws), we = new Date(wd.getFullYear(), wd.getMonth(), wd.getDate() + 7).getTime(), tot = 0, ots = 0;
@@ -2555,7 +2614,7 @@ function drawMonth(){
   var rows = [
     ["Heures normales", dur(nh)],
     ["Heures supp.", dur(ots)],
-    ["Pauses déduites", dur(pzs)],
+    ["Pauses totales", dur(pzs)],
     ["Jours travaillés", nd],
     ["Fériés/récups/maladie", fn ? dur(fn * H) : "aucun"],
     ["VA (ONVA)", fv ? dur(fv * H) : "aucun"],
@@ -2750,7 +2809,7 @@ function renderSessionPausesHtml(x){
   var ps = x.pauses || [];
   if(!ps.length) return '<div class="hint" style="margin:4px 0 0;min-height:0">Aucune pause sur ce service.</div>';
   return ps.map(function(p, idx){
-    var lbl = (p.t === "m" ? "🍽️ Repas" : "⏸ Pause") + " · " + hm(p.s) + " → " + (p.e ? hm(p.e) : "en cours");
+    var lbl = "⏸ Pause · " + hm(p.s) + " → " + (p.e ? hm(p.e) : "en cours");
     return '<div class="pz-chip"><span>' + lbl + '</span><button type="button" class="x" data-act="delpz" data-id="' + x.id + '" data-pidx="' + idx + '" title="Supprimer">×</button></div>';
   }).join("");
 }
@@ -2766,6 +2825,7 @@ function openDay(k){
   ss.forEach(function(x){
     h+='<div class="dpr">' +
       '<div class="dr"><span>Service</span><span>'+hm(x.start)+' → '+(x.end?hm(x.end):'en cours')+'</span></div>' +
+      '<div class="dr"><span>Sortie j. norm. / Supp.</span><span>'+hm(expectedEnd(x,now))+' · +'+dur(ot(x,now))+'</span></div>' +
       '<div class="dr"><span>Payées</span><span>'+dur(work(x,now))+'</span></div>' +
       '<div class="row" style="margin:6px 0">' +
         '<label>Heure début<input type="time" id="sh_'+x.id+'" value="'+hm(x.start)+'"></label>' +
@@ -2778,8 +2838,7 @@ function openDay(k){
       renderSessionPausesHtml(x) +
       '<div class="dpa">' +
         '<button class="sec-btn" data-act="savesvc" data-id="'+x.id+'">Enregistrer heures</button>' +
-        '<button class="sec-btn" data-act="addpz" data-id="'+x.id+'" data-pt="c">+ Pause</button>' +
-        '<button class="sec-btn" data-act="addpz" data-id="'+x.id+'" data-pt="m">+ Repas</button>' +
+        '<button class="sec-btn" data-act="addpz" data-id="'+x.id+'">+ Pause</button>' +
         '<button class="sec-btn danger-btn" data-act="dels" data-id="'+x.id+'">Supprimer</button>' +
       '</div>' +
     '</div>';
@@ -2842,8 +2901,7 @@ $("#dpB").onclick=function(ev){
   if(a==="addpz"){
     var sObj2=S.sessions.filter(function(y){return y.id===id})[0];
     if(!sObj2)return;
-    var pType=b.dataset.pt||"c";
-    var minStr=prompt("Durée en minutes (ex. 15 ou 30) :", pType==="m"?"30":"15");
+    var minStr=prompt("Durée de pause en minutes (ex. 15 ou 30) :", "15");
     if(minStr===null)return;
     var mins=parseFloat(String(minStr).replace(",","."));
     if(isNaN(mins)||mins<=0)return;
@@ -2853,7 +2911,7 @@ $("#dpB").onclick=function(ev){
     var maxEnd=(sObj2.end||Date.now());
     if(pStart>=maxEnd) pStart=sObj2.start+Math.max(60000,Math.floor((maxEnd-sObj2.start)/3));
     var pEnd=Math.min(maxEnd,pStart+Math.round(mins*60000));
-    sObj2.pauses.push({s:pStart,e:pEnd,t:pType});
+    sObj2.pauses.push({s:pStart,e:pEnd});
     sObj2.updatedAt=Date.now();
     save(true); render(); drawCal(); openDay(k); return;
   }
@@ -2912,7 +2970,6 @@ function render(){
 
 $("#toggle").onclick=function(){var o0=openSess();if(o0&&onBreak(o0))return;snap();var o=openSess();if(o){var n=Date.now(),bk=onBreak(o);if(bk)bk.e=n;o.end=n;o.updatedAt=n}else S.sessions.push({id:Date.now(),start:Date.now(),end:null,pauses:[],updatedAt:Date.now()});save(true);render()};
 $("#brk").onclick=function(){snap();var o=openSess();if(!o)return;var n=Date.now(),bk=onBreak(o);if(bk){bk.e=n;notifiedPauseKey="";$("#pzAlert").classList.remove("show");}else{o.pauses=o.pauses||[];o.pauses.push({s:n,e:null})}o.updatedAt=n;save(true);render()};
-$("#brm").onclick=function(){snap();var o=openSess();if(!o||onBreak(o))return;var n=Date.now();o.pauses=o.pauses||[];o.pauses.push({s:n,e:null,t:"m"});o.updatedAt=n;save(true);render()};
 $("#undoBtn").onclick=function(){if(!lastSnap)return;S.sessions=JSON.parse(lastSnap.s);lastSnap=null;save(true);render()};
 $("#fgNo").onclick=function(){fgIgn=true;$("#fgt").style.display="none"};
 $("#fgOk").onclick=function(){var o=openSess();if(!o)return;var e=fromL($("#fgIn").value);if(!e||e<=o.start||e>Date.now())return;var ps=o.pauses||[];if(ps.length&&!ps[ps.length-1].e){var lp=ps[ps.length-1];if(lp.s>=e)ps.pop();else lp.e=e}o.end=e;o.updatedAt=Date.now();save(true);render()};
