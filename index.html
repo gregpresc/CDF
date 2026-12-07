@@ -1262,7 +1262,7 @@ function normalizeProfilesList(arr){
       byId["gregory"] = item;
     } else {
       item.owner = false;
-      item.admin = !!item.admin;
+      item.admin = !!(item.admin);
       if(!item.pinHash && item.pin && item.pin !== "__LOCKED__"){
         item.pinHash = "fb:" + hashPinSync(String(item.pin), item.pinSalt);
       }
@@ -1474,7 +1474,7 @@ function readDayScheduleEditor(prefix){
   var wd = [], dh = [];
   for(var i = 0; i < 7; i++){
     var chk = document.getElementById(prefix + "_chk_" + i);
-    var inp = document.getElementById(prefix + "_hrs_" + i);
+    var inp = document.getElementById(prefix + "_hrs_" + idx);
     var active = !!(chk && chk.checked);
     var v = inp ? parseFloat(String(inp.value).replace(",", ".")) : 0;
     if(isNaN(v) || v < 0) v = 0;
@@ -2283,7 +2283,7 @@ function applyVisuals(){
   document.documentElement.setAttribute("data-bigbtns", S.cfg.bigButtons ? "1" : "0");
   var mm = Math.round(S.cfg.mealMin != null ? S.cfg.mealMin : 30);
   var st = S.cfg.defStart || "17:00";
-  $("#rulesCard").textContent = "Arrivée prévue : " + st + " · Jours : " + describeWorkScheduleText(S) + " · Quota pause payée : " + mm + " min · Au-delà : excès pause & recul sortie · H. supp. après journée normale.";
+  $("#rulesCard").textContent = "Arrivée prévue : " + st + " · Jours : " + describeWorkScheduleText(S) + " · Quota pause payée : " + mm + " min · Au-delà : excès pause & recul sortie · H. supp. après journée normale · Fériés BE : veille du férié.";
   $("#nbDesc").textContent = (S.cfg.nbTotal || 20) + " jours : les " + (S.cfg.nbEmp || 3) + " premiers payés employeur, la suite mutuelle.";
   applyAppIcon(S.cfg.iconText || "⏱️", S.cfg.iconColor || "#6d4cf0");
 }
@@ -2302,9 +2302,28 @@ function plan0ForState(st, t){
   return sched.workDays[d] ? sched.dayHours[d] : 0;
 }
 function planForState(st, t){ var k = dkey(t); return (st.plan && st.plan[k] != null) ? st.plan[k] : plan0ForState(st, t); }
+
+// Ajoute provisoirement une journée prévue dans S.plan[k] uniquement pour ce jour précis (cette semaine-là)
+// si le jour n'était pas prévu (plan0 === 0 et S.plan[k] absent).
+function ensureTemporaryDayInState(st, ts, minHours){
+  if(!st || !ts) return false;
+  var k = dkey(ts);
+  st.plan = st.plan || {};
+  var baseH = plan0ForState(st, ts);
+  var defaultDayH = (st.cfg && typeof st.cfg.hStd === "number" && st.cfg.hStd > 0) ? st.cfg.hStd : 8;
+  var targetH = Math.max(defaultDayH, minHours || 0);
+  if(st.plan[k] == null && baseH === 0){
+    st.plan[k] = Math.round(targetH * 100) / 100;
+    return true;
+  }
+  return false;
+}
+function ensureTemporaryDay(ts, minHours){
+  return ensureTemporaryDayInState(S, ts, minHours);
+}
+
 function paidBreakQuotaMsForState(st){ return Math.max(0, ((st.cfg && st.cfg.mealMin) ?? 30) * 60000); }
 
-// Calcule le retard d'arrivée par rapport à l'heure d'arrivée habituelle du même jour
 function lateArrivalMsForState(st, startTs){
   var defStr = (st.cfg && st.cfg.defStart) || "17:00";
   var p = String(defStr).split(":");
@@ -2316,7 +2335,6 @@ function lateArrivalMsForState(st, startTs){
   return Math.max(0, startTs - schedStart);
 }
 
-// Retourne le temps de pause total, la pause payée (<= quota) et l'excès sur quota (> quota)
 function breakStatsForState(st, x, now){
   var f = x.end || now;
   var total = 0;
@@ -2331,26 +2349,19 @@ function breakStatsForState(st, x, now){
   return {total: total, cap: cap, paid: paid, excess: excess, remPaid: remPaid};
 }
 
-// Temps effectif/payé : durée totale moins les pauses dépassant le quota payé
 function workForState(st, x, now){
   var f = x.end || now;
   var bs = breakStatsForState(st, x, now);
   return Math.max(0, (f - x.start) - bs.excess);
 }
 
-// Heure de sortie après journée normale + décompte pauses (excès au-delà du quota) et retard
-// Note : si l'utilisateur arrive en retard de R et part à (arrivée + objectif + excès pause),
-// la sortie réelle est décalée de R par rapport à l'heure théorique (début théorique + objectif).
-// Ici, la sortie calculée depuis l'arrivée effective est : arrivée + objectif du jour + excès de pause,
-// tout en exposant explicitement le retard (lateMs) et l'excès de pause (excess).
 function expectedEndForState(st, x, now){
   var p = planForState(st, x.start);
-  var targetH = p > 0 ? p : (st.cfg && st.cfg.hStd ? st.cfg.hStd : 8);
+  var targetH = p > 0 ? p : ((st.cfg && st.cfg.hStd) ? st.cfg.hStd : 8);
   var bs = breakStatsForState(st, x, now);
   return x.start + targetH * H + bs.excess;
 }
 
-// Heures supplémentaires : uniquement après la journée normale (en comptant pauses au-delà du quota et retard)
 function otForState(st, x, now){
   var f = x.end || now;
   var expEnd = expectedEndForState(st, x, now);
@@ -2372,7 +2383,7 @@ function onBreak(o){ var p = o && o.pauses; return p && p.length && !p[p.length 
 function wstart(t){ var d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - d.getDay()); return d.getTime(); }
 function openSess(){ for(var i = 0; i < S.sessions.length; i++) if(!S.sessions[i].end) return S.sessions[i]; return null; }
 function spOf(t){ var k = dkey(t); return S.days.filter(function(d){ return d.date === k; })[0]; }
-function lab(t){ return t === "f" ? "Férié travaillé" : t === "n" ? "Férié non travaillé" : t === "r" ? "Récup férié" : t === "m" ? "Maladie" : t.charAt(0) === "p" ? "Congé de naissance" : "VA"; }
+function lab(t){ return t === "f" ? "Férié travaillé (+1)" : t === "n" ? "Férié non travaillé (payé)" : t === "r" ? "Récup férié" : t === "m" ? "Maladie" : t.charAt(0) === "p" ? "Congé de naissance" : "VA"; }
 function nbTotal(){ return S.cfg.nbTotal ?? 20; }
 function nbEmp(){ return S.cfg.nbEmp ?? 3; }
 function eff(d){ return d.type === "m" ? "n" : d.type === "c" ? "v" : d.type !== "p" ? d.type : (S.days.filter(function(x){ return x.type === "p" && x.date < d.date; }).length < nbEmp() ? "n" : "c"); }
@@ -2387,7 +2398,7 @@ function applyHhMmToBase(baseTs, hhmmStr){
   var d = new Date(baseTs);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), hh, mm, 0, 0).getTime();
 }
-function snap(){ lastSnap = {t: Date.now(), s: JSON.stringify(S.sessions)}; }
+function snap(){ lastSnap = {t: Date.now(), s: JSON.stringify(S.sessions), p: JSON.stringify(S.plan || {})}; }
 
 function triggerPauseEndFeedback(label){
   if(S.cfg.pauseVibrate !== false && navigator.vibrate){
@@ -2497,11 +2508,12 @@ function tick(){
     if(lateMs >= 60000) adjParts.push("retard " + dur(lateMs));
     if(bs.excess >= 1000) adjParts.push("excès pause +" + hms(bs.excess));
     var adjTxt = adjParts.length ? " (" + adjParts.join(", ") + ")" : "";
+    var extraDayNote = (plan0(o.start) === 0 && S.plan && S.plan[dkey(o.start)] != null) ? " · Jour ajouté (" + nf(plan(o.start)) + " h)" : "";
 
     if(now < expEnd){
-      $("#hint").textContent = "Sortie j. normale : " + hm(expEnd) + adjTxt + " · H. supp. : 0 h 00";
+      $("#hint").textContent = "Sortie j. normale : " + hm(expEnd) + adjTxt + extraDayNote + " · H. supp. : 0 h 00";
     } else {
-      $("#hint").textContent = "J. normale terminée à " + hm(expEnd) + adjTxt + " · H. supp. : +" + dur(curOt);
+      $("#hint").textContent = "J. normale terminée à " + hm(expEnd) + adjTxt + extraDayNote + " · H. supp. : +" + dur(curOt);
     }
 
     $("#toggle").textContent = bk ? "Reprendre avant de partir" : "⏹ Pointer le départ";
@@ -2665,7 +2677,25 @@ function drawNb(){
 
 function easter(y){ var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),dy=(h+l-7*m+114)%31+1; return new Date(y,mo-1,dy); }
 function beHol(y){ var e=easter(y),ad=function(n){return new Date(y,e.getMonth(),e.getDate()+n)}; return [[new Date(y,0,1),"Jour de l’An"],[ad(1),"Lundi de Pâques"],[new Date(y,4,1),"Fête du Travail"],[ad(39),"Ascension"],[ad(50),"Lundi de Pentecôte"],[new Date(y,6,21),"Fête nationale"],[new Date(y,7,15),"Assomption"],[new Date(y,10,1),"Toussaint"],[new Date(y,10,11),"Armistice"],[new Date(y,11,25),"Noël"]]; }
-function bel(y){ var o={d:{},e:{}}; if(S.cfg.showBelHol===false) return o; [y-1,y,y+1].forEach(function(Y){ beHol(Y).forEach(function(h){ var dt=h[0],ev=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()-1); o.d[dkey(dt.getTime())]=h[1]; o.e[dkey(ev.getTime())]={n:h[1],w:plan(new Date(ev.getFullYear(),ev.getMonth(),ev.getDate(),12).getTime())>0}; }); }); return o; }
+function bel(y, stObj){
+  var stRef = stObj || S;
+  var o={d:{},e:{},eveByDay:{}};
+  if(stRef && stRef.cfg && stRef.cfg.showBelHol===false) return o;
+  [y-1,y,y+1].forEach(function(Y){
+    beHol(Y).forEach(function(h){
+      var dt=h[0], ev=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()-1);
+      var holKey = dkey(dt.getTime()), evKey = dkey(ev.getTime());
+      var pEv = planForState(stRef, new Date(ev.getFullYear(), ev.getMonth(), ev.getDate(), 12).getTime());
+      var pHol = planForState(stRef, new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), 12).getTime());
+      var isWorkPeriod = (pEv > 0) || (pHol > 0);
+      o.d[holKey]=h[1];
+      o.e[evKey]={n:h[1], holDate:holKey, w:isWorkPeriod, pEv:pEv, pHol:pHol};
+      o.eveByDay[evKey]=o.eveByDay[evKey]||[];
+      o.eveByDay[evKey].push({n:h[1], holDate:holKey, w:isWorkPeriod, pEv:pEv, pHol:pHol});
+    });
+  });
+  return o;
+}
 
 var DOT_COLS = ["#6d4cf0", "#17895a", "#3a74f0", "#d98206", "#c2409a", "#1596a8"];
 
@@ -2680,10 +2710,25 @@ function setCalMode(nextMode){
 $("#modePersoBtn").onclick = function(){ setCalMode("perso"); };
 $("#modeCommunBtn").onclick = function(){ setCalMode("commun"); };
 
+function setHolidayEveChoice(eveDayKey, choiceType){
+  if(!eveDayKey || (choiceType !== "f" && choiceType !== "n")) return;
+  var dt = new Date(eveDayKey + "T12:00:00");
+  var targetH = plan(dt.getTime());
+  if(targetH <= 0) targetH = (S.cfg && S.cfg.hStd > 0) ? S.cfg.hStd : 8;
+  S.plan = S.plan || {};
+  if(plan0(dt.getTime()) === 0 && S.plan[eveDayKey] == null){
+    S.plan[eveDayKey] = targetH;
+  }
+  S.days = S.days.filter(function(x){ return x.date !== eveDayKey; });
+  S.days.push({id: Date.now(), date: eveDayKey, type: choiceType, updatedAt: Date.now()});
+  save(true);
+  drawCal(); drawSp(); drawMonth(); render();
+}
+
 function drawCal(){
   var y = mv.getFullYear(), m = mv.getMonth(), n = new Date(y, m + 1, 0).getDate();
   var off = (new Date(y, m, 1).getDay() + 6) % 7;
-  var td = dkey(Date.now()), now = Date.now(), B = bel(y), prefix = y + "-" + pad(m + 1);
+  var td = dkey(Date.now()), now = Date.now(), B = bel(y, S), prefix = y + "-" + pad(m + 1);
   $("#cTitle").textContent = mv.toLocaleDateString("fr-FR", {month: "long", year: "numeric"});
   $("#calDetail").onclick = null;
 
@@ -2701,7 +2746,7 @@ function drawCal(){
 
     $("#calLegend").innerHTML = sharedProfs.map(function(p){
       return '<span><i style="background:' + colorMap[p.id] + '"></i>' + p.name + '</span>';
-    }).join("") + (S.cfg.showBelHol !== false ? '<span><i style="background:#c2409a"></i>Férié BE</span>' : '');
+    }).join("") + (S.cfg.showBelHol !== false ? '<span><i style="background:#c2409a"></i>Veille férié BE</span>' : '');
 
     var byDay = {};
     sharedProfs.forEach(function(p){
@@ -2740,7 +2785,8 @@ function drawCal(){
       var dots = uniquePids.length ? '<div class="sh-dots">' + uniquePids.map(function(pid){
         return '<span class="sh-dot" style="background:' + colorMap[pid] + '"></span>';
       }).join("") + '</div>' : '';
-      var cls = "cd" + (uniquePids.length ? " kw" : "") + (B.d[k] ? " kh" : "") + (k === td ? " kt" : "") + (k === comSelDay ? " ksel" : "");
+      var hasEveMarker = !!(B.eveByDay[k] && B.eveByDay[k].length);
+      var cls = "cd" + (uniquePids.length ? " kw" : "") + (hasEveMarker ? " kh" : "") + (k === td ? " kt" : "") + (k === comSelDay ? " ksel" : "");
       gh += '<div class="' + cls + '" data-comk="' + k + '"><span class="dn">' + d + '</span>' + dots + '</div>';
     }
     $("#cal").innerHTML = gh;
@@ -2748,14 +2794,33 @@ function drawCal(){
     var selList = byDay[comSelDay] || [];
     var dtSel = new Date(comSelDay + "T12:00:00");
     var hdTxt = dtSel.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
-    var holTag = B.d[comSelDay] ? '<span class="dpc">🇧🇪 ' + B.d[comSelDay] + '</span>' : '';
+    var eveArr = B.eveByDay[comSelDay] || [];
+    var holTag = eveArr.map(function(ev){
+      return '<span class="dpc">🇧🇪 Veille férié : ' + ev.n + ' (' + ev.holDate + ')</span>';
+    }).join("");
+    var eveBtnsHtml = "";
+    if(eveArr.length){
+      var curSpCom = S.days.filter(function(x){ return x.date === comSelDay; })[0];
+      var curStatusTxt = curSpCom ? (" · Statut actuel : <b>" + lab(curSpCom.type) + "</b>") : "";
+      eveBtnsHtml =
+        '<div style="margin-top:8px">' +
+          '<div class="hint" style="margin:0 0 4px;min-height:0">Jour avant férié (période travail) : compté dans heures & paie' + curStatusTxt + '</div>' +
+          '<button type="button" class="sec-btn bh" data-com-eve="' + comSelDay + '" data-t="f">Travaillé (+1 récup)</button>' +
+          '<button type="button" class="sec-btn bh" data-com-eve="' + comSelDay + '" data-t="n">Non travaillé (payé)</button>' +
+        '</div>';
+    }
     $("#calDetail").innerHTML = '<div class="sh-day"><div class="sh-day-hd">' + hdTxt + '</div>' + holTag + (
       selList.length
-        ? '<div>' + selList.map(function(it){
+        ? '<div style="margin-top:4px">' + selList.map(function(it){
             return '<span class="sh-chip"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + it.color + '"></i>' + it.text + '</span>';
           }).join("") + '</div>'
         : '<span class="hint" style="margin:0;min-height:0">Rien ce jour.</span>'
-    ) + '</div>';
+    ) + eveBtnsHtml + '</div>';
+    $("#calDetail").onclick = function(ev){
+      var bCom = ev.target.closest("button[data-com-eve]");
+      if(!bCom) return;
+      setHolidayEveChoice(bCom.dataset.comEve, bCom.dataset.t);
+    };
     return;
   }
 
@@ -2770,38 +2835,46 @@ function drawCal(){
   for(var d = 1; d <= n; d++){
     var k = prefix + "-" + pad(d), t = sp[k], c = t ? "k" + t : w[k] ? "kw" : plan(new Date(y, m, d, 12).getTime()) === 0 ? "kx" : "";
     var hv = hd[k] ? '<span class="dh">' + Math.round(hd[k] / H * 10) / 10 + 'h</span>' : "";
-    h += '<div class="cd ' + c + (B.d[k] ? " kh" : "") + (S.nb && S.nb.birth === k ? " kbd" : "") + (k === td ? " kt" : "") + (k === curDay ? " ksel" : "") + '" data-k="' + k + '"><span class="dn">' + d + '</span>' + hv + '</div>';
+    var hasEve = !!(B.eveByDay[k] && B.eveByDay[k].length);
+    h += '<div class="cd ' + c + (hasEve ? " kh" : "") + (S.nb && S.nb.birth === k ? " kbd" : "") + (k === td ? " kt" : "") + (k === curDay ? " ksel" : "") + '" data-k="' + k + '"><span class="dn">' + d + '</span>' + hv + '</div>';
   }
   $("#cal").innerHTML = h;
 
   $("#calLegend").innerHTML =
     '<span><i style="background:var(--vio)"></i>Pointé</span>' +
-    '<span><i style="background:var(--work)"></i>Férié trav.</span>' +
+    '<span><i style="background:var(--work)"></i>Férié trav. (+1)</span>' +
     '<span><i style="background:var(--meal)"></i>Férié non trav.</span>' +
     '<span><i style="background:#1596a8"></i>Récup</span>' +
     '<span><i style="background:#e3a008"></i>VA</span>' +
     '<span><i style="background:#dc2626"></i>Maladie</span>' +
     '<span><i style="background:#f97316"></i>Naissance</span>' +
-    (S.cfg.showBelHol !== false ? '<span><i style="background:#c2409a"></i>Férié BE</span>' : '');
+    (S.cfg.showBelHol !== false ? '<span><i style="background:#c2409a"></i>Veille férié BE</span>' : '');
 
   var pcx = payCalc();
   $("#calSum").textContent = dur((pcx.nh + pcx.ots + pcx.va) * H) + " · " + Object.keys(w).filter(function(k){ return k.indexOf(prefix) === 0; }).length + " j pointés";
 
   var fm = function(x){ return x.toLocaleDateString("fr-FR", {weekday: "short", day: "numeric", month: "short"}); }, lh = "";
-  Object.keys(B.d).filter(function(k){ return k.indexOf(prefix) === 0; }).sort().forEach(function(k){
-    var dt = new Date(k + "T12:00:00"), ev = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - 1), ek = dkey(ev.getTime()), e = B.e[ek];
-    lh += '<div class="hl"><b>🇧🇪 ' + fm(dt) + ' · ' + B.d[k] + '</b>';
-    if(e && e.w && !sp[ek]) lh += '<br><button class="sec-btn bh" data-d="' + ek + '" data-t="f">Travaillé (+1)</button><button class="sec-btn bh" data-d="' + ek + '" data-t="n">Non trav.</button>';
-    lh += '</div>';
+  Object.keys(B.eveByDay).filter(function(k){ return k.indexOf(prefix) === 0; }).sort().forEach(function(k){
+    var dt = new Date(k + "T12:00:00");
+    var listEv = B.eveByDay[k];
+    listEv.forEach(function(e){
+      var holDt = new Date(e.holDate + "T12:00:00");
+      var curMark = sp[k];
+      var statusBadge = curMark === "f" ? " · <b>Travaillé (+1)</b>" : (curMark === "n" ? " · <b>Non travaillé (payé)</b>" : "");
+      lh += '<div class="hl"><b>🇧🇪 ' + fm(dt) + ' (veille de ' + e.n + ' · ' + fm(holDt) + ')</b>' + statusBadge;
+      if(e.w){
+        lh += '<br><button class="sec-btn bh" data-d="' + k + '" data-t="f">Travaillé (+1)</button><button class="sec-btn bh" data-d="' + k + '" data-t="n">Non travaillé (payé)</button>';
+      } else {
+        lh += '<br><span class="hint" style="margin:0;min-height:0">Hors période de travail — cliquer pour forcer :</span><br><button class="sec-btn bh" data-d="' + k + '" data-t="f">Travaillé (+1)</button><button class="sec-btn bh" data-d="' + k + '" data-t="n">Non travaillé (payé)</button>';
+      }
+      lh += '</div>';
+    });
   });
-  $("#calDetail").innerHTML = lh || '<p class="hint" style="min-height:0">Aucun férié ce mois.</p>';
+  $("#calDetail").innerHTML = lh || '<p class="hint" style="min-height:0">Aucune veille de férié ce mois.</p>';
   $("#calDetail").onclick = function(ev){
     var b = ev.target.closest("button[data-d]");
     if(!b) return;
-    var d = b.dataset.d;
-    S.days = S.days.filter(function(x){ return x.date !== d; });
-    S.days.push({id: Date.now(), date: d, type: b.dataset.t, updatedAt: Date.now()});
-    save(true); drawCal(); drawSp(); drawMonth(); render();
+    setHolidayEveChoice(b.dataset.d, b.dataset.t);
   };
 }
 
@@ -2815,12 +2888,19 @@ function renderSessionPausesHtml(x){
 }
 
 function openDay(k){
-  curDay=k; var dt=new Date(k+"T12:00:00"), now=Date.now(), B=bel(dt.getFullYear());
+  curDay=k; var dt=new Date(k+"T12:00:00"), now=Date.now(), B=bel(dt.getFullYear(), S);
   var ss=S.sessions.filter(function(x){return dkey(x.start)===k}).sort(function(a,b){return a.start-b.start});
   var sp=S.days.filter(function(d){return d.date===k})[0], h="";
   $("#dpT").textContent=dt.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
-  if(B.d[k]) h+='<span class="dpc">🇧🇪 '+B.d[k]+'</span>';
+  var eveArr = B.eveByDay[k] || [];
+  eveArr.forEach(function(ev){
+    h+='<span class="dpc">🇧🇪 Veille férié : '+ev.n+'</span>';
+  });
+  if(B.d[k]) h+='<span class="dpc">🇧🇪 Férié : '+B.d[k]+'</span>';
   if(S.nb&&S.nb.birth===k) h+='<span class="dpc">👶 Naissance</span>';
+  if(eveArr.length){
+    h+='<div class="dpr"><b>Choix veille de férié ('+eveArr[0].n+')</b><div class="dpa"><button class="sec-btn" data-act="evechoice" data-t="f">Travaillé (+1)</button><button class="sec-btn" data-act="evechoice" data-t="n">Non travaillé (payé)</button></div></div>';
+  }
   if(sp) h+='<div class="dpr"><b>'+lab(sp.type)+'</b><div class="dpa"><button class="sec-btn" data-act="deld" data-id="'+sp.id+'">Retirer</button></div></div>';
   ss.forEach(function(x){
     h+='<div class="dpr">' +
@@ -2843,7 +2923,7 @@ function openDay(k){
       '</div>' +
     '</div>';
   });
-  h+='<div class="dpa2"><div class="dpb">'+[["s","+ Service"],["f","Férié trav."],["n","Férié non trav."],["r","Récup"],["c","VA"],["m","Maladie"],["p","Naissance"]].map(function(a){return '<button class="sec-btn" data-act="add" data-t="'+a[0]+'">'+a[1]+'</button>'}).join("")+'</div><label class="dpto">Jusqu’au<input type="date" id="dpTo" min="'+k+'"></label><div id="dpSv"></div><p id="dpMsg" class="hint" style="margin:6px 0 0;min-height:0"></p></div>';
+  h+='<div class="dpa2"><div class="dpb">'+[["s","+ Service"],["f","Férié trav. (+1)"],["n","Férié non trav."],["r","Récup"],["c","VA"],["m","Maladie"],["p","Naissance"]].map(function(a){return '<button class="sec-btn" data-act="add" data-t="'+a[0]+'">'+a[1]+'</button>'}).join("")+'</div><label class="dpto">Jusqu’au<input type="date" id="dpTo" min="'+k+'"></label><div id="dpSv"></div><p id="dpMsg" class="hint" style="margin:6px 0 0;min-height:0"></p></div>';
   $("#dpB").innerHTML=h; $("#dayPop").style.display="block"; drawCal();
 }
 function closeDay(){ curDay=null; var P=$("#dayPop"); if(P) P.style.display="none"; if(viewProf && document.body.dataset.page==="graph") drawCal(); }
@@ -2859,6 +2939,11 @@ $("#wkDays").onclick=function(e){ var r=e.target.closest("[data-k]"); if(r) open
 $("#dpB").onclick=function(ev){
   var b=ev.target.closest("button[data-act]"); if(!b)return;
   var a=b.dataset.act, k=curDay, id=+b.dataset.id;
+  if(a==="evechoice"){
+    setHolidayEveChoice(k, b.dataset.t);
+    openDay(k);
+    return;
+  }
   if(a==="savesvc"){
     var sObj=S.sessions.filter(function(y){return y.id===id})[0];
     if(!sObj)return;
@@ -2893,6 +2978,8 @@ $("#dpB").onclick=function(ev){
     sObj.start=stVal;
     sObj.end=enVal||null;
     sObj.updatedAt=Date.now();
+    var spanH = enVal ? Math.max(0, (enVal - stVal) / H) : 0;
+    ensureTemporaryDay(stVal, spanH);
     save(true); render(); drawCal(); openDay(k);
     var mAfter=$("#dpMsg");
     if(mAfter){ mAfter.textContent="Heures enregistrées ("+hm(stVal)+" → "+(enVal?hm(enVal):"en cours")+")."; mAfter.style.color="var(--ok)"; }
@@ -2937,7 +3024,7 @@ $("#dpB").onclick=function(ev){
     }
     save(true); render(); drawSp(); drawMonth(); drawCal(); $("#dpMsg").textContent=n+" ajouté(s)"; return;
   }
-  if(a==="svcok"){ var A=$("#dsA").value,Bb=$("#dsB").value; if(!A||!Bb)return; var st=new Date(k+"T"+A).getTime(),en=new Date(k+"T"+Bb).getTime(); if(en<=st)en+=86400000; snap(); S.sessions.push({id:Date.now(),start:st,end:en,pauses:[],updatedAt:Date.now()}); save(true); render(); drawCal(); openDay(k); }
+  if(a==="svcok"){ var A=$("#dsA").value,Bb=$("#dsB").value; if(!A||!Bb)return; var st=new Date(k+"T"+A).getTime(),en=new Date(k+"T"+Bb).getTime(); if(en<=st)en+=86400000; snap(); S.sessions.push({id:Date.now(),start:st,end:en,pauses:[],updatedAt:Date.now()}); ensureTemporaryDay(st, Math.max(0, (en - st) / H)); save(true); render(); drawCal(); openDay(k); }
 };
 
 function render(){
@@ -2968,14 +3055,28 @@ function render(){
   tick();
 }
 
-$("#toggle").onclick=function(){var o0=openSess();if(o0&&onBreak(o0))return;snap();var o=openSess();if(o){var n=Date.now(),bk=onBreak(o);if(bk)bk.e=n;o.end=n;o.updatedAt=n}else S.sessions.push({id:Date.now(),start:Date.now(),end:null,pauses:[],updatedAt:Date.now()});save(true);render()};
+$("#toggle").onclick=function(){
+  var o0=openSess();if(o0&&onBreak(o0))return;snap();
+  var o=openSess();
+  if(o){
+    var n=Date.now(),bk=onBreak(o);
+    if(bk)bk.e=n;
+    o.end=n;o.updatedAt=n;
+    ensureTemporaryDay(o.start, Math.max(0, (n - o.start) / H));
+  } else {
+    var nowStart=Date.now();
+    S.sessions.push({id:nowStart,start:nowStart,end:null,pauses:[],updatedAt:nowStart});
+    ensureTemporaryDay(nowStart, 0);
+  }
+  save(true);render();
+};
 $("#brk").onclick=function(){snap();var o=openSess();if(!o)return;var n=Date.now(),bk=onBreak(o);if(bk){bk.e=n;notifiedPauseKey="";$("#pzAlert").classList.remove("show");}else{o.pauses=o.pauses||[];o.pauses.push({s:n,e:null})}o.updatedAt=n;save(true);render()};
-$("#undoBtn").onclick=function(){if(!lastSnap)return;S.sessions=JSON.parse(lastSnap.s);lastSnap=null;save(true);render()};
+$("#undoBtn").onclick=function(){if(!lastSnap)return;S.sessions=JSON.parse(lastSnap.s);if(lastSnap.p)S.plan=JSON.parse(lastSnap.p);lastSnap=null;save(true);render()};
 $("#fgNo").onclick=function(){fgIgn=true;$("#fgt").style.display="none"};
-$("#fgOk").onclick=function(){var o=openSess();if(!o)return;var e=fromL($("#fgIn").value);if(!e||e<=o.start||e>Date.now())return;var ps=o.pauses||[];if(ps.length&&!ps[ps.length-1].e){var lp=ps[ps.length-1];if(lp.s>=e)ps.pop();else lp.e=e}o.end=e;o.updatedAt=Date.now();save(true);render()};
+$("#fgOk").onclick=function(){var o=openSess();if(!o)return;var e=fromL($("#fgIn").value);if(!e||e<=o.start||e>Date.now())return;var ps=o.pauses||[];if(ps.length&&!ps[ps.length-1].e){var lp=ps[ps.length-1];if(lp.s>=e)ps.pop();else lp.e=e}o.end=e;o.updatedAt=Date.now();ensureTemporaryDay(o.start, Math.max(0, (e - o.start) / H));save(true);render()};
 
 $("#md").value=dkey(Date.now());
-$("#add").onclick=function(){var d=$("#md").value,s=$("#ms").value,e=$("#me").value;if(!d||!s||!e)return;var a=new Date(d+"T"+s).getTime(),z=new Date(d+"T"+e).getTime();if(z<=a)z+=24*H;snap();S.sessions.push({id:Date.now(),start:a,end:z,pauses:[],updatedAt:Date.now()});save(true);render()};
+$("#add").onclick=function(){var d=$("#md").value,s=$("#ms").value,e=$("#me").value;if(!d||!s||!e)return;var a=new Date(d+"T"+s).getTime(),z=new Date(d+"T"+e).getTime();if(z<=a)z+=24*H;snap();S.sessions.push({id:Date.now(),start:a,end:z,pauses:[],updatedAt:Date.now()});ensureTemporaryDay(a, Math.max(0, (z - a) / H));save(true);render()};
 $("#wPrev").onclick=function(){wo--;tick();drawPlan()};
 $("#wNext").onclick=function(){if(wo<1){wo++;tick();drawPlan()}};
 $("#plRows").oninput=plTot;
