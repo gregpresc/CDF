@@ -22,6 +22,7 @@
   min-height:100%;
   background-color:color-mix(in srgb,var(--vio) 16%,var(--bg))
 }
+*,*::before,*::after{box-sizing:inherit}
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#10132a;--surf:#1a1e3d;--ink:#eceaf8;--mut:#9a9dc0;
@@ -44,10 +45,13 @@
 :root[data-bigbtns="1"] .sec-btn{padding:14px 14px;font-size:1rem;border-radius:13px}
 :root[data-bigbtns="1"] .pause-row .sec-btn{padding:15px 12px;font-size:1.02rem;font-weight:700}
 
-html{scroll-padding-top:calc(12px + env(safe-area-inset-top,0px))}
+html{scroll-padding-top:calc(12px + env(safe-area-inset-top,0px));overflow-x:clip}
 body{
   margin:0;
   min-height:100dvh;
+  width:100%;
+  max-width:100%;
+  overflow-x:clip;
   background-color:color-mix(in srgb,var(--vio) 16%,var(--bg));
   background-image:
     radial-gradient(120% 65% at 50% 0%,color-mix(in srgb,var(--vio) 32%,transparent),transparent 70%),
@@ -58,13 +62,19 @@ body{
   line-height:1.4;
   -webkit-tap-highlight-color:transparent
 }
-main{max-width:480px;margin:0 auto;padding:16px 14px calc(92px + env(safe-area-inset-bottom,0px))}
+main{
+  width:100%;
+  max-width:480px;
+  margin-inline:auto;
+  padding:16px 14px calc(92px + env(safe-area-inset-bottom,0px));
+  overflow-x:clip
+}
 
 body.locked main, body.locked #navWrap, body.locked #dayPop{display:none!important}
 #gate{
-  min-height:100dvh;max-width:480px;margin:0 auto;
+  min-height:100dvh;width:100%;max-width:480px;margin-inline:auto;
   padding:24px 16px calc(32px + env(safe-area-inset-bottom,0px));
-  display:flex;flex-direction:column;justify-content:center
+  display:flex;flex-direction:column;justify-content:center;overflow-x:clip
 }
 body:not(.locked) #gate{display:none}
 .prof-item{
@@ -111,22 +121,37 @@ body:not(.locked) #gate{display:none}
 .prof-meta b{display:block;font-size:1rem}
 .prof-meta small{display:block;font-size:.73rem;color:var(--vio);font-weight:600}
 
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
-h1{font-size:1.45rem;margin:0;letter-spacing:-.01em}
-.top-acts{display:flex;gap:6px;align-items:center}
-.mini-rules{font-size:.76rem;color:var(--ink);background:color-mix(in srgb,var(--surf) 82%,transparent);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:999px;padding:5px 10px;cursor:pointer;font-weight:600;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.top{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:8px;margin-bottom:10px;width:100%;max-width:100%
+}
+h1{
+  font-size:1.22rem;margin:0;letter-spacing:-.01em;
+  flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.top-acts{display:flex;gap:6px;align-items:center;flex-shrink:0}
+.mini-rules{
+  font-size:.76rem;color:var(--ink);
+  background:color-mix(in srgb,var(--surf) 86%,transparent);
+  border:1px solid color-mix(in srgb,var(--line) 80%,transparent);
+  border-radius:999px;padding:6px 10px;cursor:pointer;font-weight:600;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  white-space:nowrap;flex-shrink:0
+}
 
 .admin-bar{
   display:none;align-items:center;justify-content:space-between;gap:8px;
-  padding:8px 12px;margin-bottom:12px;border-radius:14px;
+  padding:8px 12px;margin:0 auto 12px;border-radius:14px;width:100%;max-width:100%;
   background:color-mix(in srgb,var(--vio) 12%,var(--surf));
   border:1px solid color-mix(in srgb,var(--vio) 30%,var(--line));
   font-size:.82rem
 }
 .admin-bar.active{display:flex}
-.admin-bar select{padding:5px 8px;border-radius:9px;font-size:.82rem;font-weight:600;flex:1}
+.admin-bar span{flex-shrink:0}
+.admin-bar select{padding:5px 8px;border-radius:9px;font-size:.82rem;font-weight:600;flex:1;min-width:0}
 
 .card{
+  width:100%;max-width:100%;margin-inline:auto;
   background:color-mix(in srgb,var(--surf) 94%,transparent);
   border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
   border-radius:18px;
@@ -138,7 +163,7 @@ h1{font-size:1.45rem;margin:0;letter-spacing:-.01em}
 }
 .card-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 .card-hd h2{margin:0;font-size:1rem}
-.fold-btn{border:1px solid var(--line);background:none;color:var(--mut);border-radius:8px;padding:3px 9px;font-size:.78rem;font-weight:700;cursor:pointer}
+.fold-btn{border:1px solid var(--line);background:none;color:var(--mut);border-radius:8px;padding:3px 9px;font-size:.78rem;font-weight:700;cursor:pointer;flex-shrink:0}
 .card.folded .card-body{display:none}
 .card.folded .card-hd{margin-bottom:0}
 
@@ -201,7 +226,7 @@ body[data-st="break"] .pause-box{
 .kpi-tile{
   background:color-mix(in srgb,var(--bg) 75%,var(--surf));
   border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
-  border-radius:12px;padding:9px 10px
+  border-radius:12px;padding:9px 10px;min-width:0
 }
 .kpi-tile small{display:block;font-size:.7rem;color:var(--mut);margin-bottom:2px}
 .kpi-tile b{display:block;font-size:.92rem;font-variant-numeric:tabular-nums;color:var(--ink)}
@@ -211,7 +236,7 @@ body[data-st="break"] .pause-box{
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 .main-btn{
-  width:100%;border:0;border-radius:14px;padding:15px 16px;
+  width:100%;max-width:100%;border:0;border-radius:14px;padding:15px 16px;
   font-size:1.12rem;font-weight:700;color:#fff;
   background:linear-gradient(135deg,var(--vio),color-mix(in srgb,var(--vio) 78%,#000));
   box-shadow:0 8px 18px color-mix(in srgb,var(--vio) 36%,transparent);
@@ -223,7 +248,7 @@ body[data-st="off"] .main-btn{
   box-shadow:0 8px 18px rgba(23,137,90,.34)
 }
 .main-btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
-.sec-btn{border:1px solid var(--line);background:color-mix(in srgb,var(--surf) 70%,var(--bg));color:var(--ink);border-radius:11px;padding:10px 12px;font-size:.88rem;font-weight:600}
+.sec-btn{border:1px solid var(--line);background:color-mix(in srgb,var(--surf) 70%,var(--bg));color:var(--ink);border-radius:11px;padding:10px 12px;font-size:.88rem;font-weight:600;white-space:nowrap}
 .sec-btn:hover{background:color-mix(in srgb,var(--vio) 10%,transparent)}
 .danger-btn{border-color:color-mix(in srgb,var(--bad) 55%,transparent);color:var(--bad)}
 .pause-row{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
@@ -293,7 +318,7 @@ body.is-admin #nav button[data-go="admin"]{display:flex}
 .sum-tile{
   background:color-mix(in srgb,var(--bg) 75%,var(--surf));
   border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
-  border-radius:13px;padding:10px 6px
+  border-radius:13px;padding:10px 6px;min-width:0
 }
 .sum small{display:block;color:var(--mut);font-size:.72rem}
 .sum b{display:block;font-size:1.08rem;font-variant-numeric:tabular-nums;margin:2px 0}
@@ -327,8 +352,8 @@ body.is-admin #nav button[data-go="admin"]{display:flex}
   font-size:.85rem
 }
 .day-sched-left{display:flex;align-items:center;gap:8px;font-weight:600}
-.day-sched-left input[type="checkbox"]{width:18px;height:18px;accent-color:var(--vio)}
-.day-sched-right{display:flex;align-items:center;gap:6px}
+.day-sched-left input[type="checkbox"]{width:18px;height:18px;accent-color:var(--vio);flex-shrink:0}
+.day-sched-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .day-sched-right input[type="number"]{width:74px;padding:6px;font-size:.84rem}
 
 .setup-box{
@@ -349,8 +374,8 @@ body.is-admin #nav button[data-go="admin"]{display:flex}
 .sh-dot{width:7px;height:7px;border-radius:50%;background:var(--vio);display:inline-block;box-shadow:0 0 0 1px rgba(255,255,255,.75)}
 
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
-.row label{flex:1 1 130px;font-size:.8rem;color:var(--mut);display:flex;flex-direction:column;gap:4px}
-input,select,textarea{padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0}
+.row label{flex:1 1 130px;font-size:.8rem;color:var(--mut);display:flex;flex-direction:column;gap:4px;min-width:0}
+input,select,textarea{padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0;max-width:100%}
 
 .icon-box{display:flex;align-items:center;gap:12px;margin:8px 0}
 #iconPreview{width:64px;height:64px;border-radius:16px;box-shadow:0 6px 16px rgba(0,0,0,.22);border:1px solid var(--line);flex-shrink:0;object-fit:cover}
@@ -409,75 +434,89 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
 .pz-chip{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--bg) 75%,var(--surf));border:1px solid var(--line);margin-top:5px;font-size:.78rem}
 
 /* ========== iOS SETTINGS UI ========== */
-.ios-settings-wrap{position:relative;overflow-x:hidden;padding-bottom:6px}
-.ios-large-title{font-size:1.72rem;font-weight:800;letter-spacing:-.025em;margin:2px 2px 12px}
+.ios-settings-wrap{
+  position:relative;width:100%;max-width:100%;
+  margin-inline:auto;overflow-x:clip;padding-bottom:6px
+}
+.ios-large-title{
+  font-size:1.65rem;font-weight:800;letter-spacing:-.025em;
+  margin:2px 2px 12px;text-align:left
+}
 .ios-sec-title{
-  font-size:.74rem;font-weight:600;color:var(--mut);
+  font-size:.73rem;font-weight:600;color:var(--mut);
   text-transform:uppercase;letter-spacing:.04em;
-  margin:14px 12px 6px
+  margin:14px 4px 6px;text-align:left
 }
 .ios-group{
+  width:100%;max-width:100%;margin:0 auto 10px;
   background:var(--ios-group);
   border-radius:14px;
   overflow:hidden;
   box-shadow:0 2px 10px rgba(0,0,0,.04);
-  border:1px solid color-mix(in srgb,var(--line) 65%,transparent);
-  margin-bottom:10px
+  border:1px solid color-mix(in srgb,var(--line) 65%,transparent)
 }
 .ios-row{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:11px 14px;
-  min-height:46px;
-  background:transparent;
-  border:0;width:100%;text-align:left;color:var(--ink);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:11px 12px;
+  min-height:46px;width:100%;max-width:100%;
+  background:transparent;border:0;text-align:left;color:var(--ink);
   position:relative
 }
 .ios-row + .ios-row::before{
-  content:"";position:absolute;top:0;left:52px;right:0;height:1px;
+  content:"";position:absolute;top:0;left:12px;right:0;height:1px;
   background:var(--ios-sep)
 }
-.ios-row.no-icon + .ios-row::before{left:14px}
 button.ios-row{cursor:pointer;transition:background .12s}
 button.ios-row:active{background:var(--ios-fill)}
-.ios-row-l{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.ios-row-l{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
 .ios-ic{
   width:29px;height:29px;border-radius:7px;
   display:inline-flex;align-items:center;justify-content:center;
   font-size:.98rem;color:#fff;flex-shrink:0;
   box-shadow:0 2px 6px rgba(0,0,0,.15)
 }
-.ios-lbl{min-width:0;flex:1}
-.ios-lbl b{display:block;font-size:.94rem;font-weight:600;line-height:1.25}
-.ios-lbl small{display:block;font-size:.75rem;color:var(--mut);line-height:1.25;margin-top:1px}
-.ios-row-r{display:flex;align-items:center;gap:6px;flex-shrink:0;max-width:48%}
+.ios-lbl{min-width:0;flex:1;overflow-wrap:break-word}
+.ios-lbl b{display:block;font-size:.92rem;font-weight:600;line-height:1.25}
+.ios-lbl small{display:block;font-size:.74rem;color:var(--mut);line-height:1.25;margin-top:2px}
+.ios-row-r{display:flex;align-items:center;gap:5px;flex-shrink:0;max-width:44%}
 .ios-val{
-  font-size:.82rem;color:var(--mut);font-weight:600;
+  font-size:.78rem;color:var(--mut);font-weight:600;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   background:color-mix(in srgb,var(--vio) 10%,transparent);
   padding:3px 8px;border-radius:999px
 }
 .ios-chev{
   font-size:1.18rem;color:var(--mut);opacity:.65;
-  font-weight:600;line-height:1
+  font-weight:600;line-height:1;flex-shrink:0
 }
+
+.ios-bio-row{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:8px;padding:11px 12px;width:100%;max-width:100%;position:relative
+}
+.ios-bio-row + .ios-bio-row::before{
+  content:"";position:absolute;top:0;left:12px;right:0;height:1px;
+  background:var(--ios-sep)
+}
+.ios-bio-btns{display:flex;flex-wrap:wrap;gap:6px;flex-shrink:0}
 
 /* Profile Hero Card iOS */
 .ios-prof-hero{
-  display:flex;align-items:center;gap:13px;
-  padding:13px 14px;width:100%;border:0;background:transparent;
+  display:flex;align-items:center;gap:12px;
+  padding:13px 12px;width:100%;max-width:100%;border:0;background:transparent;
   color:var(--ink);text-align:left;cursor:pointer
 }
 .ios-prof-hero:active{background:var(--ios-fill)}
 .ios-prof-av{
-  width:52px;height:52px;border-radius:50%;
+  width:48px;height:48px;border-radius:50%;
   background:linear-gradient(135deg,var(--vio),color-mix(in srgb,var(--vio) 65%,#000));
-  color:#fff;font-size:1.35rem;font-weight:700;
+  color:#fff;font-size:1.25rem;font-weight:700;
   display:flex;align-items:center;justify-content:center;flex-shrink:0
 }
 
 /* Toggle Switch iOS */
 .ios-sw{
-  position:relative;display:inline-block;width:48px;height:28px;flex-shrink:0
+  position:relative;display:inline-block;width:46px;height:26px;flex-shrink:0
 }
 .ios-sw input{opacity:0;width:0;height:0;position:absolute}
 .ios-sw-track{
@@ -487,7 +526,7 @@ button.ios-row:active{background:var(--ios-fill)}
 }
 .ios-sw-track::after{
   content:"";position:absolute;top:2px;left:2px;
-  width:24px;height:24px;border-radius:50%;
+  width:22px;height:22px;border-radius:50%;
   background:#fff;
   box-shadow:0 2px 5px rgba(0,0,0,.25);
   transition:transform .22s cubic-bezier(.22,1,.36,1)
@@ -496,44 +535,44 @@ button.ios-row:active{background:var(--ios-fill)}
 .ios-sw input:checked + .ios-sw-track::after{transform:translateX(20px)}
 
 /* Sub-views & Swipe-back iOS */
-.ios-view{display:none;will-change:transform}
+.ios-view{display:none;width:100%;max-width:100%;margin-inline:auto;will-change:transform}
 .ios-view.active{display:block;animation:iosSlideIn .22s cubic-bezier(.22,1,.36,1)}
 @keyframes iosSlideIn{
-  from{opacity:.65;transform:translateX(22px)}
+  from{opacity:.65;transform:translateX(14px)}
   to{opacity:1;transform:translateX(0)}
 }
 .ios-sub-nav{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:4px 2px 12px;margin-bottom:4px;
+  display:grid;grid-template-columns:76px 1fr 76px;align-items:center;gap:4px;
+  padding:4px 0 12px;margin-bottom:4px;width:100%;max-width:100%;
   border-bottom:1px solid var(--ios-sep)
 }
 .ios-back-btn{
-  display:inline-flex;align-items:center;gap:3px;
-  border:0;background:none;padding:4px 6px 4px 0;
-  color:var(--vio);font-size:.96rem;font-weight:600
+  display:inline-flex;align-items:center;gap:2px;justify-self:start;
+  border:0;background:none;padding:4px 4px 4px 0;
+  color:var(--vio);font-size:.92rem;font-weight:600;white-space:nowrap
 }
-.ios-back-btn .arr{font-size:1.45rem;line-height:.9;margin-top:-2px}
-.ios-sub-title{font-size:1rem;font-weight:700;text-align:center;flex:1}
+.ios-back-btn .arr{font-size:1.35rem;line-height:.9;margin-top:-2px}
+.ios-sub-title{font-size:.95rem;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ios-swipe-hint{
   text-align:center;font-size:.72rem;color:var(--mut);
-  margin:8px 0 2px;opacity:.8
+  margin:10px 0 2px;opacity:.8
 }
 .ios-in-row{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
-  padding:10px 14px;min-height:46px;position:relative
+  padding:10px 12px;min-height:46px;width:100%;max-width:100%;position:relative
 }
 .ios-in-row + .ios-in-row::before{
-  content:"";position:absolute;top:0;left:14px;right:0;height:1px;background:var(--ios-sep)
+  content:"";position:absolute;top:0;left:12px;right:0;height:1px;background:var(--ios-sep)
 }
-.ios-in-row label{font-size:.9rem;font-weight:600;color:var(--ink);flex:1}
+.ios-in-row label{font-size:.88rem;font-weight:600;color:var(--ink);flex:1;min-width:0}
 .ios-in-row input,.ios-in-row select{
   text-align:right;border:1px solid color-mix(in srgb,var(--line) 85%,transparent);
   background:color-mix(in srgb,var(--bg) 75%,var(--surf));
-  border-radius:9px;padding:6px 10px;font-size:.9rem;font-weight:600;
-  max-width:165px
+  border-radius:9px;padding:6px 10px;font-size:.88rem;font-weight:600;
+  max-width:148px;min-width:0;flex-shrink:0
 }
 .ios-in-row select{text-align:left}
-.ios-pad{padding:12px 14px}
+.ios-pad{padding:12px;width:100%;max-width:100%}
 
 .badge-sync{display:inline-block;font-size:.76rem;font-weight:600;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--vio) 12%,transparent)}
 .pos{color:var(--ok)}.neg{color:var(--bad)}
@@ -923,7 +962,7 @@ button.ios-row:active{background:var(--ios-fill)}
       <div class="ios-sub-nav">
         <button type="button" class="ios-back-btn" data-ios-back><span class="arr">‹</span>Réglages</button>
         <div class="ios-sub-title">📁 Profil & Sécurité</div>
-        <span style="width:62px"></span>
+        <span style="width:76px"></span>
       </div>
 
       <div class="ios-sec-title">Identité & PIN</div>
@@ -940,13 +979,13 @@ button.ios-row:active{background:var(--ios-fill)}
 
       <div class="ios-sec-title">Partage & Biométrie</div>
       <div class="ios-group">
-        <div class="ios-row no-icon">
+        <div class="ios-row">
           <div class="ios-lbl"><b>Partager mon calendrier</b><small>Visible en mode Commun (Oui / Non)</small></div>
           <label class="ios-sw"><input type="checkbox" id="shareCalIn" data-autosave="1"><span class="ios-sw-track"></span></label>
         </div>
-        <div class="ios-row no-icon">
-          <div class="ios-lbl"><b>Face ID / Passkey</b><small id="faceIdStatus">Vérification…</small></div>
-          <div style="display:flex;gap:6px">
+        <div class="ios-bio-row">
+          <div class="ios-lbl" style="min-width:140px"><b>Face ID / Passkey</b><small id="faceIdStatus">Vérification…</small></div>
+          <div class="ios-bio-btns">
             <button type="button" class="sec-btn" id="enableFaceIdBtn" style="padding:6px 10px;font-size:.8rem">Activer</button>
             <button type="button" class="sec-btn danger-btn" id="disableFaceIdBtn" style="display:none;padding:6px 10px;font-size:.8rem">Retirer</button>
           </div>
@@ -962,7 +1001,7 @@ button.ios-row:active{background:var(--ios-fill)}
       <div class="ios-sub-nav">
         <button type="button" class="ios-back-btn" data-ios-back><span class="arr">‹</span>Réglages</button>
         <div class="ios-sub-title">📁 Paie & Pauses</div>
-        <span style="width:62px"></span>
+        <span style="width:76px"></span>
       </div>
 
       <div class="ios-sec-title">Rémunération</div>
@@ -998,7 +1037,7 @@ button.ios-row:active{background:var(--ios-fill)}
       <div class="ios-sub-nav">
         <button type="button" class="ios-back-btn" data-ios-back><span class="arr">‹</span>Réglages</button>
         <div class="ios-sub-title">📁 Horaires & Calendrier</div>
-        <span style="width:62px"></span>
+        <span style="width:76px"></span>
       </div>
 
       <div class="ios-sec-title">Paramètres généraux</div>
@@ -1022,7 +1061,7 @@ button.ios-row:active{background:var(--ios-fill)}
             <option value="reglages">Réglages</option>
           </select>
         </div>
-        <div class="ios-row no-icon">
+        <div class="ios-row">
           <div class="ios-lbl"><b>Jours fériés belges</b><small>Veille du férié + choix travaillé/non travaillé</small></div>
           <label class="ios-sw"><input type="checkbox" id="showBelHolIn" data-autosave="1"><span class="ios-sw-track"></span></label>
         </div>
@@ -1042,7 +1081,7 @@ button.ios-row:active{background:var(--ios-fill)}
       <div class="ios-sub-nav">
         <button type="button" class="ios-back-btn" data-ios-back><span class="arr">‹</span>Réglages</button>
         <div class="ios-sub-title">📁 Apparence & Icône</div>
-        <span style="width:62px"></span>
+        <span style="width:76px"></span>
       </div>
 
       <div class="ios-sec-title">Style de l’interface</div>
@@ -1072,7 +1111,7 @@ button.ios-row:active{background:var(--ios-fill)}
             <option value="compact">Compact</option>
           </select>
         </div>
-        <div class="ios-row no-icon">
+        <div class="ios-row">
           <div class="ios-lbl"><b>Mode gros boutons</b><small>Boutons de pointage et de pause agrandis</small></div>
           <label class="ios-sw"><input type="checkbox" id="bigButtons" data-autosave="1"><span class="ios-sw-track"></span></label>
         </div>
@@ -1120,24 +1159,24 @@ button.ios-row:active{background:var(--ios-fill)}
       <div class="ios-sub-nav">
         <button type="button" class="ios-back-btn" data-ios-back><span class="arr">‹</span>Réglages</button>
         <div class="ios-sub-title">📁 Alertes & Affichage</div>
-        <span style="width:62px"></span>
+        <span style="width:76px"></span>
       </div>
 
       <div class="ios-sec-title">Pauses & Pointage</div>
       <div class="ios-group">
-        <div class="ios-row no-icon">
+        <div class="ios-row">
           <div class="ios-lbl"><b>Rappel fin de pause</b><small>Alerte au dépassement du quota de pause</small></div>
           <label class="ios-sw"><input type="checkbox" id="pauseReminder" data-autosave="1"><span class="ios-sw-track"></span></label>
         </div>
-        <div class="ios-row no-icon">
+        <div class="ios-row">
           <div class="ios-lbl"><b>Vibration fin de pause</b><small>Vibre au dépassement du quota de pause</small></div>
           <label class="ios-sw"><input type="checkbox" id="pauseVibrate" data-autosave="1"><span class="ios-sw-track"></span></label>
         </div>
-        <div class="ios-row no-icon">
+        <div class="ios-row">
           <div class="ios-lbl"><b>Alerte départ oublié</b><small>Propose un départ si la durée dépasse le seuil</small></div>
           <label class="ios-sw"><input type="checkbox" id="enableFgtIn" data-autosave="1"><span class="ios-sw-track"></span></label>
         </div>
-        <div class="ios-row no-icon">
+        <div class="ios-row">
           <div class="ios-lbl"><b>Bouton annuler</b><small>Permet d’annuler la dernière action pendant 60 s</small></div>
           <label class="ios-sw"><input type="checkbox" id="enableUndoIn" data-autosave="1"><span class="ios-sw-track"></span></label>
         </div>
@@ -1145,11 +1184,11 @@ button.ios-row:active{background:var(--ios-fill)}
 
       <div class="ios-sec-title">Informations affichées</div>
       <div class="ios-group">
-        <div class="ios-row no-icon">
+        <div class="ios-row">
           <div class="ios-lbl"><b>Estimation paie</b><small>Affiche les montants estimés en semaine et mois</small></div>
           <label class="ios-sw"><input type="checkbox" id="showPayIn" data-autosave="1"><span class="ios-sw-track"></span></label>
         </div>
-        <div class="ios-row no-icon">
+        <div class="ios-row">
           <div class="ios-lbl"><b>Heure de sortie calculée</b><small>Sortie après journée normale + pauses/retard</small></div>
           <label class="ios-sw"><input type="checkbox" id="showFullEndIn" data-autosave="1"><span class="ios-sw-track"></span></label>
         </div>
@@ -1163,7 +1202,7 @@ button.ios-row:active{background:var(--ios-fill)}
       <div class="ios-sub-nav">
         <button type="button" class="ios-back-btn" data-ios-back><span class="arr">‹</span>Réglages</button>
         <div class="ios-sub-title">📁 Firebase & Sauvegarde</div>
-        <span style="width:62px"></span>
+        <span style="width:76px"></span>
       </div>
 
       <div class="ios-sec-title">Synchronisation Cloud</div>
@@ -3819,308 +3858,274 @@ function saveAllSettingsFromUi(silent){
     $("#cfgMsg").style.color = "var(--bad)";
     return;
   }
-  try {
-    var npin = $("#profPinIn").value.trim();
-    var pinChanged = false;
-    var nn = $("#profNameIn").value.trim();
-    if(nn) viewProf.name = nn;
-    viewProf.shareCal = !!$("#shareCalIn").checked;
-    if(npin){
-      if(!/^\d{4,8}$/.test(npin)){
-        $("#cfgMsg").textContent = "Le code PIN doit contenir entre 4 et 8 chiffres.";
-        $("#cfgMsg").style.color = "var(--bad)";
-        return;
-      }
-      pinChanged = true;
-    }
-
-    var sched = readDayScheduleEditor("wde");
-    S.cfg.workDays = sched.workDays;
-    S.cfg.dayHours = sched.dayHours;
-    S.cfg.hStd = sched.dayHours[1] > 0 ? sched.dayHours[1] : (sched.dayHours[0] > 0 ? sched.dayHours[0] : 8);
-    S.cfg.hShort = sched.dayHours[2] > 0 ? sched.dayHours[2] : (sched.dayHours[3] > 0 ? sched.dayHours[3] : 7);
-
-    S.cfg.rate=parseFloat($("#rate").value); if(isNaN(S.cfg.rate))S.cfg.rate=15.96;
-    S.cfg.maj=parseFloat($("#maj").value)||0;
-    S.cfg.nightMaj=parseFloat($("#nightMaj").value)||0;
-    S.cfg.mealMin=Math.max(0,parseFloat($("#mealMin").value)||0);
-    S.cfg.defStart=$("#defStart").value||"17:00";
-    S.cfg.fgtH=parseFloat($("#fgtH").value); if(isNaN(S.cfg.fgtH))S.cfg.fgtH=9.5;
-    S.cfg.startPage=$("#startPage").value||"pointer";
-    S.cfg.theme=$("#themeSel").value||"auto";
-    S.cfg.accent=$("#accentSel").value||"vio";
-    S.cfg.density=$("#densitySel").value||"normal";
-    S.cfg.iconText=($("#iconText").value||"⏱️").trim().slice(0,8)||"⏱️";
-    S.cfg.iconColor=$("#iconColor").value||"#6d4cf0";
-    S.cfg.bigButtons=!!$("#bigButtons").checked;
-    S.cfg.pauseReminder=!!$("#pauseReminder").checked;
-    S.cfg.pauseVibrate=!!$("#pauseVibrate").checked;
-    S.cfg.showPay=!!$("#showPayIn").checked;
-    S.cfg.showFullEnd=!!$("#showFullEndIn").checked;
-    S.cfg.enableFgt=!!$("#enableFgtIn").checked;
-    S.cfg.enableUndo=!!$("#enableUndoIn").checked;
-    S.cfg.showBelHol=!!$("#showBelHolIn").checked;
-
-    profiles = normalizeProfilesList(profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; }));
-    if(authProf.id === viewProf.id) authProf = viewProf;
-    $("#appTitle").textContent = "Pointage · " + viewProf.name;
-    refreshAdminBar();
-
-    if(pinChanged){
-      var salt = viewProf.pinSalt || (viewProf.id + "_" + Math.random().toString(36).slice(2, 7));
-      viewProf.pinSalt = salt;
-      viewProf.pinHash = "fb:" + hashPinSync(npin, salt);
-      saveProfilesLocal();
-      syncProfilesDb();
-      hashPinAsync(npin, salt).then(function(strongHash){
-        if(strongHash){
-          viewProf.pinHash = strongHash;
-          profiles = normalizeProfilesList(profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; }));
-          saveProfilesLocal();
-          syncProfilesDb();
-        }
-      }).catch(function(){});
-      $("#profPinIn").value = "";
-      finishSettingsSave(true, silent);
-    } else {
-      saveProfilesLocal();
-      syncProfilesDb();
-      finishSettingsSave(false, silent);
-    }
-  } catch(err){
-    $("#cfgMsg").textContent = "Erreur d'enregistrement : " + (err && err.message ? err.message : "vérifiez les champs");
+  var newName = ($("#profNameIn").value || "").trim();
+  var newPin = ($("#profPinIn").value || "").trim();
+  var newShareCal = !!$("#shareCalIn").checked;
+  if(newPin && !/^\d{4,8}$/.test(newPin)){
+    $("#cfgMsg").textContent = "Le code PIN doit contenir entre 4 et 8 chiffres.";
     $("#cfgMsg").style.color = "var(--bad)";
+    return;
+  }
+
+  var r=parseFloat($("#rate").value),m=parseFloat($("#maj").value),nm=parseFloat($("#nightMaj").value),mm=parseFloat($("#mealMin").value),fh=parseFloat($("#fgtH").value);
+  var wSched = readDayScheduleEditor("wde");
+  S.cfg.rate=isNaN(r)?S.cfg.rate:r; S.cfg.maj=isNaN(m)?S.cfg.maj:m;
+  S.cfg.nightMaj=isNaN(nm)?(S.cfg.nightMaj??0):nm; S.cfg.mealMin=isNaN(mm)?(S.cfg.mealMin??30):mm;
+  S.cfg.defStart=$("#defStart").value||"17:00"; $("#ms").value=S.cfg.defStart;
+  S.cfg.workDays = wSched.workDays;
+  S.cfg.dayHours = wSched.dayHours;
+  S.cfg.hStd = wSched.dayHours[1] > 0 ? wSched.dayHours[1] : (wSched.dayHours[0] > 0 ? wSched.dayHours[0] : (S.cfg.hStd || 8));
+  S.cfg.hShort = wSched.dayHours[2] > 0 ? wSched.dayHours[2] : (wSched.dayHours[3] > 0 ? wSched.dayHours[3] : (S.cfg.hShort || 7));
+  S.cfg.fgtH=isNaN(fh)?(S.cfg.fgtH??9.5):fh;
+  S.cfg.startPage=$("#startPage").value||"pointer";
+  S.cfg.theme=$("#themeSel").value||"auto";
+  S.cfg.accent=$("#accentSel").value||"vio";
+  S.cfg.density=$("#densitySel").value||"normal";
+  S.cfg.iconText=($("#iconText").value||"⏱️").trim().slice(0,8)||"⏱️";
+  S.cfg.iconColor=$("#iconColor").value||"#6d4cf0";
+  S.cfg.bigButtons=!!$("#bigButtons").checked;
+  S.cfg.pauseReminder=!!$("#pauseReminder").checked;
+  S.cfg.pauseVibrate=!!$("#pauseVibrate").checked;
+  S.cfg.showPay=!!$("#showPayIn").checked;
+  S.cfg.showFullEnd=!!$("#showFullEndIn").checked;
+  S.cfg.enableFgt=!!$("#enableFgtIn").checked;
+  S.cfg.enableUndo=!!$("#enableUndoIn").checked;
+  S.cfg.showBelHol=!!$("#showBelHolIn").checked;
+
+  var profUpdated = false;
+  if(newName && newName !== viewProf.name){ viewProf.name = newName; profUpdated = true; }
+  if(sharesCalendar(viewProf) !== newShareCal){ viewProf.shareCal = newShareCal; profUpdated = true; }
+
+  var applyProfMeta = function(pinChanged){
+    if(profUpdated || pinChanged){
+      profiles = normalizeProfilesList(profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; }));
+      if(authProf && authProf.id === viewProf.id) authProf = viewProf;
+      saveProfilesLocal();
+      syncProfilesDb();
+      renderGate();
+      refreshAdminBar();
+      refreshGregTargetSelect();
+      $("#appTitle").textContent = "Pointage · " + viewProf.name;
+      $("#profPinIn").value = "";
+    }
+    finishSettingsSave(pinChanged, silent);
+  };
+
+  if(newPin){
+    var salt = viewProf.pinSalt || (viewProf.id + "_" + Math.random().toString(36).slice(2, 7));
+    hashPinAsync(newPin, salt).then(function(h){
+      viewProf.pinSalt = salt;
+      viewProf.pinHash = h;
+      applyProfMeta(true);
+    });
+  } else {
+    applyProfMeta(false);
   }
 }
 
-$("#cfgSaveAll").onclick = function(){ saveAllSettingsFromUi(false); };
+$("#cfgSaveAll").onclick=function(){ saveAllSettingsFromUi(false); };
 
-document.querySelectorAll('input[data-autosave="1"], select[data-autosave="1"]').forEach(function(el){
+document.querySelectorAll('#iosSettingsContainer [data-autosave="1"]').forEach(function(el){
   el.addEventListener("change", function(){
     if(viewProf && authProf) saveAllSettingsFromUi(true);
   });
 });
 
 $("#cfgResetSeed").onclick=function(){
-  if(!viewProf || !authProf){ $("#cfgMsg").textContent="Connectez-vous d'abord."; $("#cfgMsg").style.color="var(--bad)"; return; }
-  if(!canAccessProfile(authProf, viewProf)){ $("#cfgMsg").textContent="Accès interdit."; $("#cfgMsg").style.color="var(--bad)"; return; }
-  if(!confirm("Remplacer les données de « "+viewProf.name+" » par la sauvegarde du 3 décembre ?"))return;
-  snap();
-  S=normalizeState(SEED, isGreg(viewProf));
+  if(!viewProf || !isGreg(viewProf)){
+    $("#bkmsg").textContent = "Réservé au profil principal Grégory.";
+    $("#bkmsg").style.color = "var(--bad)";
+    return;
+  }
+  S=normalizeState(SEED, true);
   S.ts=Date.now();
   syncInputsFromState();
   save(true);
   render(); drawSp(); drawMonth(); drawCal();
-  $("#cfgMsg").textContent="Sauvegarde du 3 décembre chargée et synchronisée.";
-  $("#cfgMsg").style.color="var(--ok)";
+  $("#bkmsg").textContent="Données de sauvegarde du 3 déc. restaurées.";
+  $("#bkmsg").style.color="var(--ok)";
 };
 
-function dlFile(name, content, mime){ var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([content],{type:mime})); a.download=name; a.click(); }
-function csvCell(v){ var s=String(v==null?"":v); return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }
-function toCsv(st){
-  var rows=[["type","date","start","end","pauses_min","paid_hours","extra_type"]];
-  (st.sessions||[]).slice().sort(function(a,b){return a.start-b.start}).forEach(function(x){
-    var pms=0;(x.pauses||[]).forEach(function(p){if(p.e&&p.s)pms+=(p.e-p.s)});
-    rows.push(["session",dkey(x.start),new Date(x.start).toISOString(),x.end?new Date(x.end).toISOString():"",Math.round(pms/60000),(workForState(st,x,Date.now())/H).toFixed(2),""]);
-  });
-  (st.days||[]).slice().sort(function(a,b){return a.date<b.date?-1:1}).forEach(function(d){
-    rows.push(["day",d.date,"","","","",d.type]);
-  });
-  return rows.map(function(r){return r.map(csvCell).join(",")}).join("\n");
-}
-
-function applyRestoreData(parsed){
-  if(!parsed||typeof parsed!=="object")return 0;
-  var isOwnerFlag = !!(viewProf && isGreg(viewProf));
-  if(parsed.data && typeof parsed.data === "object" && viewProf && parsed.data[viewProf.id]){
-    S = mergeStates(S, parsed.data[viewProf.id], isOwnerFlag);
-    return 1;
+function dlFile(name, content, mime){ var b=new Blob([content],{type:mime}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000)}
+function expJson(){ var d=new Date(); S.bk=Date.now(); save(true); $("#bkinfo").textContent="Dernier export : "+d.toLocaleDateString("fr-FR"); dlFile("pointage-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".json",JSON.stringify(S,null,2),"application/json;charset=utf-8"); $("#bkmsg").textContent="Export JSON prêt."; $("#bkmsg").style.color="var(--ok)"; }
+function expCsv(){ var now=Date.now(),rows=[["date","arrivee","depart","pause_min","heures_payees","heures_supp"]]; S.sessions.slice().sort(function(a,b){return a.start-b.start}).forEach(function(x){ rows.push([dkey(x.start),hm(x.start),x.end?hm(x.end):"",Math.round(pz(x,now)/60000),(work(x,now)/H).toFixed(2).replace(".",","),(ot(x,now)/H).toFixed(2).replace(".",",")]); }); var d=new Date(); dlFile("pointage-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".csv","\ufeff"+rows.map(function(r){return r.join(";")}).join("\n"),"text/csv;charset=utf-8"); $("#bkmsg").textContent="Export CSV prêt."; $("#bkmsg").style.color="var(--ok)"; }
+function impJsonText(raw){
+  try {
+    var parsed = JSON.parse(raw);
+    if(!parsed || typeof parsed !== "object") throw 0;
+    var incoming = normalizeState(parsed, !!(viewProf && isGreg(viewProf)));
+    S = mergeStates(S, incoming, !!(viewProf && isGreg(viewProf)));
+    S.ts = Date.now();
+    syncInputsFromState();
+    save(true);
+    render(); drawSp(); drawMonth(); drawCal();
+    $("#bkmsg").textContent = "Sauvegarde fusionnée sans perte.";
+    $("#bkmsg").style.color = "var(--ok)";
+  } catch(e){
+    $("#bkmsg").textContent = "JSON invalide.";
+    $("#bkmsg").style.color = "var(--bad)";
   }
-  S = mergeStates(S, parsed, isOwnerFlag);
-  return 1;
 }
-
-$("#bkSave").onclick=function(){
-  var d=new Date();S.bk=Date.now();save(true);
-  var tag=(viewProf&&viewProf.id)||"pointage";
-  dlFile("pointage-"+tag+"-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".json",JSON.stringify(S,null,2),"application/json;charset=utf-8");
-  $("#bkinfo").textContent="Dernier export : "+d.toLocaleDateString("fr-FR");
-  $("#bkmsg").textContent="Export JSON téléchargé.";$("#bkmsg").style.color="var(--ok)";
-};
-$("#bkCsv").onclick=function(){
-  var d=new Date();var tag=(viewProf&&viewProf.id)||"pointage";
-  dlFile("pointage-"+tag+"-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".csv",toCsv(S),"text/csv;charset=utf-8");
-  $("#bkmsg").textContent="Export CSV téléchargé.";$("#bkmsg").style.color="var(--ok)";
-};
-$("#bkFile").onchange=function(){
-  var f=this.files&&this.files[0];if(!f)return;
-  var r=new FileReader();
-  r.onload=function(){try{applyRestoreData(JSON.parse(r.result));save(true);syncInputsFromState();render();drawSp();drawMonth();drawCal();$("#bkmsg").textContent="Restauré sans perte.";$("#bkmsg").style.color="var(--ok)";}catch(e){$("#bkmsg").textContent="Fichier JSON invalide.";$("#bkmsg").style.color="var(--bad)";}};
-  r.readAsText(f);
-};
-$("#bkRestore").onclick=function(){
-  var raw=$("#bkTxt").value.trim();if(!raw)return;
-  try{applyRestoreData(JSON.parse(raw));save(true);syncInputsFromState();render();drawSp();drawMonth();drawCal();$("#bkmsg").textContent="Restauré sans perte.";$("#bkmsg").style.color="var(--ok)";}catch(e){$("#bkmsg").textContent="JSON invalide.";$("#bkmsg").style.color="var(--bad)";}
-};
+$("#bkSave").onclick=expJson; $("#bkCsv").onclick=expCsv;
+$("#bkFile").onchange=function(){ var f=this.files&&this.files[0]; if(!f)return; var r=new FileReader(); r.onload=function(){$("#bkTxt").value=r.result;impJsonText(r.result)}; r.readAsText(f); };
+$("#bkRestore").onclick=function(){ impJsonText($("#bkTxt").value.trim()); };
 
 function go(p){
-  if(!authProf)return;
-  if(p==="admin"&&!hasAdminRight(authProf))p="pointer";
-  closeDay();
-  if(p==="reglages")openIosView("main");
+  if(p === "admin" && !(authProf && hasAdminRight(authProf))) p = "pointer";
   document.body.dataset.page=p;
-  document.querySelectorAll("#nav button").forEach(function(b){b.setAttribute("aria-current",b.dataset.go===p?"page":"false")});
-  if(p==="semaine"){tick();drawPlan()}
+  if(p === "reglages") openIosView("main");
+  Array.prototype.forEach.call($("#nav").children,function(b){b.setAttribute("aria-current",b.dataset.go===p?"page":"false")});
+  closeDay(); tick();
+  if(p==="semaine")drawPlan();
   if(p==="mois"){drawMonth();drawSp()}
-  if(p==="graph"){drawCal();if(calMode==="commun")refreshSharedStatesFromDb(drawCal)}
-  if(p==="historique")render();
-  if(p==="reglages"){syncInputsFromState();openIosView("main")}
-  if(p==="admin")renderAdminPanel();
-  window.scrollTo(0,0);
+  if(p==="graph"){
+    drawCal();
+    if(calMode==="commun") refreshSharedStatesFromDb(drawCal);
+  }
+  if(p==="admin") renderAdminPanel();
+  scrollTo(0,0);
 }
-$("#nav").onclick=function(e){var b=e.target.closest("button[data-go]");if(b)go(b.dataset.go)};
-window.addEventListener("hashchange",function(){if(!authProf)return;var h=location.hash.replace("#","");if(["pointer","semaine","mois","graph","historique","reglages","admin"].indexOf(h)>=0)go(h)});
+$("#nav").onclick=function(e){var b=e.target.closest("button");if(b)go(b.dataset.go)};
+window.onhashchange=function(){if(viewProf)go(location.hash.replace(/^#/,"")||"pointer")};
+
+function syncBadge(txt, col){ var e=$("#syncInfo"); if(e){ e.textContent=txt; e.style.color=col||"var(--vio)"; } }
 
 function pushDb(immediate){
-  if(!dbDoc||!viewProf)return;
-  var payload=clone(S);
-  var ref=dbDoc;
-  if(immediate){
-    if(dbT){clearTimeout(dbT);dbT=null;}
-    dbQ=dbQ.then(function(){return ref.set(payload,{merge:false}).then(function(){$("#syncInfo").textContent="Synchro : à jour";$("#syncInfo").style.color="var(--ok)";}).catch(function(){$("#syncInfo").textContent="Synchro : erreur";$("#syncInfo").style.color="var(--bad)";});});
-  } else {
-    if(dbT)clearTimeout(dbT);
-    dbT=setTimeout(function(){dbT=null;pushDb(true);},300);
-  }
+  if(!dbDoc || !viewProf || applyingRemote) return;
+  var payload = clone(S);
+  var targetDoc = dbDoc;
+  var targetPid = viewProf.id;
+  var run = function(){
+    dbQ = dbQ.then(function(){
+      return targetDoc.set(payload, {merge: false}).then(function(){
+        remoteStatesCache[targetPid] = clone(payload);
+        syncBadge("Cloud synchronisé · " + viewProf.name + " (" + hm(Date.now()) + ")", "var(--ok)");
+      }).catch(function(err){
+        syncBadge("Hors ligne / file d’attente (" + (err && err.code ? err.code : "local") + ")", "var(--bad)");
+      });
+    });
+    return dbQ;
+  };
+  clearTimeout(dbT);
+  if(immediate) run();
+  else dbT = setTimeout(run, 400);
 }
 
 function connectProfileDb(targetProf){
-  if(unsubDoc){unsubDoc();unsubDoc=null;}
-  dbDoc=null;
-  if(!db||!targetProf)return;
-  var ownerFlag=isGreg(targetProf);
-  var docPath=ownerFlag?"state":("profile_"+targetProf.id);
-  dbDoc=db.collection("pointage_cdf").doc(docPath);
-  $("#syncInfo").textContent="Synchro : connexion...";
-  $("#syncInfo").style.color="var(--mut)";
+  if(!db || !targetProf) return;
+  if(unsubDoc){ unsubDoc(); unsubDoc = null; }
+  var ownerFlag = isGreg(targetProf);
+  dbDoc = ownerFlag ? db.collection("pointage_cdf").doc("state") : db.collection("pointage_cdf").doc("profile_" + targetProf.id);
+  syncBadge("Connexion Firebase (" + targetProf.name + ")…", "var(--mut)");
 
-  var localSnap=readProfileStateById(targetProf.id,ownerFlag);
-  dbDoc.get().then(function(snap){
-    if(!viewProf||viewProf.id!==targetProf.id)return;
-    if(snap&&snap.exists){
-      var rem=normalizeState(snap.data(),ownerFlag);
-      var merged=mergeStates(localSnap,rem,ownerFlag);
-      remoteStatesCache[targetProf.id]=clone(merged);
-      S=merged;
-      safeSetStorage(K_PREFIX+targetProf.id,JSON.stringify(S));
-      if((merged.ts||0)>(rem.ts||0)){
-        pushDb(true);
-      }
-      syncInputsFromState();render();drawSp();drawMonth();drawCal();
-      $("#syncInfo").textContent="Synchro : à jour";$("#syncInfo").style.color="var(--ok)";
-    } else {
-      S=localSnap;
-      if(!S.ts)S.ts=Date.now();
+  unsubDoc = dbDoc.onSnapshot(function(snap){
+    if(!viewProf || viewProf.id !== targetProf.id) return;
+    if(!snap.exists){
       pushDb(true);
-      syncInputsFromState();render();
+      return;
     }
-  }).catch(function(){
-    $("#syncInfo").textContent="Synchro : hors ligne (local)";$("#syncInfo").style.color="var(--mut)";
-  });
-
-  unsubDoc=dbDoc.onSnapshot(function(snap){
-    if(!snap||!snap.exists||!viewProf||viewProf.id!==targetProf.id)return;
-    var rem=normalizeState(snap.data(),ownerFlag);
-    remoteStatesCache[targetProf.id]=clone(rem);
-    var merged=mergeStates(S,rem,ownerFlag);
-    if(JSON.stringify(merged)!==JSON.stringify(S)){
-      applyingRemote=true;
-      S=merged;
-      safeSetStorage(K_PREFIX+targetProf.id,JSON.stringify(S));
-      syncInputsFromState();render();drawSp();drawMonth();drawCal();
-      applyingRemote=false;
+    var rem = normalizeState(snap.data(), ownerFlag);
+    remoteStatesCache[targetProf.id] = clone(rem);
+    var localNow = readProfileStateById(targetProf.id, ownerFlag);
+    var merged = mergeStates(localNow, rem, ownerFlag);
+    if((rem.ts || 0) > (localNow.ts || 0) || JSON.stringify(merged) !== JSON.stringify(S)){
+      applyingRemote = true;
+      S = merged;
+      safeSetStorage(K_PREFIX + targetProf.id, JSON.stringify(S));
+      syncInputsFromState();
+      render();
+      if(document.body.dataset.page === "mois"){ drawMonth(); drawSp(); }
+      if(document.body.dataset.page === "graph") drawCal();
+      if(document.body.dataset.page === "admin") renderAdminPanel();
+      applyingRemote = false;
     }
-    $("#syncInfo").textContent="Synchro : à jour";$("#syncInfo").style.color="var(--ok)";
-  },function(){
-    if(!applyingRemote){$("#syncInfo").textContent="Synchro : hors ligne (local)";$("#syncInfo").style.color="var(--mut)";}
+    syncBadge("Cloud actif · " + targetProf.name + " (" + hm(Date.now()) + ")", "var(--ok)");
+  }, function(){
+    syncBadge("Mode local actif (Firebase indisponible)", "var(--bad)");
   });
 }
 
-function initDb(){
-  if(!window.firebase||!FIREBASE_CONFIG||!FIREBASE_CONFIG.projectId){
-    $("#syncInfo").textContent="Synchro : local uniquement";return;
+function initFirebase(){
+  if(!window.firebase || !FIREBASE_CONFIG || !FIREBASE_CONFIG.apiKey){
+    syncBadge("Mode local actif", "var(--mut)");
+    return;
   }
   try {
-    var app=firebase.apps&&firebase.apps.length?firebase.app():firebase.initializeApp(FIREBASE_CONFIG);
-    db=app.firestore();
-    profsDoc=db.collection("pointage_cdf").doc("profiles");
-    profsDoc.get().then(function(snap){
-      loadDeletedIds();
-      if(snap&&snap.exists){
-        var data=snap.data()||{};
-        var remoteList=Array.isArray(data.list)?data.list:[];
-        var combined=profiles.slice();
-        remoteList.forEach(function(rp){
-          if(!rp||!rp.id)return;
-          if(!isGreg(rp)&&deletedProfileIds[rp.id])return;
-          var idx=-1;
-          for(var i=0;i<combined.length;i++){if(combined[i].id===rp.id){idx=i;break;}}
-          if(idx>=0){
-            combined[idx]=mergeProfileRecord(rp,combined[idx]);
-          } else {
-            combined.push(rp);
-          }
-        });
-        profiles=normalizeProfilesList(combined);
-        saveProfilesLocal();
-        if(!authProf)renderGate();
-        refreshAdminBar();
-        if(document.body.dataset.page==="admin")renderAdminPanel();
-        if(document.body.dataset.page==="graph"&&calMode==="commun")refreshSharedStatesFromDb(drawCal);
-      } else {
-        syncProfilesDb();
-      }
-      bindLiveAllProfiles();
-      if(calMode==="commun")refreshSharedStatesFromDb(drawCal);
-    }).catch(function(){});
+    var app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
+    db = app.firestore();
+    profsDoc = db.collection("pointage_cdf").doc("profiles");
 
     profsDoc.onSnapshot(function(snap){
-      if(!snap||!snap.exists)return;
       loadDeletedIds();
-      var data=snap.data()||{};
-      var remoteList=Array.isArray(data.list)?data.list:[];
-      var combined=profiles.slice();
-      remoteList.forEach(function(rp){
-        if(!rp||!rp.id)return;
-        if(!isGreg(rp)&&deletedProfileIds[rp.id])return;
-        var idx=-1;
-        for(var i=0;i<combined.length;i++){if(combined[i].id===rp.id){idx=i;break;}}
-        if(idx>=0){
-          combined[idx]=mergeProfileRecord(rp,combined[idx]);
-        } else {
-          combined.push(rp);
-        }
-      });
-      var next=normalizeProfilesList(combined);
-      if(JSON.stringify(next)!==JSON.stringify(profiles)){
-        profiles=next;
+      if(snap && snap.exists && Array.isArray(snap.data().list)){
+        var cloudList = snap.data().list.filter(function(cp){
+          if(!cp || !cp.id) return false;
+          if(isGreg(cp)) return true;
+          return !deletedProfileIds[cp.id];
+        });
+        var mergedProfs = profiles.slice();
+        cloudList.forEach(function(cp){
+          var idx = -1;
+          for(var i = 0; i < mergedProfs.length; i++){
+            if(mergedProfs[i].id === cp.id){ idx = i; break; }
+          }
+          if(idx >= 0){
+            mergedProfs[idx] = mergeProfileRecord(cp, mergedProfs[idx]);
+          } else {
+            mergedProfs.push(cp);
+          }
+        });
+        profiles = normalizeProfilesList(mergedProfs);
         saveProfilesLocal();
-        if(!authProf)renderGate();
+        if(authProf){
+          var updatedAuth = profiles.filter(function(p){ return p.id === authProf.id; })[0];
+          if(updatedAuth) authProf = updatedAuth;
+        }
+        renderGate();
         refreshAdminBar();
-        if(document.body.dataset.page==="admin")renderAdminPanel();
+        refreshGregTargetSelect();
+        bindLiveAllProfiles();
+        if(document.body.dataset.page === "admin") renderAdminPanel();
+        if(document.body.dataset.page === "graph" && calMode === "commun") drawCal();
       }
-      bindLiveAllProfiles();
-      if(document.body.dataset.page==="graph"&&calMode==="commun")refreshSharedStatesFromDb(drawCal);
-    },function(){});
+    }, function(){});
+
+    bindLiveAllProfiles();
+    if(viewProf) connectProfileDb(viewProf);
   } catch(e){
-    $("#syncInfo").textContent="Synchro : local uniquement";
+    syncBadge("Mode local actif", "var(--mut)");
   }
 }
 
+$("#cfgForcePush").onclick = function(){ pushDb(true); };
+$("#cfgForcePull").onclick = function(){
+  if(!dbDoc || !viewProf) return;
+  var ownerFlag = isGreg(viewProf);
+  dbDoc.get().then(function(snap){
+    if(snap && snap.exists){
+      var rem = normalizeState(snap.data(), ownerFlag);
+      remoteStatesCache[viewProf.id] = clone(rem);
+      S = mergeStates(S, rem, ownerFlag);
+      safeSetStorage(K_PREFIX + viewProf.id, JSON.stringify(S));
+      syncInputsFromState();
+      render(); drawSp(); drawMonth(); drawCal();
+      syncBadge("Relu depuis Firebase (" + hm(Date.now()) + ")", "var(--ok)");
+    }
+  });
+};
+
 loadProfiles();
+applyAppIcon(DEFAULT_CFG.iconText, DEFAULT_CFG.iconColor);
 renderGate();
-initDb();
-setInterval(tick,500);
+initFirebase();
+
+var lastSessId = getSavedSession();
+if(lastSessId){
+  var found = profiles.filter(function(p){ return p.id === lastSessId; })[0];
+  if(found) enterProfile(found);
+}
+
+setInterval(tick, 1000);
 </script>
 </body>
 </html>
