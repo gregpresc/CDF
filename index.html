@@ -13,9 +13,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f2f0f7;--surf:#ffffff;--ink:#1b1e3a;--mut:#656988;
+  --bg:#f2f2f7;--surf:#ffffff;--ink:#1b1e3a;--mut:#656988;
   --line:#dcd9e8;--ok:#1f8a5b;--bad:#b5443a;
   --work:#17895a;--rest:#e0483f;--meal:#3a74f0;--vio:#6d4cf0;
+  --ios-group:#ffffff;--ios-sep:rgba(60,60,67,.14);--ios-fill:rgba(120,120,128,.14);
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   min-height:100%;
@@ -24,12 +25,14 @@
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#10132a;--surf:#1a1e3d;--ink:#eceaf8;--mut:#9a9dc0;
-    --line:#2a2f5a;--ok:#4fd1a0;--bad:#ff8a7a
+    --line:#2a2f5a;--ok:#4fd1a0;--bad:#ff8a7a;
+    --ios-group:#1c2142;--ios-sep:rgba(255,255,255,.11);--ios-fill:rgba(120,120,128,.24)
   }
 }
 :root[data-theme="dark"]{
   --bg:#10132a;--surf:#1a1e3d;--ink:#eceaf8;--mut:#9a9dc0;
-  --line:#2a2f5a;--ok:#4fd1a0;--bad:#ff8a7a
+  --line:#2a2f5a;--ok:#4fd1a0;--bad:#ff8a7a;
+  --ios-group:#1c2142;--ios-sep:rgba(255,255,255,.11);--ios-fill:rgba(120,120,128,.24)
 }
 :root[data-accent="work"]{--vio:#17895a}
 :root[data-accent="amber"]{--vio:#d98206}
@@ -51,7 +54,7 @@ body{
     linear-gradient(180deg,color-mix(in srgb,var(--vio) 22%,var(--bg)) 0%,color-mix(in srgb,var(--vio) 11%,var(--bg)) 55%,color-mix(in srgb,var(--vio) 18%,var(--bg)) 100%);
   background-attachment:fixed;
   color:var(--ink);
-  font-family:"Familjen Grotesk",system-ui,-apple-system,sans-serif;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Familjen Grotesk",system-ui,sans-serif;
   line-height:1.4;
   -webkit-tap-highlight-color:transparent
 }
@@ -405,11 +408,133 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
 .dpto input{display:block;margin-top:3px}
 .pz-chip{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--bg) 75%,var(--surf));border:1px solid var(--line);margin-top:5px;font-size:.78rem}
 
-.sw-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;border-top:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
-.sw-row:first-child{border-top:0}
-.sw-row b{display:block;font-size:.88rem}
-.sw-row small{display:block;color:var(--mut);font-size:.75rem}
-.sw-row input[type="checkbox"]{width:20px;height:20px;accent-color:var(--vio);flex-shrink:0}
+/* ========== iOS SETTINGS UI ========== */
+.ios-settings-wrap{position:relative;overflow-x:hidden;padding-bottom:6px}
+.ios-large-title{font-size:1.72rem;font-weight:800;letter-spacing:-.025em;margin:2px 2px 12px}
+.ios-sec-title{
+  font-size:.74rem;font-weight:600;color:var(--mut);
+  text-transform:uppercase;letter-spacing:.04em;
+  margin:14px 12px 6px
+}
+.ios-group{
+  background:var(--ios-group);
+  border-radius:14px;
+  overflow:hidden;
+  box-shadow:0 2px 10px rgba(0,0,0,.04);
+  border:1px solid color-mix(in srgb,var(--line) 65%,transparent);
+  margin-bottom:10px
+}
+.ios-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:11px 14px;
+  min-height:46px;
+  background:transparent;
+  border:0;width:100%;text-align:left;color:var(--ink);
+  position:relative
+}
+.ios-row + .ios-row::before{
+  content:"";position:absolute;top:0;left:52px;right:0;height:1px;
+  background:var(--ios-sep)
+}
+.ios-row.no-icon + .ios-row::before{left:14px}
+button.ios-row{cursor:pointer;transition:background .12s}
+button.ios-row:active{background:var(--ios-fill)}
+.ios-row-l{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.ios-ic{
+  width:29px;height:29px;border-radius:7px;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:.98rem;color:#fff;flex-shrink:0;
+  box-shadow:0 2px 6px rgba(0,0,0,.15)
+}
+.ios-lbl{min-width:0;flex:1}
+.ios-lbl b{display:block;font-size:.94rem;font-weight:600;line-height:1.25}
+.ios-lbl small{display:block;font-size:.75rem;color:var(--mut);line-height:1.25;margin-top:1px}
+.ios-row-r{display:flex;align-items:center;gap:6px;flex-shrink:0;max-width:48%}
+.ios-val{
+  font-size:.82rem;color:var(--mut);font-weight:600;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:color-mix(in srgb,var(--vio) 10%,transparent);
+  padding:3px 8px;border-radius:999px
+}
+.ios-chev{
+  font-size:1.18rem;color:var(--mut);opacity:.65;
+  font-weight:600;line-height:1
+}
+
+/* Profile Hero Card iOS */
+.ios-prof-hero{
+  display:flex;align-items:center;gap:13px;
+  padding:13px 14px;width:100%;border:0;background:transparent;
+  color:var(--ink);text-align:left;cursor:pointer
+}
+.ios-prof-hero:active{background:var(--ios-fill)}
+.ios-prof-av{
+  width:52px;height:52px;border-radius:50%;
+  background:linear-gradient(135deg,var(--vio),color-mix(in srgb,var(--vio) 65%,#000));
+  color:#fff;font-size:1.35rem;font-weight:700;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0
+}
+
+/* Toggle Switch iOS */
+.ios-sw{
+  position:relative;display:inline-block;width:48px;height:28px;flex-shrink:0
+}
+.ios-sw input{opacity:0;width:0;height:0;position:absolute}
+.ios-sw-track{
+  position:absolute;inset:0;border-radius:999px;
+  background:rgba(120,120,128,.32);
+  transition:background .22s ease;cursor:pointer
+}
+.ios-sw-track::after{
+  content:"";position:absolute;top:2px;left:2px;
+  width:24px;height:24px;border-radius:50%;
+  background:#fff;
+  box-shadow:0 2px 5px rgba(0,0,0,.25);
+  transition:transform .22s cubic-bezier(.22,1,.36,1)
+}
+.ios-sw input:checked + .ios-sw-track{background:#34c759}
+.ios-sw input:checked + .ios-sw-track::after{transform:translateX(20px)}
+
+/* Sub-views & Swipe-back iOS */
+.ios-view{display:none;will-change:transform}
+.ios-view.active{display:block;animation:iosSlideIn .22s cubic-bezier(.22,1,.36,1)}
+@keyframes iosSlideIn{
+  from{opacity:.65;transform:translateX(22px)}
+  to{opacity:1;transform:translateX(0)}
+}
+.ios-sub-nav{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:4px 2px 12px;margin-bottom:4px;
+  border-bottom:1px solid var(--ios-sep)
+}
+.ios-back-btn{
+  display:inline-flex;align-items:center;gap:3px;
+  border:0;background:none;padding:4px 6px 4px 0;
+  color:var(--vio);font-size:.96rem;font-weight:600
+}
+.ios-back-btn .arr{font-size:1.45rem;line-height:.9;margin-top:-2px}
+.ios-sub-title{font-size:1rem;font-weight:700;text-align:center;flex:1}
+.ios-swipe-hint{
+  text-align:center;font-size:.72rem;color:var(--mut);
+  margin:8px 0 2px;opacity:.8
+}
+.ios-in-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 14px;min-height:46px;position:relative
+}
+.ios-in-row + .ios-in-row::before{
+  content:"";position:absolute;top:0;left:14px;right:0;height:1px;background:var(--ios-sep)
+}
+.ios-in-row label{font-size:.9rem;font-weight:600;color:var(--ink);flex:1}
+.ios-in-row input,.ios-in-row select{
+  text-align:right;border:1px solid color-mix(in srgb,var(--line) 85%,transparent);
+  background:color-mix(in srgb,var(--bg) 75%,var(--surf));
+  border-radius:9px;padding:6px 10px;font-size:.9rem;font-weight:600;
+  max-width:165px
+}
+.ios-in-row select{text-align:left}
+.ios-pad{padding:12px 14px}
+
 .badge-sync{display:inline-block;font-size:.76rem;font-weight:600;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--vio) 12%,transparent)}
 .pos{color:var(--ok)}.neg{color:var(--bad)}
 .x{border:0;background:none;color:var(--mut);font-size:1.15rem;padding:2px 6px}
@@ -699,81 +824,196 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
     </div>
   </section>
 
-  <section class="card" data-pg="reglages">
-    <div class="card-hd"><h2>Réglages</h2><button type="button" class="fold-btn" data-fold>Réduire</button></div>
-    <div class="card-body">
-      <div id="gregTargetWrap" style="display:none;margin-bottom:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--vio) 10%,var(--surf));border:1px solid color-mix(in srgb,var(--vio) 35%,var(--line))">
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:700">
-          <span>👑 Admin · Régler le profil :</span>
+  <!-- ==================== RÉGLAGES EN SOUS-DOSSIERS iOS ==================== -->
+  <section data-pg="reglages" id="iosSettingsContainer" class="ios-settings-wrap">
+
+    <!-- VUE PRINCIPALE : DOSSIERS DE RÉGLAGES -->
+    <div class="ios-view active" id="iosViewMain" data-ios-view="main">
+      <div class="ios-large-title">Réglages</div>
+
+      <div id="gregTargetWrap" class="ios-group" style="display:none;border-color:color-mix(in srgb,var(--vio) 45%,var(--line))">
+        <div class="ios-in-row">
+          <label for="cfgTargetSel">👑 Admin · Profil</label>
           <select id="cfgTargetSel"></select>
-        </label>
+        </div>
       </div>
 
-      <h3>Profil, Face ID & PIN</h3>
-      <div class="row">
-        <label>Nom du profil<input type="text" id="profNameIn" maxlength="24"></label>
-        <label>Nouveau code PIN (4–8 chiffres)<input type="password" inputmode="numeric" maxlength="8" id="profPinIn" placeholder="Laisser vide = inchangé"></label>
-      </div>
-      <div class="sw-row">
-        <div><b>Partager mon calendrier avec les autres</b><small>Visible en mode Commun (Oui / Non)</small></div>
-        <input type="checkbox" id="shareCalIn">
-      </div>
-      <div class="row" style="align-items:center">
-        <button type="button" class="sec-btn" id="enableFaceIdBtn">🪪 Activer Face ID sur cet appareil</button>
-        <button type="button" class="sec-btn" id="disableFaceIdBtn" style="display:none">Désactiver Face ID</button>
-        <span class="hint" id="faceIdStatus" style="margin:0;min-height:0"></span>
-      </div>
-      <div class="row">
-        <button type="button" class="sec-btn" id="lockNowBtn">🔒 Verrouiller / Changer de profil</button>
-      </div>
-
-      <h3>Icône écran d’accueil (1 à 3 lettres ou emojis)</h3>
-      <div class="icon-box">
-        <img id="iconPreview" alt="Aperçu icône">
-        <div style="flex:1;min-width:0">
-          <div class="row" style="margin:0">
-            <label>Texte ou emojis<input type="text" id="iconText" maxlength="8" placeholder="ex. CDF ou 🌙⏱️"></label>
-            <label>Couleur fond<input type="color" id="iconColor" value="#6d4cf0" style="height:38px;padding:2px"></label>
+      <!-- Dossier 1 : Profil & Sécurité -->
+      <div class="ios-sec-title">Dossier · Compte & Sécurité</div>
+      <div class="ios-group">
+        <button type="button" class="ios-prof-hero" data-ios-open="profil">
+          <div class="ios-prof-av" id="iosHeroAv">G</div>
+          <div class="ios-lbl">
+            <b id="iosHeroName" style="font-size:1.05rem">Profil</b>
+            <small id="iosHeroSub">PIN, Face ID, calendrier commun</small>
           </div>
-          <div class="row" style="margin:6px 0 0">
-            <button type="button" class="sec-btn" data-iccol="#6d4cf0">Violet</button>
-            <button type="button" class="sec-btn" data-iccol="#17895a">Émeraude</button>
-            <button type="button" class="sec-btn" data-iccol="#d98206">Ambre</button>
-            <button type="button" class="sec-btn" data-iccol="#3a74f0">Bleu</button>
-            <button type="button" class="sec-btn" data-iccol="#dc2626">Rouge</button>
+          <span class="ios-val" id="sumProfilBadge">Sécurité</span>
+          <span class="ios-chev">›</span>
+        </button>
+      </div>
+
+      <!-- Dossier 2 : Paie, Horaires & Calendrier -->
+      <div class="ios-sec-title">Dossiers · Travail & Planning</div>
+      <div class="ios-group">
+        <button type="button" class="ios-row" data-ios-open="paie">
+          <div class="ios-row-l">
+            <span class="ios-ic" style="background:#34c759">💶</span>
+            <div class="ios-lbl"><b>Paie & Pauses</b><small>Taux horaire, majorations, quota pause</small></div>
+          </div>
+          <div class="ios-row-r"><span class="ios-val" id="sumPaieVal">—</span><span class="ios-chev">›</span></div>
+        </button>
+
+        <button type="button" class="ios-row" data-ios-open="horaires">
+          <div class="ios-row-l">
+            <span class="ios-ic" style="background:#007aff">🗓️</span>
+            <div class="ios-lbl"><b>Horaires & Calendrier</b><small>Semaine type, arrivée, fériés BE, oubli</small></div>
+          </div>
+          <div class="ios-row-r"><span class="ios-val" id="sumHorairesVal">—</span><span class="ios-chev">›</span></div>
+        </button>
+      </div>
+
+      <!-- Dossier 3 : Apparence & Alertes -->
+      <div class="ios-sec-title">Dossiers · Interface & Alertes</div>
+      <div class="ios-group">
+        <button type="button" class="ios-row" data-ios-open="apparence">
+          <div class="ios-row-l">
+            <span class="ios-ic" style="background:#af52de">🎨</span>
+            <div class="ios-lbl"><b>Apparence & Icône</b><small>Thème, couleur, densité, icône app</small></div>
+          </div>
+          <div class="ios-row-r"><span class="ios-val" id="sumApparenceVal">—</span><span class="ios-chev">›</span></div>
+        </button>
+
+        <button type="button" class="ios-row" data-ios-open="alertes">
+          <div class="ios-row-l">
+            <span class="ios-ic" style="background:#ff9500">🔔</span>
+            <div class="ios-lbl"><b>Alertes & Affichage</b><small>Pause, vibration, paie, sortie, annuler</small></div>
+          </div>
+          <div class="ios-row-r"><span class="ios-val" id="sumAlertesVal">Actif</span><span class="ios-chev">›</span></div>
+        </button>
+      </div>
+
+      <!-- Dossier 4 : Cloud & Sauvegardes -->
+      <div class="ios-sec-title">Dossier · Cloud & Sauvegarde</div>
+      <div class="ios-group">
+        <button type="button" class="ios-row" data-ios-open="cloud">
+          <div class="ios-row-l">
+            <span class="ios-ic" style="background:#5856d6">☁️</span>
+            <div class="ios-lbl"><b>Firebase & Sauvegarde</b><small>Synchro cloud, export JSON / CSV, reset</small></div>
+          </div>
+          <div class="ios-row-r"><span class="ios-val" id="sumCloudVal">Cloud</span><span class="ios-chev">›</span></div>
+        </button>
+      </div>
+
+      <div class="ios-group">
+        <button type="button" class="ios-row" id="lockNowBtn">
+          <div class="ios-row-l">
+            <span class="ios-ic" style="background:#8e8e93">🔒</span>
+            <div class="ios-lbl"><b style="color:var(--bad)">Verrouiller / Changer de profil</b></div>
+          </div>
+          <span class="ios-chev">›</span>
+        </button>
+      </div>
+
+      <button type="button" class="main-btn" id="cfgSaveAll" style="margin-top:6px">Enregistrer les réglages</button>
+      <p class="hint" id="cfgMsg" style="margin:8px 0 0;min-height:1.1em;font-weight:600;text-align:center"></p>
+    </div>
+
+    <!-- SOUS-DOSSIER 1 : PROFIL & SÉCURITÉ -->
+    <div class="ios-view" id="iosViewProfil" data-ios-view="profil">
+      <div class="ios-sub-nav">
+        <button type="button" class="ios-back-btn" data-ios-back><span class="arr">‹</span>Réglages</button>
+        <div class="ios-sub-title">📁 Profil & Sécurité</div>
+        <span style="width:62px"></span>
+      </div>
+
+      <div class="ios-sec-title">Identité & PIN</div>
+      <div class="ios-group">
+        <div class="ios-in-row">
+          <label for="profNameIn">Nom du profil</label>
+          <input type="text" id="profNameIn" maxlength="24" placeholder="Prénom">
+        </div>
+        <div class="ios-in-row">
+          <label for="profPinIn">Nouveau code PIN</label>
+          <input type="password" inputmode="numeric" maxlength="8" id="profPinIn" placeholder="4–8 chiffres">
+        </div>
+      </div>
+
+      <div class="ios-sec-title">Partage & Biométrie</div>
+      <div class="ios-group">
+        <div class="ios-row no-icon">
+          <div class="ios-lbl"><b>Partager mon calendrier</b><small>Visible en mode Commun (Oui / Non)</small></div>
+          <label class="ios-sw"><input type="checkbox" id="shareCalIn" data-autosave="1"><span class="ios-sw-track"></span></label>
+        </div>
+        <div class="ios-row no-icon">
+          <div class="ios-lbl"><b>Face ID / Passkey</b><small id="faceIdStatus">Vérification…</small></div>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="sec-btn" id="enableFaceIdBtn" style="padding:6px 10px;font-size:.8rem">Activer</button>
+            <button type="button" class="sec-btn danger-btn" id="disableFaceIdBtn" style="display:none;padding:6px 10px;font-size:.8rem">Retirer</button>
           </div>
         </div>
       </div>
-      <div class="emoji-bar" id="workEmojis">
-        <button type="button" class="emoji-chip" data-em="⏱️">⏱️</button>
-        <button type="button" class="emoji-chip" data-em="🌙">🌙</button>
-        <button type="button" class="emoji-chip" data-em="⚡">⚡</button>
-        <button type="button" class="emoji-chip" data-em="🛠️">🛠️</button>
-        <button type="button" class="emoji-chip" data-em="📦">📦</button>
-        <button type="button" class="emoji-chip" data-em="🚚">🚚</button>
-        <button type="button" class="emoji-chip" data-em="📋">📋</button>
-        <button type="button" class="emoji-chip" data-em="🏢">🏢</button>
-        <button type="button" class="emoji-chip" data-em="⏰">⏰</button>
-        <button type="button" class="emoji-chip" data-em="🔥">🔥</button>
-      </div>
-      <p class="hint" style="margin:0 0 8px;min-height:0">Sur iPhone : si l’icône est déjà épinglée, supprimez le raccourci puis refaites Partager → Sur l’écran d’accueil.</p>
 
-      <h3>Paie</h3>
-      <div class="row">
-        <label>Taux horaire brut (€)<input type="number" step="0.01" id="rate"></label>
-        <label>Majoration supp. (%)<input type="number" step="1" id="maj"></label>
-      </div>
-      <div class="row">
-        <label>Majoration nuit (%)<input type="number" step="1" id="nightMaj"></label>
-        <label>Quota pause payée (min)<input type="number" step="1" min="0" max="180" id="mealMin"></label>
+      <button type="button" class="main-btn" data-ios-save-sub>Enregistrer</button>
+      <div class="ios-swipe-hint">← Glisser de gauche à droite pour revenir</div>
+    </div>
+
+    <!-- SOUS-DOSSIER 2 : PAIE & PAUSES -->
+    <div class="ios-view" id="iosViewPaie" data-ios-view="paie">
+      <div class="ios-sub-nav">
+        <button type="button" class="ios-back-btn" data-ios-back><span class="arr">‹</span>Réglages</button>
+        <div class="ios-sub-title">📁 Paie & Pauses</div>
+        <span style="width:62px"></span>
       </div>
 
-      <h3>Jours de travail & heures par jour</h3>
-      <div class="row">
-        <label>Arrivée habituelle<input type="time" id="defStart"></label>
-        <label>Alerte oubli départ (h)<input type="number" step="0.5" min="1" max="24" id="fgtH"></label>
-        <label>Onglet d’ouverture
-          <select id="startPage">
+      <div class="ios-sec-title">Rémunération</div>
+      <div class="ios-group">
+        <div class="ios-in-row">
+          <label for="rate">Taux horaire brut (€)</label>
+          <input type="number" step="0.01" id="rate">
+        </div>
+        <div class="ios-in-row">
+          <label for="maj">Majoration supp. (%)</label>
+          <input type="number" step="1" id="maj">
+        </div>
+        <div class="ios-in-row">
+          <label for="nightMaj">Majoration nuit (%)</label>
+          <input type="number" step="1" id="nightMaj">
+        </div>
+      </div>
+
+      <div class="ios-sec-title">Pauses</div>
+      <div class="ios-group">
+        <div class="ios-in-row">
+          <label for="mealMin">Quota pause payée (min)</label>
+          <input type="number" step="1" min="0" max="180" id="mealMin">
+        </div>
+      </div>
+
+      <button type="button" class="main-btn" data-ios-save-sub>Enregistrer</button>
+      <div class="ios-swipe-hint">← Glisser de gauche à droite pour revenir</div>
+    </div>
+
+    <!-- SOUS-DOSSIER 3 : HORAIRES & CALENDRIER -->
+    <div class="ios-view" id="iosViewHoraires" data-ios-view="horaires">
+      <div class="ios-sub-nav">
+        <button type="button" class="ios-back-btn" data-ios-back><span class="arr">‹</span>Réglages</button>
+        <div class="ios-sub-title">📁 Horaires & Calendrier</div>
+        <span style="width:62px"></span>
+      </div>
+
+      <div class="ios-sec-title">Paramètres généraux</div>
+      <div class="ios-group">
+        <div class="ios-in-row">
+          <label for="defStart">Arrivée habituelle</label>
+          <input type="time" id="defStart">
+        </div>
+        <div class="ios-in-row">
+          <label for="fgtH">Alerte oubli départ (h)</label>
+          <input type="number" step="0.5" min="1" max="24" id="fgtH">
+        </div>
+        <div class="ios-in-row">
+          <label for="startPage">Onglet d’ouverture</label>
+          <select id="startPage" data-autosave="1">
             <option value="pointer">Pointer</option>
             <option value="semaine">Semaine</option>
             <option value="mois">Mois</option>
@@ -781,72 +1021,181 @@ li.hr .hv small{color:var(--mut);font-size:.7rem}
             <option value="historique">Historique</option>
             <option value="reglages">Réglages</option>
           </select>
-        </label>
+        </div>
+        <div class="ios-row no-icon">
+          <div class="ios-lbl"><b>Jours fériés belges</b><small>Veille du férié + choix travaillé/non travaillé</small></div>
+          <label class="ios-sw"><input type="checkbox" id="showBelHolIn" data-autosave="1"><span class="ios-sw-track"></span></label>
+        </div>
       </div>
-      <div id="workDaysEditor" style="margin:6px 0 8px"></div>
 
-      <h3>Apparence & règles</h3>
-      <div class="row">
-        <label>Thème
-          <select id="themeSel">
+      <div class="ios-sec-title">Semaine type (heures prévues)</div>
+      <div class="ios-group ios-pad">
+        <div id="workDaysEditor"></div>
+      </div>
+
+      <button type="button" class="main-btn" data-ios-save-sub>Enregistrer</button>
+      <div class="ios-swipe-hint">← Glisser de gauche à droite pour revenir</div>
+    </div>
+
+    <!-- SOUS-DOSSIER 4 : APPARENCE & ICÔNE -->
+    <div class="ios-view" id="iosViewApparence" data-ios-view="apparence">
+      <div class="ios-sub-nav">
+        <button type="button" class="ios-back-btn" data-ios-back><span class="arr">‹</span>Réglages</button>
+        <div class="ios-sub-title">📁 Apparence & Icône</div>
+        <span style="width:62px"></span>
+      </div>
+
+      <div class="ios-sec-title">Style de l’interface</div>
+      <div class="ios-group">
+        <div class="ios-in-row">
+          <label for="themeSel">Thème</label>
+          <select id="themeSel" data-autosave="1">
             <option value="auto">Auto</option>
             <option value="light">Clair</option>
             <option value="dark">Sombre</option>
           </select>
-        </label>
-        <label>Couleur app
-          <select id="accentSel">
+        </div>
+        <div class="ios-in-row">
+          <label for="accentSel">Couleur principale</label>
+          <select id="accentSel" data-autosave="1">
             <option value="vio">Violet</option>
             <option value="work">Émeraude</option>
             <option value="amber">Ambre</option>
             <option value="meal">Bleu</option>
             <option value="rest">Corail</option>
           </select>
-        </label>
-        <label>Densité
-          <select id="densitySel">
+        </div>
+        <div class="ios-in-row">
+          <label for="densitySel">Densité</label>
+          <select id="densitySel" data-autosave="1">
             <option value="normal">Normal</option>
             <option value="compact">Compact</option>
           </select>
-        </label>
+        </div>
+        <div class="ios-row no-icon">
+          <div class="ios-lbl"><b>Mode gros boutons</b><small>Boutons de pointage et de pause agrandis</small></div>
+          <label class="ios-sw"><input type="checkbox" id="bigButtons" data-autosave="1"><span class="ios-sw-track"></span></label>
+        </div>
       </div>
-      <div class="sw-row"><div><b>Mode gros boutons</b><small>Boutons de pointage et de pause agrandis</small></div><input type="checkbox" id="bigButtons"></div>
-      <div class="sw-row"><div><b>Rappel fin de pause</b><small>Alerte au dépassement du quota de pause</small></div><input type="checkbox" id="pauseReminder"></div>
-      <div class="sw-row"><div><b>Vibration fin de pause</b><small>Vibre au dépassement du quota de pause</small></div><input type="checkbox" id="pauseVibrate"></div>
-      <div class="sw-row"><div><b>Estimation paie</b><small>Affiche les montants estimés en semaine et mois</small></div><input type="checkbox" id="showPayIn"></div>
-      <div class="sw-row"><div><b>Heure de sortie calculée</b><small>Affiche la sortie après journée normale + pauses/retard</small></div><input type="checkbox" id="showFullEndIn"></div>
-      <div class="sw-row"><div><b>Alerte départ oublié</b><small>Propose de renseigner un départ si la durée dépasse le seuil</small></div><input type="checkbox" id="enableFgtIn"></div>
-      <div class="sw-row"><div><b>Bouton annuler</b><small>Permet d’annuler la dernière action pendant 60 s</small></div><input type="checkbox" id="enableUndoIn"></div>
-      <div class="sw-row"><div><b>Jours fériés légaux belges</b><small>Affiche les 10 jours fériés légaux belges au calendrier</small></div><input type="checkbox" id="showBelHolIn"></div>
 
-      <div class="row" style="margin-top:12px">
-        <button type="button" class="main-btn" id="cfgSaveAll">Enregistrer les réglages</button>
+      <div class="ios-sec-title">Icône écran d’accueil</div>
+      <div class="ios-group ios-pad">
+        <div class="icon-box" style="margin-top:0">
+          <img id="iconPreview" alt="Aperçu icône">
+          <div style="flex:1;min-width:0">
+            <div class="row" style="margin:0">
+              <label>Texte / Emojis<input type="text" id="iconText" maxlength="8" placeholder="ex. CDF ou 🌙⏱️"></label>
+              <label>Fond<input type="color" id="iconColor" value="#6d4cf0" style="height:38px;padding:2px"></label>
+            </div>
+            <div class="row" style="margin:6px 0 0">
+              <button type="button" class="sec-btn" data-iccol="#6d4cf0" style="padding:5px 8px;font-size:.78rem">Violet</button>
+              <button type="button" class="sec-btn" data-iccol="#17895a" style="padding:5px 8px;font-size:.78rem">Émeraude</button>
+              <button type="button" class="sec-btn" data-iccol="#d98206" style="padding:5px 8px;font-size:.78rem">Ambre</button>
+              <button type="button" class="sec-btn" data-iccol="#3a74f0" style="padding:5px 8px;font-size:.78rem">Bleu</button>
+              <button type="button" class="sec-btn" data-iccol="#dc2626" style="padding:5px 8px;font-size:.78rem">Rouge</button>
+            </div>
+          </div>
+        </div>
+        <div class="emoji-bar" id="workEmojis" style="margin-bottom:4px">
+          <button type="button" class="emoji-chip" data-em="⏱️">⏱️</button>
+          <button type="button" class="emoji-chip" data-em="🌙">🌙</button>
+          <button type="button" class="emoji-chip" data-em="⚡">⚡</button>
+          <button type="button" class="emoji-chip" data-em="🛠️">🛠️</button>
+          <button type="button" class="emoji-chip" data-em="📦">📦</button>
+          <button type="button" class="emoji-chip" data-em="🚚">🚚</button>
+          <button type="button" class="emoji-chip" data-em="📋">📋</button>
+          <button type="button" class="emoji-chip" data-em="🏢">🏢</button>
+          <button type="button" class="emoji-chip" data-em="⏰">⏰</button>
+          <button type="button" class="emoji-chip" data-em="🔥">🔥</button>
+        </div>
+        <p class="hint" style="margin:6px 0 0;min-height:0;font-size:.75rem">Sur iPhone : supprimez l’ancien raccourci puis refaites Partager → Sur l’écran d’accueil.</p>
       </div>
-      <p class="hint" id="cfgMsg" style="margin:6px 0 0;min-height:1.1em;font-weight:600"></p>
-    </div>
-  </section>
 
-  <section class="card" data-pg="reglages">
-    <div class="card-hd"><h2>Firebase & sauvegarde</h2><button type="button" class="fold-btn" data-fold>Réduire</button></div>
-    <div class="card-body">
-      <p id="syncInfo" class="badge-sync" style="margin:0 0 8px">Firebase…</p>
-      <p class="hint" id="bkinfo" style="margin:0 0 10px;min-height:0"></p>
-      <div class="row">
-        <button type="button" class="sec-btn" id="cfgForcePush">Envoyer Firebase</button>
-        <button type="button" class="sec-btn" id="cfgForcePull">Relire Firebase</button>
-        <button type="button" class="sec-btn" id="bkSave">Export JSON</button>
-        <button type="button" class="sec-btn" id="bkCsv">Export CSV</button>
-      </div>
-      <div class="row">
-        <label>Importer JSON<input type="file" id="bkFile" accept=".json,application/json"></label>
-      </div>
-      <textarea id="bkTxt" rows="3" placeholder="Coller un JSON de sauvegarde..." style="width:100%;box-sizing:border-box"></textarea>
-      <div class="row">
-        <button type="button" class="sec-btn" id="bkRestore">Restaurer sans perte</button>
-        <button type="button" class="sec-btn danger-btn" id="cfgResetSeed">Sauvegarde 3 déc.</button>
-      </div>
-      <p class="hint" id="bkmsg" style="margin:6px 0 0;min-height:1.1em;font-weight:600"></p>
+      <button type="button" class="main-btn" data-ios-save-sub>Enregistrer</button>
+      <div class="ios-swipe-hint">← Glisser de gauche à droite pour revenir</div>
     </div>
+
+    <!-- SOUS-DOSSIER 5 : ALERTES & AFFICHAGE -->
+    <div class="ios-view" id="iosViewAlertes" data-ios-view="alertes">
+      <div class="ios-sub-nav">
+        <button type="button" class="ios-back-btn" data-ios-back><span class="arr">‹</span>Réglages</button>
+        <div class="ios-sub-title">📁 Alertes & Affichage</div>
+        <span style="width:62px"></span>
+      </div>
+
+      <div class="ios-sec-title">Pauses & Pointage</div>
+      <div class="ios-group">
+        <div class="ios-row no-icon">
+          <div class="ios-lbl"><b>Rappel fin de pause</b><small>Alerte au dépassement du quota de pause</small></div>
+          <label class="ios-sw"><input type="checkbox" id="pauseReminder" data-autosave="1"><span class="ios-sw-track"></span></label>
+        </div>
+        <div class="ios-row no-icon">
+          <div class="ios-lbl"><b>Vibration fin de pause</b><small>Vibre au dépassement du quota de pause</small></div>
+          <label class="ios-sw"><input type="checkbox" id="pauseVibrate" data-autosave="1"><span class="ios-sw-track"></span></label>
+        </div>
+        <div class="ios-row no-icon">
+          <div class="ios-lbl"><b>Alerte départ oublié</b><small>Propose un départ si la durée dépasse le seuil</small></div>
+          <label class="ios-sw"><input type="checkbox" id="enableFgtIn" data-autosave="1"><span class="ios-sw-track"></span></label>
+        </div>
+        <div class="ios-row no-icon">
+          <div class="ios-lbl"><b>Bouton annuler</b><small>Permet d’annuler la dernière action pendant 60 s</small></div>
+          <label class="ios-sw"><input type="checkbox" id="enableUndoIn" data-autosave="1"><span class="ios-sw-track"></span></label>
+        </div>
+      </div>
+
+      <div class="ios-sec-title">Informations affichées</div>
+      <div class="ios-group">
+        <div class="ios-row no-icon">
+          <div class="ios-lbl"><b>Estimation paie</b><small>Affiche les montants estimés en semaine et mois</small></div>
+          <label class="ios-sw"><input type="checkbox" id="showPayIn" data-autosave="1"><span class="ios-sw-track"></span></label>
+        </div>
+        <div class="ios-row no-icon">
+          <div class="ios-lbl"><b>Heure de sortie calculée</b><small>Sortie après journée normale + pauses/retard</small></div>
+          <label class="ios-sw"><input type="checkbox" id="showFullEndIn" data-autosave="1"><span class="ios-sw-track"></span></label>
+        </div>
+      </div>
+
+      <div class="ios-swipe-hint">← Glisser de gauche à droite pour revenir</div>
+    </div>
+
+    <!-- SOUS-DOSSIER 6 : FIREBASE & SAUVEGARDE -->
+    <div class="ios-view" id="iosViewCloud" data-ios-view="cloud">
+      <div class="ios-sub-nav">
+        <button type="button" class="ios-back-btn" data-ios-back><span class="arr">‹</span>Réglages</button>
+        <div class="ios-sub-title">📁 Firebase & Sauvegarde</div>
+        <span style="width:62px"></span>
+      </div>
+
+      <div class="ios-sec-title">Synchronisation Cloud</div>
+      <div class="ios-group ios-pad">
+        <p id="syncInfo" class="badge-sync" style="margin:0 0 6px">Firebase…</p>
+        <p class="hint" id="bkinfo" style="margin:0 0 10px;min-height:0"></p>
+        <div class="row" style="margin:0">
+          <button type="button" class="sec-btn" id="cfgForcePush">Envoyer Firebase</button>
+          <button type="button" class="sec-btn" id="cfgForcePull">Relire Firebase</button>
+        </div>
+      </div>
+
+      <div class="ios-sec-title">Exportation & Restauration</div>
+      <div class="ios-group ios-pad">
+        <div class="row" style="margin-top:0">
+          <button type="button" class="sec-btn" id="bkSave">Export JSON</button>
+          <button type="button" class="sec-btn" id="bkCsv">Export CSV</button>
+        </div>
+        <div class="row">
+          <label>Importer JSON<input type="file" id="bkFile" accept=".json,application/json"></label>
+        </div>
+        <textarea id="bkTxt" rows="3" placeholder="Coller un JSON de sauvegarde..." style="width:100%;box-sizing:border-box"></textarea>
+        <div class="row" style="margin-bottom:0">
+          <button type="button" class="sec-btn" id="bkRestore">Restaurer sans perte</button>
+          <button type="button" class="sec-btn danger-btn" id="cfgResetSeed">Sauvegarde 3 déc.</button>
+        </div>
+        <p class="hint" id="bkmsg" style="margin:8px 0 0;min-height:1.1em;font-weight:600"></p>
+      </div>
+
+      <div class="ios-swipe-hint">← Glisser de gauche à droite pour revenir</div>
+    </div>
+
   </section>
 
   <section class="card" data-pg="admin">
@@ -994,7 +1343,8 @@ var SEED = {
   ],
   va: {bal: 14, from: "2026-11-16"},
   nb: {birth: "2026-11-20"},
-  plan: {"2026-11-17": 8, "2026-11-18": 8, "2026-11-19": 6}
+  plan: {"2026-11-17": 8, "2026-11-18": 8, "2026-11-19": 6},
+  tempPlan: {}
 };
 
 var FIREBASE_CONFIG = {
@@ -1018,6 +1368,7 @@ var mv = new Date(), wo = 0, colM = {}, fgIgn = false, fgShown = false, lastSnap
 var calMode = "perso";
 var comSelDay = null;
 var notifiedPauseKey = "";
+var iosCurView = "main";
 var db = null, dbDoc = null, profsDoc = null, unsubDoc = null, unsubSharedListeners = {}, dbT = null, dbQ = Promise.resolve(), applyingRemote = false;
 var profiles = [];
 var deletedProfileIds = {};
@@ -1326,7 +1677,7 @@ function emptyState(){
   return {
     app: "pointage", v: 1, ts: Date.now(), bk: null,
     sessions: [], cfg: clone(DEFAULT_CFG), days: [],
-    va: {bal: 0, from: dkey(Date.now())}, nb: {birth: ""}, plan: {}, fp: {}
+    va: {bal: 0, from: dkey(Date.now())}, nb: {birth: ""}, plan: {}, tempPlan: {}, fp: {}
   };
 }
 
@@ -1398,6 +1749,7 @@ function normalizeState(raw, isOwner){
     va: raw.va && typeof raw.va.bal === "number" ? raw.va : (ownerFlag ? base.va : {bal: 0, from: dkey(Date.now())}),
     nb: raw.nb && typeof raw.nb.birth === "string" ? raw.nb : (ownerFlag ? base.nb : {birth: ""}),
     plan: Object.assign({}, ownerFlag ? base.plan : {}, raw.plan || {}),
+    tempPlan: Object.assign({}, raw.tempPlan || {}),
     fp: raw.fp && typeof raw.fp === "object" ? raw.fp : {}
   };
 }
@@ -1420,6 +1772,7 @@ function mergeStates(localSt, remoteSt, isOwner){
     va: newer.va || older.va,
     nb: newer.nb && newer.nb.birth ? newer.nb : (older.nb || newer.nb),
     plan: Object.assign({}, older.plan || {}, newer.plan || {}),
+    tempPlan: Object.assign({}, older.tempPlan || {}, newer.tempPlan || {}),
     fp: Object.assign({}, older.fp || {}, newer.fp || {})
   };
 }
@@ -1431,7 +1784,7 @@ function hm(t){ var d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getM
 function dur(ms){ var m = Math.round(Math.abs(ms) / 60000); return Math.floor(m / 60) + " h " + pad(m % 60); }
 function dkey(t){ var d = new Date(t); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
 
-function renderDayScheduleEditor(containerId, prefix, workDaysArr, dayHoursArr){
+function renderDayScheduleEditor(containerId, prefix, workDaysArr, dayHoursArr, onAutoSave){
   var box = document.getElementById(containerId);
   if(!box) return;
   var sched = normalizeWorkSchedule({workDays: workDaysArr, dayHours: dayHoursArr}, 8, 7);
@@ -1465,7 +1818,9 @@ function renderDayScheduleEditor(containerId, prefix, workDaysArr, dayHoursArr){
           inp.disabled = true;
           inp.value = "0";
         }
+        if(onAutoSave) onAutoSave();
       };
+      inp.onchange = function(){ if(onAutoSave) onAutoSave(); };
     })(j);
   }
 }
@@ -1474,7 +1829,7 @@ function readDayScheduleEditor(prefix){
   var wd = [], dh = [];
   for(var i = 0; i < 7; i++){
     var chk = document.getElementById(prefix + "_chk_" + i);
-    var inp = document.getElementById(prefix + "_hrs_" + idx);
+    var inp = document.getElementById(prefix + "_hrs_" + i);
     var active = !!(chk && chk.checked);
     var v = inp ? parseFloat(String(inp.value).replace(",", ".")) : 0;
     if(isNaN(v) || v < 0) v = 0;
@@ -2102,6 +2457,9 @@ $("#adminProfList").onclick = function(e){
     }
     op.end = endCandidate;
     op.updatedAt = Date.now();
+    var actualH = Math.max(0, (endCandidate - op.start) / H);
+    ensureTemporaryDayInState(targetState, op.start, actualH);
+    reconcileTemporaryDayHoursInState(targetState, op.start, actualH);
     targetState.ts = Date.now();
     remoteStatesCache[id] = clone(targetState);
     safeSetStorage(K_PREFIX + id, JSON.stringify(targetState));
@@ -2274,6 +2632,114 @@ function describeWorkScheduleText(st){
   return parts.length ? parts.join(" · ") : "Aucun jour travaillé";
 }
 
+function updateIosSettingsSummaries(){
+  if(viewProf){
+    var nm = viewProf.name || "Profil";
+    var av = $("#iosHeroAv"); if(av) av.textContent = nm.charAt(0).toUpperCase();
+    var hn = $("#iosHeroName"); if(hn) hn.textContent = nm;
+    var hs = $("#iosHeroSub");
+    if(hs){
+      var parts = [];
+      parts.push(viewProf.pinHash ? "PIN actif" : "Sans PIN");
+      if(getProfilePasskeyId(viewProf.id)) parts.push("Face ID");
+      parts.push(sharesCalendar(viewProf) ? "Calendrier partagé" : "Calendrier privé");
+      hs.textContent = parts.join(" · ");
+    }
+    var spb = $("#sumProfilBadge");
+    if(spb) spb.textContent = getProfilePasskeyId(viewProf.id) ? "PIN + Face ID" : "PIN actif";
+  }
+  var sp = $("#sumPaieVal");
+  if(sp) sp.textContent = (S.cfg.rate || 0).toFixed(2).replace(".", ",") + " € · " + Math.round(S.cfg.mealMin ?? 30) + "m";
+  var sh = $("#sumHorairesVal");
+  if(sh){
+    var sched = normalizeWorkSchedule(S.cfg, S.cfg.hStd, S.cfg.hShort);
+    var cnt = sched.workDays.filter(Boolean).length;
+    var tempCnt = Object.keys(S.tempPlan || {}).length;
+    sh.textContent = cnt + " j/sem" + (tempCnt ? (" +" + tempCnt + " prov.") : "") + " · " + (S.cfg.defStart || "17:00");
+  }
+  var sa = $("#sumApparenceVal");
+  if(sa){
+    var thMap = {auto: "Auto", light: "Clair", dark: "Sombre"};
+    sa.textContent = (thMap[S.cfg.theme || "auto"] || "Auto") + " · " + (S.cfg.iconText || "⏱️");
+  }
+  var sal = $("#sumAlertesVal");
+  if(sal){
+    var activeAl = [S.cfg.pauseReminder !== false, S.cfg.pauseVibrate !== false, S.cfg.enableFgt !== false].filter(Boolean).length;
+    sal.textContent = activeAl + "/3 actives";
+  }
+}
+
+function openIosView(viewName){
+  var target = viewName || "main";
+  iosCurView = target;
+  document.querySelectorAll("#iosSettingsContainer .ios-view").forEach(function(v){
+    v.style.transform = "";
+    v.style.transition = "";
+    v.classList.toggle("active", v.dataset.iosView === target);
+  });
+  window.scrollTo(0, 0);
+}
+
+document.querySelectorAll("[data-ios-open]").forEach(function(btn){
+  btn.onclick = function(){ openIosView(btn.dataset.iosOpen); };
+});
+document.querySelectorAll("[data-ios-back]").forEach(function(btn){
+  btn.onclick = function(){ openIosView("main"); };
+});
+document.querySelectorAll("[data-ios-save-sub]").forEach(function(btn){
+  btn.onclick = function(){
+    saveAllSettingsFromUi(true);
+    openIosView("main");
+  };
+});
+
+(function initIosSwipeBack(){
+  var wrap = document.getElementById("iosSettingsContainer");
+  if(!wrap) return;
+  var sx = 0, sy = 0, tracking = false, activeEl = null;
+
+  wrap.addEventListener("touchstart", function(e){
+    if(iosCurView === "main" || !e.touches || e.touches.length !== 1) return;
+    var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+    if(tag === "input" || tag === "textarea" || tag === "select") return;
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+    activeEl = wrap.querySelector(".ios-view.active");
+    tracking = !!activeEl;
+    if(activeEl) activeEl.style.transition = "none";
+  }, {passive: true});
+
+  wrap.addEventListener("touchmove", function(e){
+    if(!tracking || !activeEl || !e.touches || e.touches.length !== 1) return;
+    var dx = e.touches[0].clientX - sx;
+    var dy = e.touches[0].clientY - sy;
+    if(Math.abs(dy) > Math.abs(dx) && dx < 18){
+      tracking = false;
+      activeEl.style.transform = "";
+      return;
+    }
+    if(dx > 0){
+      activeEl.style.transform = "translateX(" + Math.min(dx, 260) + "px)";
+    }
+  }, {passive: true});
+
+  wrap.addEventListener("touchend", function(e){
+    if(!tracking || !activeEl) return;
+    var touch = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0] : null;
+    var dx = touch ? (touch.clientX - sx) : 0;
+    var dy = touch ? Math.abs(touch.clientY - sy) : 0;
+    tracking = false;
+    activeEl.style.transition = "transform .2s cubic-bezier(.22,1,.36,1)";
+    if(dx > 68 && dx > dy * 1.2){
+      activeEl.style.transform = "translateX(100%)";
+      setTimeout(function(){ openIosView("main"); }, 140);
+    } else {
+      activeEl.style.transform = "translateX(0)";
+      setTimeout(function(){ if(activeEl){ activeEl.style.transform = ""; activeEl.style.transition = ""; } }, 210);
+    }
+  }, {passive: true});
+})();
+
 function applyVisuals(){
   var th = S.cfg.theme || "auto";
   if(th === "dark" || th === "light") document.documentElement.setAttribute("data-theme", th);
@@ -2286,6 +2752,7 @@ function applyVisuals(){
   $("#rulesCard").textContent = "Arrivée prévue : " + st + " · Jours : " + describeWorkScheduleText(S) + " · Quota pause payée : " + mm + " min · Au-delà : excès pause & recul sortie · H. supp. après journée normale · Fériés BE : veille du férié.";
   $("#nbDesc").textContent = (S.cfg.nbTotal || 20) + " jours : les " + (S.cfg.nbEmp || 3) + " premiers payés employeur, la suite mutuelle.";
   applyAppIcon(S.cfg.iconText || "⏱️", S.cfg.iconColor || "#6d4cf0");
+  updateIosSettingsSummaries();
 }
 
 function save(immediate){
@@ -2302,24 +2769,56 @@ function plan0ForState(st, t){
   return sched.workDays[d] ? sched.dayHours[d] : 0;
 }
 function planForState(st, t){ var k = dkey(t); return (st.plan && st.plan[k] != null) ? st.plan[k] : plan0ForState(st, t); }
+function isTempDayInState(st, t){ var k = dkey(t); return !!(st && st.tempPlan && st.tempPlan[k]); }
 
-// Ajoute provisoirement une journée prévue dans S.plan[k] uniquement pour ce jour précis (cette semaine-là)
-// si le jour n'était pas prévu (plan0 === 0 et S.plan[k] absent).
 function ensureTemporaryDayInState(st, ts, minHours){
   if(!st || !ts) return false;
   var k = dkey(ts);
   st.plan = st.plan || {};
+  st.tempPlan = st.tempPlan || {};
   var baseH = plan0ForState(st, ts);
   var defaultDayH = (st.cfg && typeof st.cfg.hStd === "number" && st.cfg.hStd > 0) ? st.cfg.hStd : 8;
   var targetH = Math.max(defaultDayH, minHours || 0);
   if(st.plan[k] == null && baseH === 0){
     st.plan[k] = Math.round(targetH * 100) / 100;
+    st.tempPlan[k] = true;
+    return true;
+  }
+  return false;
+}
+function reconcileTemporaryDayHoursInState(st, ts, actualHours){
+  if(!st || !ts || !st.tempPlan) return false;
+  var k = dkey(ts);
+  if(!st.tempPlan[k]) return false;
+  st.plan = st.plan || {};
+  var curPlanned = Number(st.plan[k] || 0);
+  var roundedActual = Math.round(Math.max(0, actualHours || 0) * 100) / 100;
+  if(roundedActual > curPlanned){
+    st.plan[k] = roundedActual;
+    return true;
+  }
+  return false;
+}
+function cleanupTemporaryDayIfUnusedInState(st, ts){
+  if(!st || !ts || !st.tempPlan) return false;
+  var k = dkey(ts);
+  if(!st.tempPlan[k]) return false;
+  var stillHasSession = (st.sessions || []).some(function(x){ return dkey(x.start) === k; });
+  if(!stillHasSession){
+    delete st.tempPlan[k];
+    if(st.plan) delete st.plan[k];
     return true;
   }
   return false;
 }
 function ensureTemporaryDay(ts, minHours){
   return ensureTemporaryDayInState(S, ts, minHours);
+}
+function reconcileTemporaryDayHours(ts, actualHours){
+  return reconcileTemporaryDayHoursInState(S, ts, actualHours);
+}
+function cleanupTemporaryDayIfUnused(ts){
+  return cleanupTemporaryDayIfUnusedInState(S, ts);
 }
 
 function paidBreakQuotaMsForState(st){ return Math.max(0, ((st.cfg && st.cfg.mealMin) ?? 30) * 60000); }
@@ -2357,8 +2856,9 @@ function workForState(st, x, now){
 
 function expectedEndForState(st, x, now){
   var p = planForState(st, x.start);
-  var targetH = p > 0 ? p : ((st.cfg && st.cfg.hStd) ? st.cfg.hStd : 8);
   var bs = breakStatsForState(st, x, now);
+  var curWorkH = workForState(st, x, now) / H;
+  var targetH = p > 0 ? (isTempDayInState(st, x.start) ? Math.max(p, curWorkH) : p) : ((st.cfg && st.cfg.hStd) ? st.cfg.hStd : 8);
   return x.start + targetH * H + bs.excess;
 }
 
@@ -2398,7 +2898,7 @@ function applyHhMmToBase(baseTs, hhmmStr){
   var d = new Date(baseTs);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), hh, mm, 0, 0).getTime();
 }
-function snap(){ lastSnap = {t: Date.now(), s: JSON.stringify(S.sessions), p: JSON.stringify(S.plan || {})}; }
+function snap(){ lastSnap = {t: Date.now(), s: JSON.stringify(S.sessions), p: JSON.stringify(S.plan || {}), tp: JSON.stringify(S.tempPlan || {})}; }
 
 function triggerPauseEndFeedback(label){
   if(S.cfg.pauseVibrate !== false && navigator.vibrate){
@@ -2508,7 +3008,7 @@ function tick(){
     if(lateMs >= 60000) adjParts.push("retard " + dur(lateMs));
     if(bs.excess >= 1000) adjParts.push("excès pause +" + hms(bs.excess));
     var adjTxt = adjParts.length ? " (" + adjParts.join(", ") + ")" : "";
-    var extraDayNote = (plan0(o.start) === 0 && S.plan && S.plan[dkey(o.start)] != null) ? " · Jour ajouté (" + nf(plan(o.start)) + " h)" : "";
+    var extraDayNote = isTempDayInState(S, o.start) ? (" · Jour provisoire (" + nf(plan(o.start)) + " h)") : "";
 
     if(now < expEnd){
       $("#hint").textContent = "Sortie j. normale : " + hm(expEnd) + adjTxt + extraDayNote + " · H. supp. : 0 h 00";
@@ -2545,7 +3045,8 @@ function tick(){
     $("#brk").style.display = "none";
     document.body.dataset.st = "off"; $("#fgt").style.display = "none"; fgShown = false; fgIgn = false;
     var pn = plan(now);
-    $("#hint").textContent = pn > 0 ? ("Objectif jour : " + nf(pn) + " h · H. supp. après journée normale") : "Repos";
+    var provTag = isTempDayInState(S, now) ? " · Ajout provisoire cette semaine" : "";
+    $("#hint").textContent = pn > 0 ? ("Objectif jour : " + nf(pn) + " h" + provTag + " · H. supp. après journée normale") : "Repos";
   }
 
   var ws = wsel(), wd = new Date(ws), we = new Date(wd.getFullYear(), wd.getMonth(), wd.getDate() + 7).getTime(), tot = 0, ots = 0;
@@ -2583,9 +3084,10 @@ function drawWk(ws, now){
     var ss = S.sessions.filter(function(x){ return dkey(x.start) === k; }), sp = S.days.filter(function(d){ return d.date === k; })[0];
     if(pl === 0 && !ss.length && !sp) continue;
     var v = "";
-    if(ss.length){ var w = 0, o = 0; ss.forEach(function(x){ w += work(x, now); o += ot(x, now); }); v = dur(w) + (o >= 60000 ? " · +" + dur(o) + " supp." : ""); }
+    var provSuffix = isTempDayInState(S, dt.getTime()) ? " [provisoire]" : "";
+    if(ss.length){ var w = 0, o = 0; ss.forEach(function(x){ w += work(x, now); o += ot(x, now); }); v = dur(w) + (o >= 60000 ? " · +" + dur(o) + " supp." : "") + provSuffix; }
     else if(sp){ v = lab(sp.type) + (eff(sp) === "c" ? " (à part)" : " · " + dur(pl * H)); }
-    else v = k <= td ? "Non pointé" : nf(pl) + " h prévu";
+    else v = k <= td ? ("Non pointé" + provSuffix) : (nf(pl) + " h prévu" + provSuffix);
     h += '<div class="dr" data-k="' + k + '" style="cursor:pointer"><span>' + dt.toLocaleDateString("fr-FR", {weekday: "short", day: "numeric"}) + '</span><span>' + v + '</span></div>';
   }
   $("#wkDays").innerHTML = h;
@@ -2595,7 +3097,8 @@ function drawPlan(){
   var d0 = new Date(wsel()), h = "";
   for(var i = 0; i < 7; i++){
     var dt = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i), k = dkey(dt.getTime()), pl = plan(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), 12).getTime());
-    h += '<div class="dr"><span>' + dt.toLocaleDateString("fr-FR", {weekday: "short", day: "numeric"}) + '</span><span><input type="number" class="pli" data-k="' + k + '" step="0.25" min="0" max="24" value="' + pl + '" style="width:72px"> h · <b class="ple">' + (pl > 0 ? endT(pl) : "—") + '</b></span></div>';
+    var provBadge = isTempDayInState(S, dt.getTime()) ? ' <small style="color:var(--vio)">(prov.)</small>' : '';
+    h += '<div class="dr"><span>' + dt.toLocaleDateString("fr-FR", {weekday: "short", day: "numeric"}) + provBadge + '</span><span><input type="number" class="pli" data-k="' + k + '" step="0.25" min="0" max="24" value="' + pl + '" style="width:72px"> h · <b class="ple">' + (pl > 0 ? endT(pl) : "—") + '</b></span></div>';
   }
   $("#plRows").innerHTML = h;
   plTot();
@@ -2612,7 +3115,21 @@ function plTot(){
   $("#plTot").textContent = "Total : " + nf(t) + " h (habituel : " + nf(t0) + " h)";
 }
 function plVals(){ var r = [], ok = true; document.querySelectorAll("#plRows .pli").forEach(function(i){ var v = parseFloat(String(i.value).replace(",", ".")); if(isNaN(v) || v < 0 || v > 24) ok = false; r.push({k: i.dataset.k, v: v}); }); return ok ? r : null; }
-function plApply(r, off){ S.plan = S.plan || {}; r.forEach(function(x){ var d = new Date(x.k + "T12:00:00"); d.setDate(d.getDate() + off); var k = dkey(d.getTime()); if(Math.abs(x.v - plan0(d.getTime())) < 0.001) delete S.plan[k]; else S.plan[k] = x.v; }); }
+function plApply(r, off){
+  S.plan = S.plan || {};
+  S.tempPlan = S.tempPlan || {};
+  r.forEach(function(x){
+    var d = new Date(x.k + "T12:00:00");
+    d.setDate(d.getDate() + off);
+    var k = dkey(d.getTime());
+    if(Math.abs(x.v - plan0(d.getTime())) < 0.001){
+      delete S.plan[k];
+      delete S.tempPlan[k];
+    } else {
+      S.plan[k] = x.v;
+    }
+  });
+}
 
 function drawMonth(){
   var now = Date.now(), tot = 0, ots = 0, pzs = 0, dd = {};
@@ -2898,6 +3415,7 @@ function openDay(k){
   });
   if(B.d[k]) h+='<span class="dpc">🇧🇪 Férié : '+B.d[k]+'</span>';
   if(S.nb&&S.nb.birth===k) h+='<span class="dpc">👶 Naissance</span>';
+  if(isTempDayInState(S, dt.getTime())) h+='<span class="dpc">➕ Ajout provisoire ('+nf(plan(dt.getTime()))+' h)</span>';
   if(eveArr.length){
     h+='<div class="dpr"><b>Choix veille de férié ('+eveArr[0].n+')</b><div class="dpa"><button class="sec-btn" data-act="evechoice" data-t="f">Travaillé (+1)</button><button class="sec-btn" data-act="evechoice" data-t="n">Non travaillé (payé)</button></div></div>';
   }
@@ -2975,11 +3493,14 @@ $("#dpB").onclick=function(ev){
       return;
     }
     snap();
+    var oldStart = sObj.start;
     sObj.start=stVal;
     sObj.end=enVal||null;
     sObj.updatedAt=Date.now();
     var spanH = enVal ? Math.max(0, (enVal - stVal) / H) : 0;
     ensureTemporaryDay(stVal, spanH);
+    if(enVal) reconcileTemporaryDayHours(stVal, spanH);
+    if(dkey(oldStart) !== dkey(stVal)) cleanupTemporaryDayIfUnused(oldStart);
     save(true); render(); drawCal(); openDay(k);
     var mAfter=$("#dpMsg");
     if(mAfter){ mAfter.textContent="Heures enregistrées ("+hm(stVal)+" → "+(enVal?hm(enVal):"en cours")+")."; mAfter.style.color="var(--ok)"; }
@@ -3011,7 +3532,13 @@ $("#dpB").onclick=function(ev){
     sObj3.updatedAt=Date.now();
     save(true); render(); drawCal(); openDay(k); return;
   }
-  if(a==="dels"){ snap(); S.sessions=S.sessions.filter(function(y){return y.id!==id}); save(true); render(); drawCal(); openDay(k); return; }
+  if(a==="dels"){
+    snap();
+    var targetSess = S.sessions.filter(function(y){return y.id===id})[0];
+    S.sessions=S.sessions.filter(function(y){return y.id!==id});
+    if(targetSess) cleanupTemporaryDayIfUnused(targetSess.start);
+    save(true); render(); drawCal(); openDay(k); return;
+  }
   if(a==="deld"){ S.days=S.days.filter(function(y){return y.id!==id}); save(true); render(); drawSp(); drawMonth(); drawCal(); openDay(k); return; }
   if(a==="add"){
     var t=b.dataset.t;
@@ -3024,7 +3551,17 @@ $("#dpB").onclick=function(ev){
     }
     save(true); render(); drawSp(); drawMonth(); drawCal(); $("#dpMsg").textContent=n+" ajouté(s)"; return;
   }
-  if(a==="svcok"){ var A=$("#dsA").value,Bb=$("#dsB").value; if(!A||!Bb)return; var st=new Date(k+"T"+A).getTime(),en=new Date(k+"T"+Bb).getTime(); if(en<=st)en+=86400000; snap(); S.sessions.push({id:Date.now(),start:st,end:en,pauses:[],updatedAt:Date.now()}); ensureTemporaryDay(st, Math.max(0, (en - st) / H)); save(true); render(); drawCal(); openDay(k); }
+  if(a==="svcok"){
+    var A=$("#dsA").value,Bb=$("#dsB").value; if(!A||!Bb)return;
+    var st=new Date(k+"T"+A).getTime(),en=new Date(k+"T"+Bb).getTime(); if(en<=st)en+=86400000;
+    snap();
+    var newSvc = {id:Date.now(),start:st,end:en,pauses:[],updatedAt:Date.now()};
+    S.sessions.push(newSvc);
+    var workedH = work(newSvc, Date.now()) / H;
+    ensureTemporaryDay(st, workedH);
+    reconcileTemporaryDayHours(st, workedH);
+    save(true); render(); drawCal(); openDay(k);
+  }
 };
 
 function render(){
@@ -3048,7 +3585,8 @@ function render(){
     var main=x.day?lab(tp):(hm(x.start)+" → "+(x.end?hm(x.end):"en cours"));
     var val=x.day?(eff(x)==="c"?"à part":dur(plan(x.start)*H)):dur(work(x,nw0));
     var o=!x.day?ot(x,nw0):0;
-    li.innerHTML='<div class="hb"><b>'+dt.getDate()+'</b><small>'+dt.toLocaleDateString("fr-FR",{weekday:"short"})+'</small></div><div class="hm"><div class="h1">'+main+'</div><div class="hc">'+(o>=60000?'<span class="sp">+'+dur(o)+' supp.</span>':'')+(sp&&!x.day?'<span>'+lab(tp)+'</span>':'')+'</div></div><div class="hv"><b>'+val+'</b><small>'+(x.day?'jour':'payées')+'</small></div>';
+    var provChip = isTempDayInState(S, x.start) ? '<span>Provisoire</span>' : '';
+    li.innerHTML='<div class="hb"><b>'+dt.getDate()+'</b><small>'+dt.toLocaleDateString("fr-FR",{weekday:"short"})+'</small></div><div class="hm"><div class="h1">'+main+'</div><div class="hc">'+(o>=60000?'<span class="sp">+'+dur(o)+' supp.</span>':'')+(sp&&!x.day?'<span>'+lab(tp)+'</span>':'')+provChip+'</div></div><div class="hv"><b>'+val+'</b><small>'+(x.day?'jour':'payées')+'</small></div>';
     li.onclick=function(){ openDay(k); }; ul.appendChild(li);
   });
   var cur=""; Array.prototype.forEach.call(ul.children,function(e){if(e.className==="gm")cur=e.dataset.k;e.style.display=(colM[cur]&&e.className!=="gm")?"none":""});
@@ -3062,7 +3600,9 @@ $("#toggle").onclick=function(){
     var n=Date.now(),bk=onBreak(o);
     if(bk)bk.e=n;
     o.end=n;o.updatedAt=n;
-    ensureTemporaryDay(o.start, Math.max(0, (n - o.start) / H));
+    var workedH = work(o, n) / H;
+    ensureTemporaryDay(o.start, workedH);
+    reconcileTemporaryDayHours(o.start, workedH);
   } else {
     var nowStart=Date.now();
     S.sessions.push({id:nowStart,start:nowStart,end:null,pauses:[],updatedAt:nowStart});
@@ -3071,18 +3611,43 @@ $("#toggle").onclick=function(){
   save(true);render();
 };
 $("#brk").onclick=function(){snap();var o=openSess();if(!o)return;var n=Date.now(),bk=onBreak(o);if(bk){bk.e=n;notifiedPauseKey="";$("#pzAlert").classList.remove("show");}else{o.pauses=o.pauses||[];o.pauses.push({s:n,e:null})}o.updatedAt=n;save(true);render()};
-$("#undoBtn").onclick=function(){if(!lastSnap)return;S.sessions=JSON.parse(lastSnap.s);if(lastSnap.p)S.plan=JSON.parse(lastSnap.p);lastSnap=null;save(true);render()};
+$("#undoBtn").onclick=function(){
+  if(!lastSnap)return;
+  S.sessions=JSON.parse(lastSnap.s);
+  if(lastSnap.p)S.plan=JSON.parse(lastSnap.p);
+  if(lastSnap.tp)S.tempPlan=JSON.parse(lastSnap.tp);
+  lastSnap=null;save(true);render();
+};
 $("#fgNo").onclick=function(){fgIgn=true;$("#fgt").style.display="none"};
-$("#fgOk").onclick=function(){var o=openSess();if(!o)return;var e=fromL($("#fgIn").value);if(!e||e<=o.start||e>Date.now())return;var ps=o.pauses||[];if(ps.length&&!ps[ps.length-1].e){var lp=ps[ps.length-1];if(lp.s>=e)ps.pop();else lp.e=e}o.end=e;o.updatedAt=Date.now();ensureTemporaryDay(o.start, Math.max(0, (e - o.start) / H));save(true);render()};
+$("#fgOk").onclick=function(){
+  var o=openSess();if(!o)return;
+  var e=fromL($("#fgIn").value);if(!e||e<=o.start||e>Date.now())return;
+  var ps=o.pauses||[];if(ps.length&&!ps[ps.length-1].e){var lp=ps[ps.length-1];if(lp.s>=e)ps.pop();else lp.e=e}
+  o.end=e;o.updatedAt=Date.now();
+  var workedH = work(o, Date.now()) / H;
+  ensureTemporaryDay(o.start, workedH);
+  reconcileTemporaryDayHours(o.start, workedH);
+  save(true);render();
+};
 
 $("#md").value=dkey(Date.now());
-$("#add").onclick=function(){var d=$("#md").value,s=$("#ms").value,e=$("#me").value;if(!d||!s||!e)return;var a=new Date(d+"T"+s).getTime(),z=new Date(d+"T"+e).getTime();if(z<=a)z+=24*H;snap();S.sessions.push({id:Date.now(),start:a,end:z,pauses:[],updatedAt:Date.now()});ensureTemporaryDay(a, Math.max(0, (z - a) / H));save(true);render()};
+$("#add").onclick=function(){
+  var d=$("#md").value,s=$("#ms").value,e=$("#me").value;if(!d||!s||!e)return;
+  var a=new Date(d+"T"+s).getTime(),z=new Date(d+"T"+e).getTime();if(z<=a)z+=24*H;
+  snap();
+  var addedSvc = {id:Date.now(),start:a,end:z,pauses:[],updatedAt:Date.now()};
+  S.sessions.push(addedSvc);
+  var workedH = work(addedSvc, Date.now()) / H;
+  ensureTemporaryDay(a, workedH);
+  reconcileTemporaryDayHours(a, workedH);
+  save(true);render();
+};
 $("#wPrev").onclick=function(){wo--;tick();drawPlan()};
 $("#wNext").onclick=function(){if(wo<1){wo++;tick();drawPlan()}};
 $("#plRows").oninput=plTot;
 $("#plSave").onclick=function(){var r=plVals();if(!r)return;plApply(r,0);save(true);drawPlan();tick();$("#plMsg").textContent="Enregistré."};
 $("#plNext").onclick=function(){var r=plVals();if(!r)return;plApply(r,0);plApply(r,7);save(true);drawPlan();tick();$("#plMsg").textContent="Copié sur semaine +1."};
-$("#plRes").onclick=function(){var r=plVals()||[];S.plan=S.plan||{};r.forEach(function(x){delete S.plan[x.k]});save(true);drawPlan();tick();$("#plMsg").textContent="Défaut."};
+$("#plRes").onclick=function(){var r=plVals()||[];S.plan=S.plan||{};S.tempPlan=S.tempPlan||{};r.forEach(function(x){delete S.plan[x.k];delete S.tempPlan[x.k]});save(true);drawPlan();tick();$("#plMsg").textContent="Défaut."};
 $("#mPrev").onclick=$("#cPrev").onclick=function(){mv.setMonth(mv.getMonth()-1);drawMonth();drawSp();drawCal();if(document.body.dataset.page==="graph"&&calMode==="commun")refreshSharedStatesFromDb(drawCal)};
 $("#mNext").onclick=$("#cNext").onclick=function(){mv.setMonth(mv.getMonth()+1);drawMonth();drawSp();drawCal();if(document.body.dataset.page==="graph"&&calMode==="commun")refreshSharedStatesFromDb(drawCal)};
 $("#spD").value=dkey(Date.now());
@@ -3101,11 +3666,16 @@ $("#nbAdd").onclick=function(){
   save(true); $("#nbMsg").textContent=n+" jour(s) ajouté(s)"; drawSp(); drawMonth(); drawCal(); render();
 };
 
-function liveIconPreview(){ applyAppIcon($("#iconText").value, $("#iconColor").value); }
+function liveIconPreview(){
+  applyAppIcon($("#iconText").value, $("#iconColor").value);
+  S.cfg.iconText = ($("#iconText").value || "⏱️").trim().slice(0,8) || "⏱️";
+  S.cfg.iconColor = $("#iconColor").value || "#6d4cf0";
+  updateIosSettingsSummaries();
+}
 $("#iconText").oninput = liveIconPreview;
-$("#iconColor").oninput = liveIconPreview;
+$("#iconColor").oninput = function(){ liveIconPreview(); save(true); };
 document.querySelectorAll("[data-iccol]").forEach(function(b){
-  b.onclick = function(){ $("#iconColor").value = b.dataset.iccol; liveIconPreview(); };
+  b.onclick = function(){ $("#iconColor").value = b.dataset.iccol; liveIconPreview(); save(true); };
 });
 document.querySelectorAll("[data-em]").forEach(function(b){
   b.onclick = function(){
@@ -3113,6 +3683,7 @@ document.querySelectorAll("[data-em]").forEach(function(b){
     var next = (cur + b.dataset.em).slice(0, 8);
     $("#iconText").value = next;
     liveIconPreview();
+    save(true);
   };
 });
 
@@ -3163,13 +3734,13 @@ function syncFaceIdUi(){
     stEl.textContent = "Non disponible ici";
     disBtn.style.display = "none";
   } else if(hasCred){
-    stEl.textContent = "🪪 Activé sur cet appareil";
+    stEl.textContent = "Activé sur cet appareil";
     disBtn.style.display = "inline-block";
-    enBtn.textContent = "🪪 Renouveler Face ID";
+    enBtn.textContent = "Renouveler";
   } else {
     stEl.textContent = "Non activé";
     disBtn.style.display = "none";
-    enBtn.textContent = "🪪 Activer Face ID sur cet appareil";
+    enBtn.textContent = "Activer";
   }
 }
 
@@ -3177,6 +3748,7 @@ $("#enableFaceIdBtn").onclick = function(){
   if(!viewProf) return;
   registerPasskeyForProfile(viewProf).then(function(){
     syncFaceIdUi();
+    updateIosSettingsSummaries();
     renderGate();
     $("#cfgMsg").textContent = "Face ID activé pour « " + viewProf.name + " » sur cet appareil.";
     $("#cfgMsg").style.color = "var(--ok)";
@@ -3190,6 +3762,7 @@ $("#disableFaceIdBtn").onclick = function(){
   if(!viewProf) return;
   setProfilePasskeyId(viewProf.id, "");
   syncFaceIdUi();
+  updateIosSettingsSummaries();
   renderGate();
   $("#cfgMsg").textContent = "Face ID désactivé pour « " + viewProf.name + " » sur cet appareil.";
   $("#cfgMsg").style.color = "var(--ok)";
@@ -3207,7 +3780,9 @@ function syncInputsFromState(){
   $("#nightMaj").value=S.cfg.nightMaj??0; $("#mealMin").value=S.cfg.mealMin??30;
   $("#defStart").value=S.cfg.defStart||"17:00"; $("#ms").value=S.cfg.defStart||"17:00";
   var sched = normalizeWorkSchedule(S.cfg, S.cfg.hStd, S.cfg.hShort);
-  renderDayScheduleEditor("workDaysEditor", "wde", sched.workDays, sched.dayHours);
+  renderDayScheduleEditor("workDaysEditor", "wde", sched.workDays, sched.dayHours, function(){
+    saveAllSettingsFromUi(true);
+  });
   $("#fgtH").value=S.cfg.fgtH??9.5; $("#startPage").value=S.cfg.startPage||"pointer";
   $("#themeSel").value=S.cfg.theme||"auto"; $("#accentSel").value=S.cfg.accent||"vio";
   $("#densitySel").value=S.cfg.density||"normal";
@@ -3226,16 +3801,18 @@ function syncInputsFromState(){
   $("#bkinfo").textContent=S.bk?"Dernier export : "+new Date(S.bk).toLocaleDateString("fr-FR"):"Prêt (local + Firebase)";
 }
 
-function finishSettingsSave(pinChanged){
+function finishSettingsSave(pinChanged, silent){
   var targetLabel = viewProf ? viewProf.name : "";
-  applyVisuals(); save(true); render(); drawSp(); drawMonth(); drawCal(); syncInputsFromState();
-  $("#cfgMsg").textContent = pinChanged
-    ? ("Réglages et nouveau PIN enregistrés pour " + targetLabel + ".")
-    : ("Réglages enregistrés pour " + targetLabel + ".");
-  $("#cfgMsg").style.color = "var(--ok)";
+  applyVisuals(); save(true); render(); drawSp(); drawMonth(); drawCal(); updateIosSettingsSummaries();
+  if(!silent){
+    $("#cfgMsg").textContent = pinChanged
+      ? ("Réglages et nouveau PIN enregistrés pour " + targetLabel + ".")
+      : ("Réglages enregistrés pour " + targetLabel + ".");
+    $("#cfgMsg").style.color = "var(--ok)";
+  }
 }
 
-$("#cfgSaveAll").onclick=function(){
+function saveAllSettingsFromUi(silent){
   if(!viewProf || !authProf) return;
   if(!canAccessProfile(authProf, viewProf)){
     $("#cfgMsg").textContent = "Accès interdit au compte de Grégory.";
@@ -3275,319 +3852,275 @@ $("#cfgSaveAll").onclick=function(){
     S.cfg.density=$("#densitySel").value||"normal";
     S.cfg.iconText=($("#iconText").value||"⏱️").trim().slice(0,8)||"⏱️";
     S.cfg.iconColor=$("#iconColor").value||"#6d4cf0";
-    S.cfg.bigButtons=$("#bigButtons").checked;
-    S.cfg.pauseReminder=$("#pauseReminder").checked;
-    S.cfg.pauseVibrate=$("#pauseVibrate").checked;
-    S.cfg.showPay=$("#showPayIn").checked;
-    S.cfg.showFullEnd=$("#showFullEndIn").checked;
-    S.cfg.enableFgt=$("#enableFgtIn").checked;
-    S.cfg.enableUndo=$("#enableUndoIn").checked;
-    S.cfg.showBelHol=$("#showBelHolIn").checked;
+    S.cfg.bigButtons=!!$("#bigButtons").checked;
+    S.cfg.pauseReminder=!!$("#pauseReminder").checked;
+    S.cfg.pauseVibrate=!!$("#pauseVibrate").checked;
+    S.cfg.showPay=!!$("#showPayIn").checked;
+    S.cfg.showFullEnd=!!$("#showFullEndIn").checked;
+    S.cfg.enableFgt=!!$("#enableFgtIn").checked;
+    S.cfg.enableUndo=!!$("#enableUndoIn").checked;
+    S.cfg.showBelHol=!!$("#showBelHolIn").checked;
+
+    profiles = normalizeProfilesList(profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; }));
+    if(authProf.id === viewProf.id) authProf = viewProf;
+    $("#appTitle").textContent = "Pointage · " + viewProf.name;
+    refreshAdminBar();
 
     if(pinChanged){
       var salt = viewProf.pinSalt || (viewProf.id + "_" + Math.random().toString(36).slice(2, 7));
-      hashPinAsync(npin, salt).then(function(h){
-        viewProf.pinSalt = salt;
-        viewProf.pinHash = h;
-        profiles = normalizeProfilesList(profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; }));
-        if(authProf && authProf.id === viewProf.id) authProf = viewProf;
-        saveProfilesLocal(); syncProfilesDb(); refreshAdminBar();
-        $("#appTitle").textContent = "Pointage · " + viewProf.name;
-        finishSettingsSave(true);
-      });
+      viewProf.pinSalt = salt;
+      viewProf.pinHash = "fb:" + hashPinSync(npin, salt);
+      saveProfilesLocal();
+      syncProfilesDb();
+      hashPinAsync(npin, salt).then(function(strongHash){
+        if(strongHash){
+          viewProf.pinHash = strongHash;
+          profiles = normalizeProfilesList(profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; }));
+          saveProfilesLocal();
+          syncProfilesDb();
+        }
+      }).catch(function(){});
+      $("#profPinIn").value = "";
+      finishSettingsSave(true, silent);
     } else {
-      profiles = normalizeProfilesList(profiles.map(function(p){ return p.id === viewProf.id ? viewProf : p; }));
-      if(authProf && authProf.id === viewProf.id) authProf = viewProf;
-      saveProfilesLocal(); syncProfilesDb(); refreshAdminBar();
-      $("#appTitle").textContent = "Pointage · " + viewProf.name;
-      finishSettingsSave(false);
+      saveProfilesLocal();
+      syncProfilesDb();
+      finishSettingsSave(false, silent);
     }
   } catch(err){
-    $("#cfgMsg").textContent = "Erreur lors de l'enregistrement : " + ((err && err.message) || "vérifiez les champs.");
+    $("#cfgMsg").textContent = "Erreur d'enregistrement : " + (err && err.message ? err.message : "vérifiez les champs");
     $("#cfgMsg").style.color = "var(--bad)";
   }
+}
+
+$("#cfgSaveAll").onclick = function(){ saveAllSettingsFromUi(false); };
+
+document.querySelectorAll('input[data-autosave="1"], select[data-autosave="1"]').forEach(function(el){
+  el.addEventListener("change", function(){
+    if(viewProf && authProf) saveAllSettingsFromUi(true);
+  });
+});
+
+$("#cfgResetSeed").onclick=function(){
+  if(!viewProf || !authProf){ $("#cfgMsg").textContent="Connectez-vous d'abord."; $("#cfgMsg").style.color="var(--bad)"; return; }
+  if(!canAccessProfile(authProf, viewProf)){ $("#cfgMsg").textContent="Accès interdit."; $("#cfgMsg").style.color="var(--bad)"; return; }
+  if(!confirm("Remplacer les données de « "+viewProf.name+" » par la sauvegarde du 3 décembre ?"))return;
+  snap();
+  S=normalizeState(SEED, isGreg(viewProf));
+  S.ts=Date.now();
+  syncInputsFromState();
+  save(true);
+  render(); drawSp(); drawMonth(); drawCal();
+  $("#cfgMsg").textContent="Sauvegarde du 3 décembre chargée et synchronisée.";
+  $("#cfgMsg").style.color="var(--ok)";
 };
 
-function dlFile(name,data,mime,done){
-  try{
-    var b=new Blob([data],{type:mime}),u=URL.createObjectURL(b),a=document.createElement("a");
-    a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
-    setTimeout(function(){URL.revokeObjectURL(u)},1000);
-    $("#bkmsg").textContent="Exporté : "+name; $("#bkmsg").style.color="var(--ok)";
-    if(done)done();
-  }catch(e){ $("#bkTxt").value=data; }
+function dlFile(name, content, mime){ var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([content],{type:mime})); a.download=name; a.click(); }
+function csvCell(v){ var s=String(v==null?"":v); return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }
+function toCsv(st){
+  var rows=[["type","date","start","end","pauses_min","paid_hours","extra_type"]];
+  (st.sessions||[]).slice().sort(function(a,b){return a.start-b.start}).forEach(function(x){
+    var pms=0;(x.pauses||[]).forEach(function(p){if(p.e&&p.s)pms+=(p.e-p.s)});
+    rows.push(["session",dkey(x.start),new Date(x.start).toISOString(),x.end?new Date(x.end).toISOString():"",Math.round(pms/60000),(workForState(st,x,Date.now())/H).toFixed(2),""]);
+  });
+  (st.days||[]).slice().sort(function(a,b){return a.date<b.date?-1:1}).forEach(function(d){
+    rows.push(["day",d.date,"","","","",d.type]);
+  });
+  return rows.map(function(r){return r.map(csvCell).join(",")}).join("\n");
 }
+
+function applyRestoreData(parsed){
+  if(!parsed||typeof parsed!=="object")return 0;
+  var isOwnerFlag = !!(viewProf && isGreg(viewProf));
+  if(parsed.data && typeof parsed.data === "object" && viewProf && parsed.data[viewProf.id]){
+    S = mergeStates(S, parsed.data[viewProf.id], isOwnerFlag);
+    return 1;
+  }
+  S = mergeStates(S, parsed, isOwnerFlag);
+  return 1;
+}
+
 $("#bkSave").onclick=function(){
-  var t=JSON.stringify({app:"pointage",v:2,ts:S.ts||Date.now(),date:Date.now(),sessions:S.sessions,cfg:S.cfg,days:S.days,va:S.va,nb:S.nb,fp:S.fp,plan:S.plan},null,2);
-  var d=new Date();
-  dlFile("pointage-"+(viewProf?viewProf.id:"export")+"-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".json",t,"application/json;charset=utf-8",function(){S.bk=Date.now();save(true);syncInputsFromState()});
+  var d=new Date();S.bk=Date.now();save(true);
+  var tag=(viewProf&&viewProf.id)||"pointage";
+  dlFile("pointage-"+tag+"-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".json",JSON.stringify(S,null,2),"application/json;charset=utf-8");
+  $("#bkinfo").textContent="Dernier export : "+d.toLocaleDateString("fr-FR");
+  $("#bkmsg").textContent="Export JSON téléchargé.";$("#bkmsg").style.color="var(--ok)";
 };
 $("#bkCsv").onclick=function(){
-  var rt=S.cfg.rate||0,mj=1+(S.cfg.maj||0)/100,nw=Date.now(),n2=function(v){return String(Math.round(v*100)/100).replace(".",",")};
-  var rows=[["Date","Arrivée","Départ","Heures payées","Heures supp.","Brut (€)","Supp. net (€)"]];
-  S.sessions.filter(function(x){return x.end}).sort(function(a,b){return a.start-b.start}).forEach(function(x){
-    var w=work(x,nw),o=ot(x,nw);
-    rows.push([dkey(x.start),hm(x.start),hm(x.end),n2(w/H),n2(o/H),n2(Math.max(0,w-o)/H*rt),n2(o/H*rt*mj)]);
-  });
-  dlFile("pointage-heures.csv","\ufeff"+rows.map(function(r){return r.join(";")}).join("\r\n"),"text/csv;charset=utf-8");
+  var d=new Date();var tag=(viewProf&&viewProf.id)||"pointage";
+  dlFile("pointage-"+tag+"-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".csv",toCsv(S),"text/csv;charset=utf-8");
+  $("#bkmsg").textContent="Export CSV téléchargé.";$("#bkmsg").style.color="var(--ok)";
 };
-function restore(txt){
-  try{
-    var o=JSON.parse(txt); if(!o||!Array.isArray(o.sessions))throw 0;
-    var incSess=o.sessions.filter(function(x){return x&&typeof x.start==="number"});
-    var beforeCount=S.sessions.length;
-    S.sessions=mergeArrayById(S.sessions,incSess,true);
-    var n=Math.max(0,S.sessions.length-beforeCount);
-    if(o.cfg&&typeof o.cfg.rate==="number")S.cfg=Object.assign({},S.cfg,o.cfg);
-    var sched=normalizeWorkSchedule(S.cfg,S.cfg.hStd,S.cfg.hShort);
-    S.cfg.workDays=sched.workDays; S.cfg.dayHours=sched.dayHours;
-    if(Array.isArray(o.days)){
-      var incDays=o.days.filter(function(d){return d&&d.date});
-      S.days=mergeArrayById(S.days,incDays,false);
-    }
-    if(o.va&&typeof o.va.bal==="number")S.va=o.va;
-    if(o.nb&&o.nb.birth)S.nb=o.nb;
-    if(o.fp)S.fp=Object.assign({},S.fp||{},o.fp);
-    if(o.plan)S.plan=Object.assign({},S.plan||{},o.plan);
-    save(true); syncInputsFromState(); render(); drawSp(); drawMonth(); drawCal();
-    $("#bkmsg").textContent="Restauré ("+n+" nouveau(x) ajouté(s))."; $("#bkmsg").style.color="var(--ok)";
-  }catch(e){ $("#bkmsg").textContent="JSON invalide."; $("#bkmsg").style.color="var(--bad)"; }
-}
-$("#bkRestore").onclick=function(){restore($("#bkTxt").value.trim())};
-$("#bkFile").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){restore(r.result)};r.readAsText(f)};
-$("#cfgResetSeed").onclick=function(){
-  if(!(viewProf && isGreg(viewProf))){
-    $("#bkmsg").textContent="Réservé au compte de Grégory.";
-    $("#bkmsg").style.color="var(--bad)";
-    return;
-  }
-  S=normalizeState(SEED,true);save(true);syncInputsFromState();render();drawSp();drawMonth();drawCal();$("#bkmsg").textContent="Sauvegarde 3 déc. rechargée.";$("#bkmsg").style.color="var(--ok)";
+$("#bkFile").onchange=function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){try{applyRestoreData(JSON.parse(r.result));save(true);syncInputsFromState();render();drawSp();drawMonth();drawCal();$("#bkmsg").textContent="Restauré sans perte.";$("#bkmsg").style.color="var(--ok)";}catch(e){$("#bkmsg").textContent="Fichier JSON invalide.";$("#bkmsg").style.color="var(--bad)";}};
+  r.readAsText(f);
+};
+$("#bkRestore").onclick=function(){
+  var raw=$("#bkTxt").value.trim();if(!raw)return;
+  try{applyRestoreData(JSON.parse(raw));save(true);syncInputsFromState();render();drawSp();drawMonth();drawCal();$("#bkmsg").textContent="Restauré sans perte.";$("#bkmsg").style.color="var(--ok)";}catch(e){$("#bkmsg").textContent="JSON invalide.";$("#bkmsg").style.color="var(--bad)";}
 };
 
 function go(p){
-  var valid=["pointer","semaine","mois","graph","historique","reglages"];
-  if(authProf && hasAdminRight(authProf)) valid.push("admin");
-  if(valid.indexOf(p)<0) p="pointer";
-  document.body.dataset.page=p; closeDay();
-  document.querySelectorAll("#nav button").forEach(function(b){
-    if(b.dataset.go===p)b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
-  });
-  window.scrollTo(0,0);
+  if(!authProf)return;
+  if(p==="admin"&&!hasAdminRight(authProf))p="pointer";
+  closeDay();
+  if(p==="reglages")openIosView("main");
+  document.body.dataset.page=p;
+  document.querySelectorAll("#nav button").forEach(function(b){b.setAttribute("aria-current",b.dataset.go===p?"page":"false")});
+  if(p==="semaine"){tick();drawPlan()}
   if(p==="mois"){drawMonth();drawSp()}
-  if(p==="pointer"||p==="semaine")tick();
-  if(p==="semaine")drawPlan();
   if(p==="graph"){drawCal();if(calMode==="commun")refreshSharedStatesFromDb(drawCal)}
-  if(p==="reglages")syncInputsFromState();
-  if(p==="admin"){refreshSharedStatesFromDb(renderAdminPanel);renderAdminPanel()}
+  if(p==="historique")render();
+  if(p==="reglages"){syncInputsFromState();openIosView("main")}
+  if(p==="admin")renderAdminPanel();
+  window.scrollTo(0,0);
 }
-document.querySelectorAll("#nav button").forEach(function(b){b.onclick=function(){go(b.dataset.go);try{location.hash=b.dataset.go}catch(e){}}});
+$("#nav").onclick=function(e){var b=e.target.closest("button[data-go]");if(b)go(b.dataset.go)};
+window.addEventListener("hashchange",function(){if(!authProf)return;var h=location.hash.replace("#","");if(["pointer","semaine","mois","graph","historique","reglages","admin"].indexOf(h)>=0)go(h)});
 
-function syncMsg(t,bad,warn){
-  var e=$("#syncInfo");if(!e)return;
-  e.textContent=t;
-  e.style.color=bad?"var(--bad)":(warn?"var(--mut)":"var(--ok)");
-}
 function pushDb(immediate){
-  if(!dbDoc||applyingRemote||!viewProf)return;
-  clearTimeout(dbT);
-  var runPush = function(){
-    syncMsg("☁️ Envoi en cours… ("+viewProf.name+")",false,true);
-    var payload=clone(S);
-    dbQ=dbQ.then(function(){return dbDoc.set(payload,{merge:false})}).then(function(){
-      syncMsg("☁️ Synchronisé ("+viewProf.name+")",false,false);
-    },function(e){
-      syncMsg("☁️ Hors ligne / en attente ("+((e&&(e.code||e.message))||"réseau")+")",true,false);
-    });
-  };
-  if(immediate) runPush();
-  else dbT=setTimeout(runPush,250);
-}
-$("#cfgForcePush").onclick=function(){save(true);syncMsg("☁️ Envoi en cours…",false,true)};
-$("#cfgForcePull").onclick=function(){
   if(!dbDoc||!viewProf)return;
-  syncMsg("☁️ Lecture Firebase…",false,true);
-  var ownerFlag = isGreg(viewProf);
-  dbDoc.get().then(function(snap){
-    if(snap.exists){
-      var remote=normalizeState(snap.data(),ownerFlag);
-      var merged=mergeStates(S,remote,ownerFlag);
-      applyRemoteStateToActive(merged,viewProf);
-    }
-  },function(){
-    syncMsg("☁️ Hors ligne / en attente",true,false);
-  });
-};
-
-function applyRemoteStateToActive(merged, p){
-  applyingRemote = true;
-  S = merged;
-  remoteStatesCache[p.id] = clone(S);
-  safeSetStorage(K_PREFIX + p.id, JSON.stringify(S));
-  syncInputsFromState();
-  render();
-  if(document.body.dataset.page === "mois"){ drawMonth(); drawSp(); }
-  if(document.body.dataset.page === "graph") drawCal();
-  if(document.body.dataset.page === "admin") renderAdminPanel();
-  applyingRemote = false;
-  syncMsg("☁️ Synchronisé (" + p.name + ")", false, false);
+  var payload=clone(S);
+  var ref=dbDoc;
+  if(immediate){
+    if(dbT){clearTimeout(dbT);dbT=null;}
+    dbQ=dbQ.then(function(){return ref.set(payload,{merge:false}).then(function(){$("#syncInfo").textContent="Synchro : à jour";$("#syncInfo").style.color="var(--ok)";}).catch(function(){$("#syncInfo").textContent="Synchro : erreur";$("#syncInfo").style.color="var(--bad)";});});
+  } else {
+    if(dbT)clearTimeout(dbT);
+    dbT=setTimeout(function(){dbT=null;pushDb(true);},300);
+  }
 }
 
-function connectProfileDb(p){
-  if(unsubDoc){ unsubDoc(); unsubDoc = null; }
-  if(!db) return;
-  var ownerFlag = isGreg(p);
-  dbDoc = ownerFlag ? db.collection("pointage_cdf").doc("state") : db.collection("pointage_cdf").doc("profile_" + p.id);
+function connectProfileDb(targetProf){
+  if(unsubDoc){unsubDoc();unsubDoc=null;}
+  dbDoc=null;
+  if(!db||!targetProf)return;
+  var ownerFlag=isGreg(targetProf);
+  var docPath=ownerFlag?"state":("profile_"+targetProf.id);
+  dbDoc=db.collection("pointage_cdf").doc(docPath);
+  $("#syncInfo").textContent="Synchro : connexion...";
+  $("#syncInfo").style.color="var(--mut)";
 
+  var localSnap=readProfileStateById(targetProf.id,ownerFlag);
   dbDoc.get().then(function(snap){
-    if(snap && snap.exists){
-      if(!ownerFlag && deletedProfileIds[p.id]){
-        delete deletedProfileIds[p.id];
-        saveDeletedIds();
-      }
-      var remote = normalizeState(snap.data(), ownerFlag);
-      var merged = mergeStates(S, remote, ownerFlag);
-      if((remote.ts || 0) > (S.ts || 0) || merged.sessions.length !== S.sessions.length || merged.days.length !== S.days.length){
-        applyRemoteStateToActive(merged, p);
-      } else if((S.ts || 0) > (remote.ts || 0)){
+    if(!viewProf||viewProf.id!==targetProf.id)return;
+    if(snap&&snap.exists){
+      var rem=normalizeState(snap.data(),ownerFlag);
+      var merged=mergeStates(localSnap,rem,ownerFlag);
+      remoteStatesCache[targetProf.id]=clone(merged);
+      S=merged;
+      safeSetStorage(K_PREFIX+targetProf.id,JSON.stringify(S));
+      if((merged.ts||0)>(rem.ts||0)){
         pushDb(true);
       }
-    }
-  }).catch(function(){});
-
-  unsubDoc = dbDoc.onSnapshot(function(snap){
-    if(!snap.exists){ pushDb(true); return; }
-    var remote = normalizeState(snap.data(), ownerFlag);
-    var merged = mergeStates(S, remote, ownerFlag);
-    remoteStatesCache[p.id] = clone(merged);
-    if((remote.ts || 0) > (S.ts || 0)){
-      applyRemoteStateToActive(merged, p);
-    } else if((S.ts || 0) > (remote.ts || 0)){
-      pushDb(true);
+      syncInputsFromState();render();drawSp();drawMonth();drawCal();
+      $("#syncInfo").textContent="Synchro : à jour";$("#syncInfo").style.color="var(--ok)";
     } else {
-      syncMsg("☁️ Synchronisé (" + p.name + ")", false, false);
+      S=localSnap;
+      if(!S.ts)S.ts=Date.now();
+      pushDb(true);
+      syncInputsFromState();render();
     }
-  }, function(err){ syncMsg("☁️ Hors ligne / en attente (" + ((err && err.code) || "réseau") + ")", true, false); });
+  }).catch(function(){
+    $("#syncInfo").textContent="Synchro : hors ligne (local)";$("#syncInfo").style.color="var(--mut)";
+  });
+
+  unsubDoc=dbDoc.onSnapshot(function(snap){
+    if(!snap||!snap.exists||!viewProf||viewProf.id!==targetProf.id)return;
+    var rem=normalizeState(snap.data(),ownerFlag);
+    remoteStatesCache[targetProf.id]=clone(rem);
+    var merged=mergeStates(S,rem,ownerFlag);
+    if(JSON.stringify(merged)!==JSON.stringify(S)){
+      applyingRemote=true;
+      S=merged;
+      safeSetStorage(K_PREFIX+targetProf.id,JSON.stringify(S));
+      syncInputsFromState();render();drawSp();drawMonth();drawCal();
+      applyingRemote=false;
+    }
+    $("#syncInfo").textContent="Synchro : à jour";$("#syncInfo").style.color="var(--ok)";
+  },function(){
+    if(!applyingRemote){$("#syncInfo").textContent="Synchro : hors ligne (local)";$("#syncInfo").style.color="var(--mut)";}
+  });
 }
 
-function forceSyncNow(){
-  if(!db) return;
-  if(profsDoc){
+function initDb(){
+  if(!window.firebase||!FIREBASE_CONFIG||!FIREBASE_CONFIG.projectId){
+    $("#syncInfo").textContent="Synchro : local uniquement";return;
+  }
+  try {
+    var app=firebase.apps&&firebase.apps.length?firebase.app():firebase.initializeApp(FIREBASE_CONFIG);
+    db=app.firestore();
+    profsDoc=db.collection("pointage_cdf").doc("profiles");
     profsDoc.get().then(function(snap){
-      if(snap && snap.exists && Array.isArray(snap.data().list) && snap.data().list.length){
-        applyProfilesSnapshot(snap.data().list);
-      }
-    }).catch(function(){});
-  }
-  if(dbDoc && viewProf){
-    var ownerFlag = isGreg(viewProf);
-    dbDoc.get().then(function(snap){
-      if(snap && snap.exists){
-        var remote = normalizeState(snap.data(), ownerFlag);
-        var merged = mergeStates(S, remote, ownerFlag);
-        if((remote.ts || 0) > (S.ts || 0)){
-          applyRemoteStateToActive(merged, viewProf);
-        }
-      }
-    }).catch(function(){});
-  }
-  refreshSharedStatesFromDb(function(){
-    if(document.body.dataset.page === "graph" && calMode === "commun") drawCal();
-    if(document.body.dataset.page === "admin") renderAdminPanel();
-  });
-}
-
-document.addEventListener("visibilitychange", function(){
-  if(!document.hidden) forceSyncNow();
-});
-window.addEventListener("pageshow", forceSyncNow);
-window.addEventListener("focus", forceSyncNow);
-
-function applyProfilesSnapshot(incoming){
-  var arr = Array.isArray(incoming) ? incoming : [];
-  var byId = {};
-  profiles.forEach(function(lp){
-    if(lp && lp.id) byId[lp.id] = lp;
-  });
-  arr.forEach(function(item){
-    if(!item || !item.id) return;
-    if(deletedProfileIds[item.id]){
-      delete deletedProfileIds[item.id];
-      saveDeletedIds();
-    }
-    var cleanItem = Object.assign({}, item);
-    if(cleanItem.pin === "__LOCKED__") delete cleanItem.pin;
-    byId[cleanItem.id] = byId[cleanItem.id] ? mergeProfileRecord(cleanItem, byId[cleanItem.id]) : cleanItem;
-  });
-
-  profiles = normalizeProfilesList(Object.keys(byId).map(function(k){ return byId[k]; }));
-  recoverLocalProfilesFromStorage();
-
-  if(authProf){
-    var freshAuth = profiles.filter(function(p){ return p.id === authProf.id; })[0];
-    if(freshAuth) authProf = freshAuth;
-  }
-  if(viewProf){
-    if(authProf && !canAccessProfile(authProf, viewProf)){
-      loadViewedState(authProf, false, "pointer");
-      return;
-    }
-    var freshView = profiles.filter(function(p){ return p.id === viewProf.id; })[0];
-    if(freshView){
-      viewProf = freshView;
-      $("#appTitle").textContent = "Pointage · " + viewProf.name;
-    }
-  }
-  saveProfilesLocal();
-  bindLiveAllProfiles();
-  if(!authProf) renderGate();
-  else {
-    refreshAdminBar();
-    if(document.body.dataset.page === "admin" && !(authProf && hasAdminRight(authProf))){
-      go("pointer");
-    }
-    if(document.body.dataset.page === "reglages") syncInputsFromState();
-    if(document.body.dataset.page === "admin") renderAdminPanel();
-    if(document.body.dataset.page === "graph" && calMode === "commun") drawCal();
-  }
-}
-
-function initFirebase(){
-  try{
-    if(!window.firebase||!FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey)return;
-    var app=firebase.apps.length?firebase.app():firebase.initializeApp(FIREBASE_CONFIG);
-    db=firebase.firestore(app);
-    profsDoc=db.collection("pointage_cdf").doc("profiles_index");
-    profsDoc.onSnapshot(function(snap){
-      if(snap.exists && Array.isArray(snap.data().list) && snap.data().list.length){
-        var incoming = snap.data().list;
-        var hasLegacyPlainOrMask = incoming.some(function(x){ return x && (x.pin === "__LOCKED__" || typeof x.pin === "string"); });
-        applyProfilesSnapshot(incoming);
-        if(hasLegacyPlainOrMask) syncProfilesDb();
+      loadDeletedIds();
+      if(snap&&snap.exists){
+        var data=snap.data()||{};
+        var remoteList=Array.isArray(data.list)?data.list:[];
+        var combined=profiles.slice();
+        remoteList.forEach(function(rp){
+          if(!rp||!rp.id)return;
+          if(!isGreg(rp)&&deletedProfileIds[rp.id])return;
+          var idx=-1;
+          for(var i=0;i<combined.length;i++){if(combined[i].id===rp.id){idx=i;break;}}
+          if(idx>=0){
+            combined[idx]=mergeProfileRecord(rp,combined[idx]);
+          } else {
+            combined.push(rp);
+          }
+        });
+        profiles=normalizeProfilesList(combined);
+        saveProfilesLocal();
+        if(!authProf)renderGate();
+        refreshAdminBar();
+        if(document.body.dataset.page==="admin")renderAdminPanel();
+        if(document.body.dataset.page==="graph"&&calMode==="commun")refreshSharedStatesFromDb(drawCal);
       } else {
         syncProfilesDb();
       }
-    });
-    bindLiveAllProfiles();
-    refreshSharedStatesFromDb(function(){
-      if(document.body.dataset.page === "graph" && calMode === "commun") drawCal();
-      if(document.body.dataset.page === "admin") renderAdminPanel();
-    });
-  }catch(e){}
+      bindLiveAllProfiles();
+      if(calMode==="commun")refreshSharedStatesFromDb(drawCal);
+    }).catch(function(){});
+
+    profsDoc.onSnapshot(function(snap){
+      if(!snap||!snap.exists)return;
+      loadDeletedIds();
+      var data=snap.data()||{};
+      var remoteList=Array.isArray(data.list)?data.list:[];
+      var combined=profiles.slice();
+      remoteList.forEach(function(rp){
+        if(!rp||!rp.id)return;
+        if(!isGreg(rp)&&deletedProfileIds[rp.id])return;
+        var idx=-1;
+        for(var i=0;i<combined.length;i++){if(combined[i].id===rp.id){idx=i;break;}}
+        if(idx>=0){
+          combined[idx]=mergeProfileRecord(rp,combined[idx]);
+        } else {
+          combined.push(rp);
+        }
+      });
+      var next=normalizeProfilesList(combined);
+      if(JSON.stringify(next)!==JSON.stringify(profiles)){
+        profiles=next;
+        saveProfilesLocal();
+        if(!authProf)renderGate();
+        refreshAdminBar();
+        if(document.body.dataset.page==="admin")renderAdminPanel();
+      }
+      bindLiveAllProfiles();
+      if(document.body.dataset.page==="graph"&&calMode==="commun")refreshSharedStatesFromDb(drawCal);
+    },function(){});
+  } catch(e){
+    $("#syncInfo").textContent="Synchro : local uniquement";
+  }
 }
 
 loadProfiles();
-applyAppIcon("⏱️", "#6d4cf0");
 renderGate();
-initFirebase();
-
-var savedSessId = getSavedSession();
-var foundSess = savedSessId ? profiles.filter(function(p){ return p.id === savedSessId; })[0] : null;
-if(foundSess){
-  enterProfile(foundSess);
-} else {
-  renderGate();
-}
-setInterval(tick, 1000);
+initDb();
+setInterval(tick,500);
 </script>
 </body>
 </html>
